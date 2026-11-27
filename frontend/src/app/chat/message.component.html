@@ -18,8 +18,8 @@
       <p>Procesando tu consulta</p>
     } @else {
       <p> {{contenido()}} </p><br>
+      <p class='time'> {{horaFormateada()}} </p>
     }
-    <p class='time'> {{hora()}} </p>
     @if(tipo() == 'error') {
       <ion-button class="error-button" (click)="clickedResend($event)">reintentar</ion-button>
     }

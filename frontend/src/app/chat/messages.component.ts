@@ -19,12 +19,12 @@ export class MessagesComponent implements OnInit {
   mensajesChat: Message[] = [
     {
       autor: "usuario",
-      hora: new Date(2026, 10, 10, 3, 3, 3),
+      hora: new Date(),
       contenido: "hola",
     },
     {
       autor: "chatbot",
-      hora: new Date(2026, 10, 10, 3, 3, 7),
+      hora: new Date(),
       contenido: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum",
     },
     {
@@ -35,7 +35,7 @@ export class MessagesComponent implements OnInit {
     {
       autor: "chatbot",
       hora: new Date(2026, 10, 10, 3, 3, 7),
-      contenido: "can't load anything",
+      contenido: "<error>",
       error: {
         userMessage: {
           autor: "usuario",
@@ -116,6 +116,13 @@ export class MessagesComponent implements OnInit {
     this.onClickedSendMessage.emit({messagesComponent: this, event, message});
   }
 
+  onClickedSendMessageHandler(event: Event, mensaje: Message) {
+    this.onClickedSendMessage.emit({ 
+      messagesComponent: this, 
+      event, 
+      message: {...mensaje.error!.userMessage, hora: new Date()},
+    })
+  }
 }
 
 

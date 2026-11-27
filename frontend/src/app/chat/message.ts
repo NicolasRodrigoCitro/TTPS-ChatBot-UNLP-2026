@@ -1,4 +1,7 @@
 
+export type Autor = "chatbot" | "usuario";
+
+
 export type BotMessageError = {
     userMessage: UserMessage,
 };

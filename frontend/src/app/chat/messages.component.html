@@ -8,11 +8,10 @@
         ) {
           <app-message
             [autor]="mensaje.autor"
-            [hora]="mensaje.hora.toLocaleString()"
+            [hora]="mensaje.hora"
             [contenido]="mensaje.contenido"
             [tipo]="mensaje.error == undefined ? 'mensaje' : 'error'"
-            (onClickedSendMessage)=
-              "onClickedSendMessage.emit({ messagesComponent: this, event: $event, message: mensaje.error!.userMessage })"
+            (onClickedSendMessage)="onClickedSendMessageHandler($event, mensaje)"
           ></app-message>
         }
         @if(isSendingMessage()) {
