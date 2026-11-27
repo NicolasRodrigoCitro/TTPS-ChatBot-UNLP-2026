@@ -2,6 +2,8 @@ import { HttpClient, HttpParams, HttpParameterCodec,} from '@angular/common/http
 import { ChangeDetectorRef, Component, ElementRef, inject, viewChild } from '@angular/core';
 
 import { MessageHttpResponse } from '../tipos_http';
+import { BotMessage, Message, UserMessage } from './message';
+import { MessagesComponent } from './messages.component';
 import { AlertService } from './alert-service';
 
 @Component({
@@ -14,68 +16,56 @@ export class ChatPage {
   ref = inject(ChangeDetectorRef);
   
   http = inject(HttpClient);
+
   alertSrv = new AlertService();
   
-  mensajesChat = [
-    {
-      contenido: "hola",
-      hora: new Date(2026, 10, 10, 3, 3, 3),
-      autor: "usuario",
-    },
-    {
-      contenido: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum",
-      hora: new Date(2026, 10, 10, 3, 3, 7),
-      autor: "chatbot",
-    }
-  ]
+  mensajesChat = viewChild.required<MessagesComponent>('appMessages');
 
   entradaUsuario = ""
 
-  estaEnviandoMensaje: boolean = false;
-
   constructor() {}
 
-  async onSubmitMensaje(event: Event, elementoAlQueScrollear: HTMLElement) {
-    this.estaEnviandoMensaje = true;
+  ngOnInit() {
+    this.mensajesChat().initialize((event: Event, msg: UserMessage) => {
+      this.sendFullMessage(event, msg)
+    })
+  }
 
+  async sendFullMessage(event: Event, message: UserMessage) {
     const timeout = 3000;
-    const esperaResp = await this.alertSrv.mostrarCargando("esperando respuesta", timeout);
-    const copiaEntradaUsuario = this.entradaUsuario;
 
-    const onresponse = () => {
-      this.estaEnviandoMensaje = false;
-      esperaResp.dismiss();
-    };
+    const mensajesChat = this.mensajesChat();
+
+    mensajesChat.startedSendingMessage(message);
 
     this.http
       .post<MessageHttpResponse>("http://localhost:5000/api/v1/chat", 
-        { message: copiaEntradaUsuario},
+        { message: message.contenido },
         { timeout },
       )
       .subscribe({
         next: (data) => {
-          this.entradaUsuario = "";
-
-          onresponse();
-          
-          this.onRecibioRespuestaDeMensaje(copiaEntradaUsuario, data, elementoAlQueScrollear);
+          mensajesChat.receivedResponse({
+            autor: "chatbot",
+            hora: new Date(),
+            contenido: data.response,
+            error: undefined,
+          });
         },
         error: (err) => {
-          this.entradaUsuario = copiaEntradaUsuario;
-          onresponse();
+          let msg;
 
-          console.log(err);
           if(err.status == 0) {
-            let msg = 
-                (err.error.name == "TimeoutError")
+            msg = (err.error.name == "TimeoutError")
               ? "No pudimos procesar tu consulta en este momento"
               : "Servicio de la facultad fuera de servicio, No pudimos procesar tu consulta en este momento, haga otra consulta o intenteló mas tarde..";
-            this.alertSrv.mostrarAlerta(msg, "error");
           } else if(err.status == 500) {
-            this.alertSrv.mostrarAlerta("error interno del servidor", "error");
+            msg = "error interno del servidor";
           } else {
-            this.alertSrv.mostrarAlerta("error desconocido", "error");
+            msg = "error desconocido";
           }
+
+          mensajesChat.errorReceivedResponse(msg);
 
           // sin esto, tarda segundos en actualizar la pagina
           this.ref.markForCheck();
@@ -83,29 +73,15 @@ export class ChatPage {
       });
   }
 
-  onRecibioRespuestaDeMensaje(
-    copiaEntradaUsuario: string, 
-    data: MessageHttpResponse, 
-    elementoAlQueScrollear: HTMLElement,
-  ) {
-    this.mensajesChat = [
-      ...this.mensajesChat,
-      {
-        contenido: copiaEntradaUsuario,
-        hora: new Date(),
-        autor: "usuario"
-      },
-      {
-        contenido: data.response,
-        hora: new Date(),
-        autor: "chatbot"
-      },
-    ];
+  async onSubmitMensaje(event: Event) {
+    const copiaEntradaUsuario = this.entradaUsuario;
+    this.entradaUsuario = "";
 
-    // sin esto, tarda segundos en actualizar la pagina
-    this.ref.markForCheck();
-
-    setTimeout(() => elementoAlQueScrollear.scrollIntoView({behavior: 'smooth'}), 200);
-    setTimeout(() => elementoAlQueScrollear.scrollIntoView({behavior: 'smooth'}), 500);
+    this.sendFullMessage(event, {
+      autor: "usuario",
+      hora: new Date(),
+      contenido: copiaEntradaUsuario,
+    });
   }
+
 }

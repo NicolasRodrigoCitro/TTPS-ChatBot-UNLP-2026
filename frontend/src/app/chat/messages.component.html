@@ -1,0 +1,25 @@
+  <ion-card>
+    <ion-card-content>
+      <ion-list style="message-list">
+        @for (
+          mensaje of mensajesChat; 
+          track [mensaje.hora, mensaje.autor]; 
+          let is_last= $last
+        ) {
+          <ion-item class="autor-{{mensaje.autor}}" [attr.autofocus]="is_last ? true : null">
+          <ion-card>
+            <ion-card-header>
+              <ion-card-title> {{ mensaje.autor == "chatbot" ? "chatbot" : "tu"}} </ion-card-title>
+            </ion-card-header>
+            <ion-card-content>
+              <p> {{mensaje.contenido}} </p><br>
+              <p> {{mensaje.hora.toLocaleString()}} </p>
+            </ion-card-content>
+          </ion-card>
+          </ion-item>
+        }
+        <a #afterChat id="afterChat"></a>
+      </ion-list>
+    </ion-card-content>
+  </ion-card>
+
