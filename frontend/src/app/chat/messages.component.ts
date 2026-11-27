@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, OnInit, inject, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, inject, output, viewChild } from '@angular/core';
 import { BotMessage, Message, UserMessage } from './message';
 
 @Component({
@@ -14,7 +14,7 @@ export class MessagesComponent implements OnInit {
 
   sendingMessage?: UserMessage = undefined;
 
-  sendMessage?: (event: Event, userMsg: UserMessage) => void = undefined;
+  onClickedSendMessage = output<{messagesComponent: MessagesComponent, event: Event, message: UserMessage}>();
 
   mensajesChat: Message[] = [
     {
@@ -48,10 +48,6 @@ export class MessagesComponent implements OnInit {
 
   constructor() {}
 
-  initialize(sendMessage: (event: Event, userMsg: UserMessage) => void) {
-    this.sendMessage = sendMessage;
-  }
-
   ngOnInit() {}
 
   isSendingMessage(): boolean {
@@ -68,6 +64,8 @@ export class MessagesComponent implements OnInit {
     this.mensajesChat = [...this.mensajesChat, message]
 
     this.ref.markForCheck();
+    
+    this.scrollToBottom();
   }
 
   receivedResponseInner(withSent: (_: UserMessage) => Message) {
@@ -109,13 +107,13 @@ export class MessagesComponent implements OnInit {
 
   scrollToBottom() { 
     const afterChatHtmlElem = this.afterChatHtmlElem();
-    const options: ScrollIntoViewOptions = {behavior: 'smooth', block: 'end', inline: undefined};
+    const options: ScrollIntoViewOptions = {behavior: 'instant', block: 'start', inline: undefined};
     setTimeout(() => afterChatHtmlElem.nativeElement.scrollIntoView(options), 200);
     setTimeout(() => afterChatHtmlElem.nativeElement.scrollIntoView(options), 500);
   }
 
-  async onClickResend(event: Event, userMsg: UserMessage) {
-    this.sendMessage!(event, userMsg);
+  async resendMessage(event: Event, message: UserMessage) {
+    this.onClickedSendMessage.emit({messagesComponent: this, event, message});
   }
 
 }

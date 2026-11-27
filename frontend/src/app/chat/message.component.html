@@ -1,0 +1,28 @@
+<ion-item class="autor-{{autor()}}">
+<ion-card class='mensaje' [color]="autor() == 'usuario' ? 'primary' : 'tertiary'">
+  <ion-card-header>
+    @if(autor() == "usuario") {
+
+    } @else if(autor() == "chatbot") {
+      <svg height="18">
+        <rect x="0" cy="0" width="24" height="16" rx="3.5" fill="black"/>
+        <path d="M12 8V4.5"/>
+        <circle cx="6" cy="7" r="2" fill="white"/>
+        <circle cx="18" cy="7" r="2" fill="white" stroke="none"/>        
+      </svg>
+    }
+  </ion-card-header>
+  <ion-card-content class='mensaje'>
+    @if(tipo() == 'cargando') {
+      <ion-spinner></ion-spinner>
+      <p>Procesando tu consulta</p>
+    } @else {
+      <p> {{contenido()}} </p><br>
+    }
+    <p class='time'> {{hora()}} </p>
+    @if(tipo() == 'error') {
+      <ion-button class="error-button" (click)="clickedResend($event)">reintentar</ion-button>
+    }
+  </ion-card-content>
+</ion-card>
+</ion-item>

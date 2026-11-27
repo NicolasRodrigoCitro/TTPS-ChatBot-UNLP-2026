@@ -6,7 +6,7 @@
           placeholder="escriba aqui" 
           [(ngModel)]="entradaUsuario"
           [readonly]="mensajesChat().isSendingMessage() ? true : null"
-          #entradaMensaje
+          (onClickedSend)="this.onSubmitMensaje($event)"
         ></ion-input>
 
         <ion-buttons slot="end">
@@ -17,5 +17,9 @@
 </ion-footer>
 
 <ion-content [fullscreen]="true">
-  <app-messages #appMessages></app-messages>
+  <app-messages 
+    #appMessages 
+    (onClickedSendMessage)="sendFullMessage($event)"
+  >
+  </app-messages>
 </ion-content>

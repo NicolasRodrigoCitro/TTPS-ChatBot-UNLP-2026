@@ -4,7 +4,6 @@ import { ChangeDetectorRef, Component, ElementRef, inject, viewChild } from '@an
 import { MessageHttpResponse } from '../tipos_http';
 import { BotMessage, Message, UserMessage } from './message';
 import { MessagesComponent } from './messages.component';
-import { AlertService } from './alert-service';
 
 @Component({
   selector: 'app-chat',
@@ -17,24 +16,17 @@ export class ChatPage {
   
   http = inject(HttpClient);
 
-  alertSrv = new AlertService();
-  
   mensajesChat = viewChild.required<MessagesComponent>('appMessages');
 
   entradaUsuario = ""
 
   constructor() {}
 
-  ngOnInit() {
-    this.mensajesChat().initialize((event: Event, msg: UserMessage) => {
-      this.sendFullMessage(event, msg)
-    })
-  }
-
-  async sendFullMessage(event: Event, message: UserMessage) {
+  async sendFullMessage(
+    {messagesComponent: mensajesChat, event, message}: 
+      {messagesComponent: MessagesComponent, event: Event, message: UserMessage},
+  ) {
     const timeout = 3000;
-
-    const mensajesChat = this.mensajesChat();
 
     mensajesChat.startedSendingMessage(message);
 
@@ -77,10 +69,14 @@ export class ChatPage {
     const copiaEntradaUsuario = this.entradaUsuario;
     this.entradaUsuario = "";
 
-    this.sendFullMessage(event, {
-      autor: "usuario",
-      hora: new Date(),
-      contenido: copiaEntradaUsuario,
+    this.sendFullMessage({
+      messagesComponent: this.mensajesChat(),
+      event, 
+      message: {
+        autor: "usuario",
+        hora: new Date(),
+        contenido: copiaEntradaUsuario,
+      }
     });
   }
 

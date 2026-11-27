@@ -14,7 +14,9 @@ export type UserMessage = {
     autor: "usuario",
     hora: Date,
     contenido: string,
+    error?: undefined,
 };
 
 export type Message = BotMessage | UserMessage;
 
+export type MessageType = "mensaje" | "cargando" | "error";

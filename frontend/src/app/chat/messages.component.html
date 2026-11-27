@@ -6,17 +6,20 @@
           track [mensaje.hora, mensaje.autor]; 
           let is_last= $last
         ) {
-          <ion-item class="autor-{{mensaje.autor}}" [attr.autofocus]="is_last ? true : null">
-          <ion-card>
-            <ion-card-header>
-              <ion-card-title> {{ mensaje.autor == "chatbot" ? "chatbot" : "tu"}} </ion-card-title>
-            </ion-card-header>
-            <ion-card-content>
-              <p> {{mensaje.contenido}} </p><br>
-              <p> {{mensaje.hora.toLocaleString()}} </p>
-            </ion-card-content>
-          </ion-card>
-          </ion-item>
+          <app-message
+            [autor]="mensaje.autor"
+            [hora]="mensaje.hora.toLocaleString()"
+            [contenido]="mensaje.contenido"
+            [tipo]="mensaje.error == undefined ? 'mensaje' : 'error'"
+            (onClickedSendMessage)=
+              "onClickedSendMessage.emit({ messagesComponent: this, event: $event, message: mensaje.error!.userMessage })"
+          ></app-message>
+        }
+        @if(isSendingMessage()) {
+          <app-message
+            autor="chatbot"
+            tipo='cargando'
+          ></app-message>
         }
         <a #afterChat id="afterChat"></a>
       </ion-list>
