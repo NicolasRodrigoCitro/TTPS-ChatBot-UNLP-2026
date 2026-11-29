@@ -1,5 +1,7 @@
 import { HttpClient, HttpParams, HttpParameterCodec,} from '@angular/common/http';
 import { ChangeDetectorRef, Component, ElementRef, inject, viewChild } from '@angular/core';
+import { IonModal } from '@ionic/angular';
+
 
 import { MessageHttpResponse } from '../tipos_http';
 import { BotMessage, Faq, Message, UserMessage } from './message';
@@ -21,6 +23,10 @@ export class ChatPage {
 
   faqs = viewChild.required<FaqsComponent>('faqsComponent');
 
+  modalForFaq = viewChild.required<IonModal>('modalForFaq');
+
+  faqsModal = viewChild.required<FaqsComponent>('faqsComponentInModal');
+
   entradaUsuario = ""
 
   constructor() {
@@ -39,6 +45,8 @@ export class ChatPage {
   async sendFullMessage({event, message}: { event: Event, message: UserMessage }) {
     const timeout = 3000;
     const mensajesChat = this.mensajesChat();
+
+    this.closeFaqModal();
 
     mensajesChat.startedSendingMessage(message);
 
@@ -100,6 +108,10 @@ export class ChatPage {
         contenido: copiaEntradaUsuario,
       }
     });
+  }
+
+  closeFaqModal() {
+    this.modalForFaq().dismiss();
   }
 
 }

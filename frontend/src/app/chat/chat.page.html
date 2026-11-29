@@ -16,15 +16,33 @@
   </form>
 </ion-footer>
 
+<ion-modal id='modal-faq' #modalForFaq trigger="faq-open-modal-button">
+  <ng-template>
+  <ion-content>
+    <app-faqs 
+      isModal='true'
+      #faqsComponentInModal
+      (onClickedCerrar)="closeFaqModal()"
+      (onClickedQuestion)="sendFullMessage($event)"
+    />
+  </ion-content>
+  </ng-template>
+</ion-modal>
+
 <div class="split-container">
   <main class="pane pane-left">
     <ion-content class='ion-padding pane-left' [fullscreen]="false">
       <app-messages #appMessages (onClickedSendMessage)="sendFullMessage($event)"/>
     </ion-content>
   </main>
+
   <aside class="pane pane-right">
     <ion-content class='ion-padding' [fullscreen]="false">
-      <app-faqs #faqsComponent (onClickedQuestion)="sendFullMessage($event)"/>
+      <app-faqs 
+        isModal='false'
+        #faqsComponent 
+        (onClickedQuestion)="sendFullMessage($event)"
+      />
     </ion-content>
   </aside>
 </div>

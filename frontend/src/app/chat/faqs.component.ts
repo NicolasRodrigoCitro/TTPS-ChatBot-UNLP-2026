@@ -1,4 +1,6 @@
-import { ChangeDetectorRef, Component, OnInit, inject, output } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, booleanAttribute, input, inject, output } from '@angular/core';
+
+import { FaqData } from './faq-data';
 
 import { FaqId, Faq, UserMessage } from './message'
 
@@ -13,24 +15,28 @@ import { FaqId, Faq, UserMessage } from './message'
 export class FaqsComponent  implements OnInit {
   ref = inject(ChangeDetectorRef);
 
-  preguntas: undefined | Faq[] = undefined;
-
-  errorDeInit: boolean = false;
+  data = inject(FaqData);
 
   onClickedQuestion = output<{ event: Event, message: UserMessage }>();
+
+  onClickedVerTodas = output<void>();
+
+  isModal = input(false, {transform: booleanAttribute});
+
+  onClickedCerrar = output<void>();
 
   constructor() { }
 
   ngOnInit() {}
 
   initialize(preg: Faq[]) {
-    this.preguntas = preg;
+    this.data.initialize(preg);
 
     this.ref.markForCheck();
   }
 
   initializationFailed() {
-    this.errorDeInit = true;
+    this.data.initializationFailed();
     
     this.ref.markForCheck();
   }

@@ -1,13 +1,26 @@
-<ion-card>
+<ion-header [translucent]="true">
+  <ion-toolbar>
+      <b>Preguntas Frecuentes</b>
+      <span> 
+        <ion-buttons class='inline-buttons'>
+          @if(isModal()) {
+            <ion-button class="right-button" (click)="onClickedCerrar.emit()">cerrar</ion-button>
+          } @else {
+            <ion-button id='faq-open-modal-button' class="right-button" (click)="onClickedVerTodas.emit()">Ver todas</ion-button>
+          }
+        </ion-buttons>
+      </span>
+  </ion-toolbar>
+</ion-header>
+
 <ion-list>
- 
-  @if(errorDeInit) {
+  @if(data.errorDeInit()) {
     <p>no se pudo cargar las preguntas frecuentes</p>
-  } @else if(preguntas == undefined) {
+  } @else if(data.preguntas() == undefined) {
     <p>cargando preguntas frecuentes</p>
     <ion-spinner></ion-spinner>
   } @else {
-    @for (preg of preguntas; track [preg.id];) {
+    @for (preg of data.preguntas(); track [preg.id];) {
       <p>
         <ion-button (click)="clickedQuestionButton($event, preg)"> 
           {{ preg.pregunta }}
@@ -16,4 +29,3 @@
     }
   }
 </ion-list>
-</ion-card>
