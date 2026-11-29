@@ -14,7 +14,7 @@ export class MessagesComponent implements OnInit {
 
   sendingMessage?: UserMessage = undefined;
 
-  onClickedSendMessage = output<{messagesComponent: MessagesComponent, event: Event, message: UserMessage}>();
+  onClickedSendMessage = output<{event: Event, message: UserMessage}>();
 
   mensajesChat: Message[] = [
     {
@@ -113,12 +113,11 @@ export class MessagesComponent implements OnInit {
   }
 
   async resendMessage(event: Event, message: UserMessage) {
-    this.onClickedSendMessage.emit({messagesComponent: this, event, message});
+    this.onClickedSendMessage.emit({event, message});
   }
 
   onClickedSendMessageHandler(event: Event, mensaje: Message) {
     this.onClickedSendMessage.emit({ 
-      messagesComponent: this, 
       event, 
       message: {...mensaje.error!.userMessage, hora: new Date()},
     })

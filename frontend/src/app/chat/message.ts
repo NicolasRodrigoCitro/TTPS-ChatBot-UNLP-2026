@@ -1,6 +1,14 @@
 
-export type Autor = "chatbot" | "usuario";
+export type FaqId = number;
 
+export type Faq = {
+    id: FaqId,
+    pregunta: string,
+};
+
+
+
+export type Autor = "chatbot" | "usuario";
 
 export type BotMessageError = {
     userMessage: UserMessage,
@@ -17,6 +25,7 @@ export type UserMessage = {
     autor: "usuario",
     hora: Date,
     contenido: string,
+    faqId?: FaqId,
     error?: undefined,
 };
 

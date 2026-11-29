@@ -16,10 +16,17 @@
   </form>
 </ion-footer>
 
-<ion-content [fullscreen]="true">
-  <app-messages 
-    #appMessages 
-    (onClickedSendMessage)="sendFullMessage($event)"
-  >
-  </app-messages>
-</ion-content>
+<div class="split-container">
+  <main class="pane pane-left">
+    <ion-content class='ion-padding pane-left' [fullscreen]="false">
+      <app-messages #appMessages (onClickedSendMessage)="sendFullMessage($event)"/>
+    </ion-content>
+  </main>
+  <aside class="pane pane-right">
+    <ion-content class='ion-padding' [fullscreen]="false">
+      <app-faqs #faqsComponent (onClickedQuestion)="sendFullMessage($event)"/>
+    </ion-content>
+  </aside>
+</div>
+
+

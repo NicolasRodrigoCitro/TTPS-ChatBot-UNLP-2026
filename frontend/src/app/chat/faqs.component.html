@@ -1,0 +1,19 @@
+<ion-card>
+<ion-list>
+ 
+  @if(errorDeInit) {
+    <p>no se pudo cargar las preguntas frecuentes</p>
+  } @else if(preguntas == undefined) {
+    <p>cargando preguntas frecuentes</p>
+    <ion-spinner></ion-spinner>
+  } @else {
+    @for (preg of preguntas; track [preg.id];) {
+      <p>
+        <ion-button (click)="clickedQuestionButton($event, preg)"> 
+          {{ preg.pregunta }}
+        </ion-button>
+      </p>
+    }
+  }
+</ion-list>
+</ion-card>

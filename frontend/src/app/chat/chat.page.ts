@@ -2,8 +2,9 @@ import { HttpClient, HttpParams, HttpParameterCodec,} from '@angular/common/http
 import { ChangeDetectorRef, Component, ElementRef, inject, viewChild } from '@angular/core';
 
 import { MessageHttpResponse } from '../tipos_http';
-import { BotMessage, Message, UserMessage } from './message';
+import { BotMessage, Faq, Message, UserMessage } from './message';
 import { MessagesComponent } from './messages.component';
+import { FaqsComponent } from './faqs.component';
 
 @Component({
   selector: 'app-chat',
@@ -18,23 +19,45 @@ export class ChatPage {
 
   mensajesChat = viewChild.required<MessagesComponent>('appMessages');
 
+  faqs = viewChild.required<FaqsComponent>('faqsComponent');
+
   entradaUsuario = ""
 
-  constructor() {}
+  constructor() {
+    this.http
+      .get<Faq[]>("http://localhost:5000/api/v1/list-faqs", { timeout: 5000 })
+      .subscribe({
+        next: (data) => {
+          this.faqs().initialize(data);
+        },
+        error: (_err) => {
+          this.faqs().initializationFailed();
+        },
+      })
+  }
 
-  async sendFullMessage(
-    {messagesComponent: mensajesChat, event, message}: 
-      {messagesComponent: MessagesComponent, event: Event, message: UserMessage},
-  ) {
+  async sendFullMessage({event, message}: { event: Event, message: UserMessage }) {
     const timeout = 3000;
+    const mensajesChat = this.mensajesChat();
 
     mensajesChat.startedSendingMessage(message);
 
-    this.http
-      .post<MessageHttpResponse>("http://localhost:5000/api/v1/chat", 
-        { message: message.contenido },
-        { timeout },
-      )
+    let consulta;
+    if(message.faqId == undefined) {
+      consulta = this.http
+        .post<MessageHttpResponse>("http://localhost:5000/api/v1/chat", 
+          { message: message.contenido },
+          { timeout },
+        )
+    } else {
+      consulta = this.http
+        .post<MessageHttpResponse>("http://localhost:5000/api/v1/ask-faq", 
+          { id: message.faqId },
+          { timeout },
+        );
+    }
+
+    consulta
       .subscribe({
         next: (data) => {
           mensajesChat.receivedResponse({
@@ -70,7 +93,6 @@ export class ChatPage {
     this.entradaUsuario = "";
 
     this.sendFullMessage({
-      messagesComponent: this.mensajesChat(),
       event, 
       message: {
         autor: "usuario",

@@ -12,6 +12,7 @@ import { ChatPage } from './chat.page';
 
 import { MessagesComponent } from './messages.component';
 import { MessageComponent } from './message.component';
+import { FaqsComponent } from './faqs.component';
 
 @NgModule({
   imports: [
@@ -20,6 +21,6 @@ import { MessageComponent } from './message.component';
     IonicModule,
     ChatPageRoutingModule,
   ],
-  declarations: [ChatPage, MessageComponent, MessagesComponent]
+  declarations: [ChatPage, FaqsComponent, MessageComponent, MessagesComponent]
 })
 export class ChatPageModule {}
