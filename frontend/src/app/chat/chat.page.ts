@@ -1,3 +1,4 @@
+import { AlertController } from '@ionic/angular';
 import { HttpClient, HttpParams, HttpParameterCodec,} from '@angular/common/http';
 import { ChangeDetectorRef, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { IonModal } from '@ionic/angular';
@@ -18,6 +19,8 @@ export class ChatPage {
   ref = inject(ChangeDetectorRef);
   
   http = inject(HttpClient);
+
+  alertController = inject(AlertController);
 
   mensajesChat = viewChild.required<MessagesComponent>('appMessages');
 
@@ -112,6 +115,32 @@ export class ChatPage {
 
   closeFaqModal() {
     this.modalForFaq().dismiss();
+  }
+
+  async onClickedNewChatBtn() {
+    const alert = await this.alertController.create({
+      header: '¿Iniciar una nueva conversación?',
+      message: 'Se eliminará la conversación actual de este dispositivo y no podrás recuperarla.',
+      cssClass: 'clear-chat-alert',
+      buttons: [
+        {
+          text: 'Eliminar e iniciar nueva',
+          role: 'confirm',
+          cssClass: 'confirm-new-chat-button',
+          handler: () => {
+            let mensajesChat = this.mensajesChat();
+            mensajesChat.clearMessages();
+            setTimeout(() => mensajesChat.reinit(), 300);
+          },
+        },
+        {
+          text: 'Cancelar',
+          role: 'cancel',
+        },
+      ],
+    });
+
+    await alert.present();
   }
 
 }

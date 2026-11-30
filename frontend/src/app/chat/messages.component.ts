@@ -1,6 +1,16 @@
 import { ChangeDetectorRef, Component, ElementRef, OnInit, inject, output, viewChild } from '@angular/core';
 import { BotMessage, Message, UserMessage } from './message';
 
+
+const mensajesIniciales: Message[] = [
+  {
+    autor: "chatbot",
+    hora: new Date(),
+    contenido: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum",
+  },
+];
+
+
 @Component({
   selector: 'app-messages',
   templateUrl: './messages.component.html',
@@ -16,39 +26,23 @@ export class MessagesComponent implements OnInit {
 
   onClickedSendMessage = output<{event: Event, message: UserMessage}>();
 
-  mensajesChat: Message[] = [
-    {
-      autor: "usuario",
-      hora: new Date(),
-      contenido: "hola",
-    },
-    {
-      autor: "chatbot",
-      hora: new Date(),
-      contenido: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum",
-    },
-    {
-      autor: "usuario",
-      hora: new Date(2026, 10, 10, 3, 3, 10),
-      contenido: "chau",
-    },
-    {
-      autor: "chatbot",
-      hora: new Date(2026, 10, 10, 3, 3, 7),
-      contenido: "<error>",
-      error: {
-        userMessage: {
-          autor: "usuario",
-          hora: new Date(2026, 10, 10, 3, 3, 10),
-          contenido: "chau",
-        },
-      },
-    },
-  ]
+  mensajesChat: Message[] = mensajesIniciales;
 
   constructor() {}
 
   ngOnInit() {}
+
+  clearMessages() {
+    this.mensajesChat = [];
+    
+    this.ref.markForCheck();
+  }
+
+  reinit() {
+    this.mensajesChat = mensajesIniciales;
+
+    this.ref.markForCheck();
+  }
 
   isSendingMessage(): boolean {
     return this.sendingMessage != undefined
