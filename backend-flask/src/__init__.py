@@ -4,12 +4,15 @@ from src.core.database import db, reset_db
 from src.web.controllers.auth_controller import authentication_blueprint
 from src.web.controllers.user_controller import user_blueprint
 from src.web.controllers.document_controller import document_blueprint
-from src.web.controllers.whatsapp_controller import whatsapp_blueprint
 from src.web.controllers.system_controller import system_blueprint
 from src.web.controllers.status_controller import status_blueprint
 
-# Import models to ensure they are registered with SQLAlchemy
-from src.core.auth.user import User
+#Importar todos los modelos al iniciar la app para registrarlos en Base.metadata
+from src.core.auth.user import User  
+from src.core.conversation.response_state import EstadoRespuesta  
+from src.core.conversation.conversation import Conversacion  
+from src.core.conversation.message import Mensaje  
+
 from src.core.board.document import Document
 import os
 def create_app(env='development', static_folder=None):
@@ -33,7 +36,6 @@ def create_app(env='development', static_folder=None):
     app.register_blueprint(authentication_blueprint)
     app.register_blueprint(user_blueprint)
     app.register_blueprint(document_blueprint)
-    app.register_blueprint(whatsapp_blueprint)
     app.register_blueprint(system_blueprint)
     app.register_blueprint(status_blueprint)
     

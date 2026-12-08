@@ -1,20 +1,29 @@
 from flask_sqlalchemy_lite import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
-
 from werkzeug.security import generate_password_hash
 db = SQLAlchemy()
+
 class Base(DeclarativeBase):
     pass
 
 # Configurar la base de datos en la app flask
 def init_app(app):
     db.init_app(app)
+
     return app
 
 def reset_db():
     
     print("Resetting database...")
     engine = db.get_engine()
+
+    #Importar todos los modelos al iniciar la app para registrarlos en Base.metadata
+    from src.core.auth.user import User  # noqa: F401
+    from src.core.conversation.response_state import EstadoRespuesta  # noqa: F401
+    from src.core.conversation.conversation import Conversacion  # noqa: F401
+    from src.core.conversation.message import Mensaje  # noqa: F401
+
+
     try:
         # SQLAlchemy URL may hide password; show full repr for debugging
         url = engine.url
@@ -30,6 +39,7 @@ def reset_db():
     Base.metadata.create_all(engine)
 
     from src.core.auth.user import User as Usuario, UserRole
+    from src.core.conversation.response_state import EstadoRespuesta    
     superAdmin = Usuario(
         nombre="Super",
         apellido="Admin",
@@ -40,6 +50,13 @@ def reset_db():
         system_admin=True,
     )
 
+    estados = [
+        EstadoRespuesta(nombre="OK"),
+        EstadoRespuesta(nombre="TIMEOUT"),
+        EstadoRespuesta(nombre="SIN_INFO"),
+        EstadoRespuesta(nombre="ERROR_API"),
+    ]
+    db.session.add_all(estados)
     db.session.add(superAdmin)
     db.session.commit()
 
