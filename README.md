@@ -1,11 +1,11 @@
 # Chatbot Académico - Facultad de Informática UNLP
 
-Asistente conversacional para estudiantes de la Facultad de Informática de la UNLP. Responde consultas sobre materias, horarios, correlativas, planes de estudio y documentos académicos vía WhatsApp.
+Asistente conversacional para estudiantes de la Facultad de Informática de la UNLP. Responde consultas sobre materias, horarios, correlativas, planes de estudio y documentos académicos.
 
 ## Arquitectura
 
 ```
-WhatsApp → n8n (agente IA + tools) →   Flask Backend  → Qdrant (búsqueda semántica)
+API → n8n (agente IA + tools) →   Flask Backend  → Qdrant (búsqueda semántica)
                                       ↓             ↓
                           APIs públicas UNLP   Documentos Academicos(Qdrant vectors)
 ```
@@ -42,8 +42,6 @@ TTPS-chatbot/
 
 - [Docker](https://www.docker.com/products/docker-desktop) y Docker Compose
 - Cuenta en [HuggingFace](https://huggingface.co/) (opcional, hay fallback local pero es más lento)
-- Cuenta en [Groq](https://console.groq.com/) o [Google Gemini](https://aistudio.google.com/api-keys) para el modelo de IA
-- WhatsApp Business Integration (Ver [guía detallada](backend-flask/WhatsappInt.md))
 
 ---
 
@@ -72,8 +70,6 @@ SECRET_KEY=una-clave-secreta-cualquiera
 DB_USER=postgres
 DB_PASSWORD=postgres
 DB_NAME=chatbot_db
-WHATSAPP_TOKEN=tu_token_de_meta
-PHONE_NUMBER_ID=tu_phone_id
 ```
 
 ### 3. Levantar todos los servicios
@@ -219,87 +215,6 @@ docker compose down ollama
 
 ---
 
-## 🌐 Desarrollo Local con Ngrok
-
-Para testear el webhook de WhatsApp en desarrollo local, necesitás exponerdirectamente tu servidor Flask a través de Ngrok.
-
-### Instalación de Ngrok
-
-1. Descargá ngrok desde [ngrok.com](https://ngrok.com/download)
-2. Descompactá el archivo
-3. Agregalo a tu PATH (o usalo desde el directorio donde lo descargaste)
-
-### Uso en Desarrollo
-
-**Terminal 1 - Levantá los servicios Docker:**
-
-```bash
-docker compose up
-```
-
-**Terminal 2 - Exponé Flask con Ngrok:**
-
-```bash
-ngrok http 5000
-```
-
-Deberías ver algo como:
-
-```
-ngrok                                                              (Ctrl+C to quit)
-
-Session Status                online
-Account                       tu-cuenta@gmail.com (Plan: Free)
-Version                        3.5.0
-Region                        us (United States)
-Forwarding                    https://abc123def456.ngrok.io -> http://localhost:5000
-Forwarding                    http://abc123def456.ngrok.io -> http://localhost:5000
-
-Connections                   ttl opn rt1 rt5 p95
-                              0   0   0.00 0.00 0.00
-```
-
-### Configurar en Meta Developer
-
-1. Copiar la URL de ngrok: `https://abc123def456.ngrok.io`
-2. Ir a [developers.facebook.com](https://developers.facebook.com)
-3. En tu app → **WhatsApp → Configuration**
-4. En **Webhook**:
-   - **Callback URL**: `https://abc123def456.ngrok.io/webhook`
-   - **Verify Token**: El mismo que en tu `.env` (`WEBHOOK_VERIFY_TOKEN`)
-
-### Testear el Webhook
-
-```bash
-# Verificar que el webhook responde
-curl -X GET "https://abc123def456.ngrok.io/webhook?hub.mode=subscribe&hub.challenge=test123&hub.verify_token=TU_TOKEN"
-```
-
-Si ves una respuesta `200 OK`, el webhook está correctamente configurado.
-
-### Notas Importantes
-
-- La URL de ngrok **cambia cada 2 horas** con el plan gratuito. Si se desconecta, necesitarás actualizar la URL en Meta Developer.
-- Ngrok registra todas las peticiones en `http://localhost:4040` para debugging.
-- Para producción, usa un dominio real (sin ngrok) con certificate HTTPS válido.
-
----
-
-## 📱 Integración WhatsApp Business
-
-Para configurar y mantener la integración con WhatsApp Business API, consultá la [guía completa de WhatsApp Integration](backend-flask/WhatsappIntegration.md).
-
-Esta guía incluye:
-
-- Configuración paso a paso del webhook en Meta Developer
-- Agregar números de prueba
-- Tipos de tokens y sus usos
-- Flujo de mensajes y arquitectura
-- Solución de problemas y códigos de error
-- Deployment en desarrollo y producción
-
----
-
 ## Solución de problemas frecuentes
 
 **Flask no conecta con Qdrant**
@@ -323,6 +238,3 @@ Luego reimportá el workflow desde `n8n/workflows/`.
 
 **Resultados poco relevantes en la búsqueda**
 → Los documentos fueron indexados sin los prefijos correctos. Eliminá todos los documentos y volvelos a cargar con la versión actual del backend.
-
-**El token de WhatsApp expiró**
-→ Entrá a [developers.facebook.com](https://developers.facebook.com), regenerá el token y actualizá `WHATSAPP_TOKEN` en el `.env`. Reiniciá Flask con `docker compose up flask`.
