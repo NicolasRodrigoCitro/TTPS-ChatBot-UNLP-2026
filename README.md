@@ -108,14 +108,7 @@ Verificá que los servicios estén activos:
 3. En el menú: **Workflows → Import from file**
 4. Seleccioná el archivo `chatbot_unlp_v8.2json`(ultima version) de la carpeta `n8n/workflows/`
 
-### 2. Configurar credenciales
-
-Dentro del workflow configurá una de estas opciones como modelo de IA:
-
-- **Google Gemini API**: tu API key de Google AI Studio . Podes obtenerla aca: https://aistudio.google.com/api-keys
-- **Groq API**: tu API key de Groq (modelo `llama-3.3-70b-versatile`)
-
-### 3. Verificar las URLs de los tools
+### 2. Verificar las URLs de los tools
 
 Los tools `buscar_en_documentos` y `consultar_documentos_disponibles` ya apuntan al servicio Flask por nombre de contenedor. Verificá que las URLs sean:
 
@@ -126,7 +119,7 @@ url: "http://flask:5000/document/api/list";
 
 > Dentro de Docker los servicios se comunican por nombre (`flask`, `qdrant`, `n8n`) en lugar de por IP.
 
-### 4. Activar el workflow
+### 3. Activar el workflow
 
 Hacé click en el toggle de arriba a la derecha del workflow para activarlo.
 
@@ -188,6 +181,9 @@ docker compose up -d
 
 # Resetear la base de datos de Flask / PostgreSQL
 docker compose exec flask flask --app app.py reset-db
+
+# Cargar ejemplos de prueba a la BD
+docker exec -it flask python -m src.core.test_carga_db
 
 # Ver logs de un servicio específico
 docker compose logs flask
