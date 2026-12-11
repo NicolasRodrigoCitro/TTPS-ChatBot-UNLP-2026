@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Conversaciones - UNLP{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Conversaciones</h2>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {% if conversaciones %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Título</th>
+                            <th>Fecha de creación</th>
+                            <th>Última interacción</th>
+                            <th class="text-center">Favorita</th>
+                            <th class="text-center">Estado</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for conversacion in conversaciones %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ conversacion.titulo }}</div>
+                            </td>
+                            <td>{{ conversacion.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>{{ conversacion.fecha_ultima_interaccion.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td class="text-center">
+                                {% if conversacion.es_favorita %}
+                                    <i class="bi bi-star-fill text-warning" title="Favorita"></i>
+                                {% else %}
+                                    <i class="bi bi-star text-muted" title="No favorita"></i>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if conversacion.activa %}
+                                    <span class="badge bg-success">Activa</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inactiva</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <!-- TODO: enlazar a la vista de detalle de la conversación -->
+                                <button type="button" class="btn btn-outline-primary btn-sm" title="Ver detalle">
+                                    <i class="bi bi-eye"></i> Ver detalle
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if total_paginas > 1 %}
+            <nav aria-label="Paginación de conversaciones" class="d-flex justify-content-between align-items-center mt-3">
+                <small class="text-muted">
+                    Página {{ pagina }} de {{ total_paginas }} · {{ total }} conversaciones
+                </small>
+                <ul class="pagination mb-0">
+                    <li class="page-item {% if pagina == 1 %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('conversation.index', page=pagina - 1) }}" aria-label="Anterior">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% for p in range(1, total_paginas + 1) %}
+                    <li class="page-item {% if p == pagina %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('conversation.index', page=p) }}"
+                           {% if p == pagina %}aria-current="page"{% endif %}>{{ p }}</a>
+                    </li>
+                    {% endfor %}
+                    <li class="page-item {% if pagina == total_paginas %}disabled{% endif %}">
+                        <a class="page-link" href="{{ url_for('conversation.index', page=pagina + 1) }}" aria-label="Siguiente">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+                <div class="text-center py-5">
+                    <h5 class="text-muted">No hay conversaciones registradas.</h5>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

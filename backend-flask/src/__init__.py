@@ -6,6 +6,7 @@ from src.web.controllers.user_controller import user_blueprint
 from src.web.controllers.document_controller import document_blueprint
 from src.web.controllers.system_controller import system_blueprint
 from src.web.controllers.status_controller import status_blueprint
+from src.web.controllers.conversation_controller import conversation_blueprint
 
 #Importar todos los modelos al iniciar la app para registrarlos en Base.metadata
 from src.core.auth.user import User  
@@ -38,6 +39,7 @@ def create_app(env='development', static_folder=None):
     app.register_blueprint(document_blueprint)
     app.register_blueprint(system_blueprint)
     app.register_blueprint(status_blueprint)
+    app.register_blueprint(conversation_blueprint)
     
     @app.route('/')
     def root():

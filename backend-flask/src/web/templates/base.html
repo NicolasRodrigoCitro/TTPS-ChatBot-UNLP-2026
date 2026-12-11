@@ -77,6 +77,13 @@
             </li>
 
             <li>
+                <a class="nav-link {% if active_page == 'conversaciones' %}active{% endif %}"
+                   href="{{ url_for('conversation.index') }}">
+                    <i class="bi bi-chat-dots me-2"></i> Conversaciones
+                </a>
+            </li>
+
+            <li>
                 <a class="nav-link" href="{{ url_for('system.pause') }}">
                     <i class="bi bi-pause-circle me-2"></i> Pausa del sistema
                 </a>
