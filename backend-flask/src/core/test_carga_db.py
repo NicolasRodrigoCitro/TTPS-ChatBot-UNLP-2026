@@ -134,7 +134,7 @@ def test_paginado(cantidad=50):
                 titulo=f"Conversación de prueba #{i:02d}",
                 # Fechas escalonadas para que el orden por última interacción sea visible
                 fecha_creacion=ahora - timedelta(days=i),
-                fecha_ultima_interaccion=ahora - timedelta(hours=i),
+                fecha_ultima_interaccion=ahora - timedelta(hours=i*5),
                 es_favorita=(i % 7 == 0),
                 activa=(i % 5 != 0),
             )

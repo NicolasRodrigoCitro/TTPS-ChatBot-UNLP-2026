@@ -19,6 +19,45 @@
         {% endif %}
     {% endwith %}
 
+    <!-- Búsqueda y filtros -->
+    <form id="form-filtros" method="GET" action="{{ url_for('conversation.index') }}" class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-lg-5">
+                    <label for="filtro-q" class="form-label small text-muted mb-1">Buscar por título</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="search" id="filtro-q" name="q" class="form-control"
+                               placeholder="Escribí parte del título..." value="{{ filtros.q or '' }}" autocomplete="off">
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label for="filtro-favorita" class="form-label small text-muted mb-1">Favorita</label>
+                    <select id="filtro-favorita" name="favorita" class="form-select">
+                        <option value="" {% if not filtros.favorita %}selected{% endif %}>Todas</option>
+                        <option value="si" {% if filtros.favorita == 'si' %}selected{% endif %}>Solo favoritas</option>
+                        <option value="no" {% if filtros.favorita == 'no' %}selected{% endif %}>No favoritas</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label for="filtro-desde" class="form-label small text-muted mb-1">Última interacción desde</label>
+                    <input type="date" id="filtro-desde" name="desde" class="form-control" value="{{ filtros.desde or '' }}">
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label for="filtro-hasta" class="form-label small text-muted mb-1">Última interacción hasta</label>
+                    <input type="date" id="filtro-hasta" name="hasta" class="form-control" value="{{ filtros.hasta or '' }}">
+                </div>
+                <div class="col-6 col-lg-1 text-lg-end">
+                    {% if filtros %}
+                    <a href="{{ url_for('conversation.index') }}" class="btn btn-outline-secondary w-100" title="Limpiar filtros">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </form>
+
     <div class="card shadow-sm">
         <div class="card-body">
             {% if conversaciones %}
@@ -43,11 +82,19 @@
                             <td>{{ conversacion.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</td>
                             <td>{{ conversacion.fecha_ultima_interaccion.strftime('%d/%m/%Y %H:%M') }}</td>
                             <td class="text-center">
-                                {% if conversacion.es_favorita %}
-                                    <i class="bi bi-star-fill text-warning" title="Favorita"></i>
-                                {% else %}
-                                    <i class="bi bi-star text-muted" title="No favorita"></i>
-                                {% endif %}
+                                <form action="{{ url_for('conversation.toggle_favorita', conversacion_id=conversacion.id) }}"
+                                      method="POST" class="d-inline">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    {% if conversacion.es_favorita %}
+                                    <button type="submit" class="btn btn-link p-0 border-0" title="Quitar de favoritas">
+                                        <i class="bi bi-star-fill text-warning fs-5"></i>
+                                    </button>
+                                    {% else %}
+                                    <button type="submit" class="btn btn-link p-0 border-0" title="Marcar como favorita">
+                                        <i class="bi bi-star text-muted fs-5"></i>
+                                    </button>
+                                    {% endif %}
+                                </form>
                             </td>
                             <td class="text-center">
                                 {% if conversacion.activa %}
@@ -75,18 +122,18 @@
                 </small>
                 <ul class="pagination mb-0">
                     <li class="page-item {% if pagina == 1 %}disabled{% endif %}">
-                        <a class="page-link" href="{{ url_for('conversation.index', page=pagina - 1) }}" aria-label="Anterior">
+                        <a class="page-link" href="{{ url_for('conversation.index', page=pagina - 1, **filtros) }}" aria-label="Anterior">
                             <i class="bi bi-chevron-left"></i>
                         </a>
                     </li>
                     {% for p in range(1, total_paginas + 1) %}
                     <li class="page-item {% if p == pagina %}active{% endif %}">
-                        <a class="page-link" href="{{ url_for('conversation.index', page=p) }}"
+                        <a class="page-link" href="{{ url_for('conversation.index', page=p, **filtros) }}"
                            {% if p == pagina %}aria-current="page"{% endif %}>{{ p }}</a>
                     </li>
                     {% endfor %}
                     <li class="page-item {% if pagina == total_paginas %}disabled{% endif %}">
-                        <a class="page-link" href="{{ url_for('conversation.index', page=pagina + 1) }}" aria-label="Siguiente">
+                        <a class="page-link" href="{{ url_for('conversation.index', page=pagina + 1, **filtros) }}" aria-label="Siguiente">
                             <i class="bi bi-chevron-right"></i>
                         </a>
                     </li>
@@ -95,10 +142,62 @@
             {% endif %}
             {% else %}
                 <div class="text-center py-5">
+                    {% if filtros %}
+                    <h5 class="text-muted">No hay conversaciones que coincidan con los filtros.</h5>
+                    {% else %}
                     <h5 class="text-muted">No hay conversaciones registradas.</h5>
+                    {% endif %}
                 </div>
             {% endif %}
         </div>
     </div>
 </div>
+
+<script>
+(function () {
+    const form = document.getElementById("form-filtros");
+    const busqueda = document.getElementById("filtro-q");
+    const FOCO_KEY = "conversaciones:foco-busqueda";
+    let temporizador = null;
+
+    // Quita los campos vacíos para que la URL quede limpia
+    function enviar() {
+        for (const campo of form.elements) {
+            if (campo.name && !campo.value) campo.disabled = true;
+        }
+        form.submit();
+    }
+
+    // Búsqueda: se envía tras 0.5 segundos sin teclear
+    busqueda.addEventListener("input", function () {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(function () {
+            try { sessionStorage.setItem(FOCO_KEY, "1"); } catch (e) {}
+            enviar();
+        }, 500);
+    });
+
+    // Enter busca en el momento
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        clearTimeout(temporizador);
+        enviar();
+    });
+
+    // Los demás filtros se aplican apenas cambian
+    for (const id of ["filtro-favorita", "filtro-desde", "filtro-hasta"]) {
+        document.getElementById(id).addEventListener("change", enviar);
+    }
+
+    // Si la recarga vino de la búsqueda, devolver el foco al campo con el cursor al final
+    try {
+        if (sessionStorage.getItem(FOCO_KEY)) {
+            sessionStorage.removeItem(FOCO_KEY);
+            busqueda.focus();
+            const fin = busqueda.value.length;
+            busqueda.setSelectionRange(fin, fin);
+        }
+    } catch (e) {}
+})();
+</script>
 {% endblock %}
