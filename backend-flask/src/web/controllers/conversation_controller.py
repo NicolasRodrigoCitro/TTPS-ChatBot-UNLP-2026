@@ -108,3 +108,21 @@ def toggle_favorita(conversacion_id: uuid.UUID):
     if not siguiente.startswith("/") or siguiente.startswith("//"):
         siguiente = url_for("conversation.index")
     return redirect(siguiente)
+
+
+
+@conversation_blueprint.get("/<uuid:conversacion_id>/view")
+@login_required
+def view(conversacion_id: uuid.UUID):
+    conversacion = db.session.get(Conversacion, conversacion_id)
+
+    if not conversacion:
+        flash("Conversación no encontrada", "danger")
+        return redirect(url_for("conversation.index"))
+    
+    return render_template(
+        "conversation/view.html",
+        conversacion=conversacion,
+        mensajes=conversacion.mensajes,
+    )
+

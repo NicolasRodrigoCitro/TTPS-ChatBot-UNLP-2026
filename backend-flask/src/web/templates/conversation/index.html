@@ -104,10 +104,11 @@
                                 {% endif %}
                             </td>
                             <td class="text-center">
-                                <!-- TODO: enlazar a la vista de detalle de la conversación -->
-                                <button type="button" class="btn btn-outline-primary btn-sm" title="Ver detalle">
-                                    </i> Ver detalle
-                                </button>
+                                <form action="{{ url_for('conversation.view', conversacion_id = conversacion.id) }}">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm" title="Ver detalle">
+                                        <i> Ver detalle </i>
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                         {% endfor %}

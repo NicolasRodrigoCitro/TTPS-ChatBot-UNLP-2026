@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Conversación - UNLP{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <button onclick="history.back()"> Volver </button>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Conversacion: {{ conversacion.titulo }}</h2>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {% if mensajes %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Autor</th>
+                            <th>Fecha de creación</th>
+                            <th class="text-center">Estado</th>
+                            <th class="text-center">Contenido</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mensaje in mensajes %}
+                        <tr>
+                            <td>
+                                <div class="fw-bold">{{ mensaje.autor }}</div>
+                            </td>
+                            <td>{{ mensaje.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td class="text-center">
+                                {% if not conversacion.estado or conversacion.estado.nombre == 'OK' %}
+                                    <span class="badge bg-success">OK</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ conversacion.estado.nombre }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {{ mensaje.contenido }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
