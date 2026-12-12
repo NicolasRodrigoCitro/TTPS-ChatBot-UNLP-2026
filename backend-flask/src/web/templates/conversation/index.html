@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% from "conversation/_conversations_table.html" import render_conversations_table_header, render_conversations_row %}
+
 {% block title %}Conversaciones - UNLP{% endblock %}
 
 {% block body %}
@@ -63,54 +65,18 @@
             {% if conversaciones %}
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Título</th>
-                            <th>Fecha de creación</th>
-                            <th>Última interacción</th>
-                            <th class="text-center">Favorita</th>
-                            <th class="text-center">Estado</th>
-                            <th class="text-center">Acciones</th>
-                        </tr>
-                    </thead>
+                    {{ render_conversations_table_header(has_acciones = true) }}
+
                     <tbody>
+
                         {% for conversacion in conversaciones %}
-                        <tr>
-                            <td>
-                                <div class="fw-bold">{{ conversacion.titulo }}</div>
-                            </td>
-                            <td>{{ conversacion.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</td>
-                            <td>{{ conversacion.fecha_ultima_interaccion.strftime('%d/%m/%Y %H:%M') }}</td>
-                            <td class="text-center">
-                                <form action="{{ url_for('conversation.toggle_favorita', conversacion_id=conversacion.id) }}"
-                                      method="POST" class="d-inline">
-                                    <input type="hidden" name="next" value="{{ request.full_path }}">
-                                    {% if conversacion.es_favorita %}
-                                    <button type="submit" class="btn btn-link p-0 border-0" title="Quitar de favoritas">
-                                        <i class="bi bi-star-fill text-warning fs-5"></i>
-                                    </button>
-                                    {% else %}
-                                    <button type="submit" class="btn btn-link p-0 border-0" title="Marcar como favorita">
-                                        <i class="bi bi-star text-muted fs-5"></i>
-                                    </button>
-                                    {% endif %}
-                                </form>
-                            </td>
-                            <td class="text-center">
-                                {% if conversacion.activa %}
-                                    <span class="badge bg-success">Activa</span>
-                                {% else %}
-                                    <span class="badge bg-secondary">Inactiva</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-center">
-                                <form action="{{ url_for('conversation.view', conversacion_id = conversacion.id) }}">
-                                    <button type="submit" class="btn btn-outline-primary btn-sm" title="Ver detalle">
+                            {% call render_conversations_row(conversacion) %}
+                                <td class="text-center">
+                                    <a href="{{ url_for('conversation.view', conversacion_id = conversacion.id, page = pagina, **filtros) }}" class="btn btn-outline-secondary w-100">
                                         <i> Ver detalle </i>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
+                                    </a>
+                                </td>
+                            {% endcall %}
                         {% endfor %}
                     </tbody>
                 </table>

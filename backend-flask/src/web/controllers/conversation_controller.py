@@ -116,6 +116,10 @@ def toggle_favorita(conversacion_id: uuid.UUID):
 def view(conversacion_id: uuid.UUID):
     conversacion = db.session.get(Conversacion, conversacion_id)
 
+    pagina = request.args.get("page", 1, type=int)
+
+    filtros = _leer_filtros()
+
     if not conversacion:
         flash("Conversación no encontrada", "danger")
         return redirect(url_for("conversation.index"))
@@ -124,5 +128,7 @@ def view(conversacion_id: uuid.UUID):
         "conversation/view.html",
         conversacion=conversacion,
         mensajes=conversacion.mensajes,
+        pagina=pagina,
+        filtros=filtros,
     )
 

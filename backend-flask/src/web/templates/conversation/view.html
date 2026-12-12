@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 
+{% from "conversation/_conversations_table.html" import render_conversations_table_header, render_conversations_row %}
+
 {% block title %}Conversación - UNLP{% endblock %}
 
 {% block body %}
 <div class="container mt-4">
-    <button onclick="history.back()"> Volver </button>
+    <a href="{{ url_for('conversation.index', page = pagina, **filtros) }}" class="btn btn-outline-secondary">
+        <i> Volver </i>
+    </a>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Conversacion: {{ conversacion.titulo }}</h2>
+        <h2> Conversación </h2>
     </div>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -20,6 +24,18 @@
             {% endfor %}
         {% endif %}
     {% endwith %}
+
+    <table class="table table-hover align-middle">
+        {{ render_conversations_table_header(has_acciones = false) }}
+
+        <tbody>
+            {{ render_conversations_row(conversacion) }}
+        </tbody>
+    </table>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2> Mensajes </h2>
+    </div>
 
     <div class="card shadow-sm">
         <div class="card-body">
