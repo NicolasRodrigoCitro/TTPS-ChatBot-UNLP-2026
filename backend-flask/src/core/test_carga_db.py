@@ -36,21 +36,42 @@ def probar_carga():
         db.session.add(conv)
         db.session.flush()  # Genera conv.id sin cerrar la transacción aún
 
-        # 3. Crear los 2 mensajes (USUARIO sin estado, BOT con estado 'OK')
-        msg_usuario = Mensaje(
+
+        # 3. Crear los mensajes (USUARIO sin estado, BOT con estado 'OK')
+        ahora = datetime.now()
+
+        msg_usuario1 = Mensaje(
             conversacion_id=conv.id,
             autor="USUARIO",
+            fecha_hora = ahora + timedelta(minutes=0),
             contenido="¿Hasta cuándo puedo inscribirme a las materias?",
             estado_respuesta_id=None,
         )
-        msg_bot = Mensaje(
+        msg_bot1 = Mensaje(
             conversacion_id=conv.id,
             autor="BOT",
+            fecha_hora = ahora + timedelta(minutes=1),
             contenido="Las inscripciones están abiertas hasta el viernes a las 18 hs.",
             estado_respuesta_id=estado_ok.id,
         )
+        msg_usuario2 = Mensaje(
+            conversacion_id=conv.id,
+            autor="USUARIO",
+            fecha_hora = ahora + timedelta(minutes=2),
+            contenido="¿Hasta cuándo puedo inscribirme a Matematica 3?",
+            estado_respuesta_id=None,
+        )
+        msg_bot2 = Mensaje(
+            conversacion_id=conv.id,
+            autor="BOT",
+            fecha_hora = ahora + timedelta(minutes=3),
+            contenido="Las inscripciones están abiertas hasta el lunes a las 18 hs.",
+            estado_respuesta_id=estado_ok.id,
+        )
 
-        db.session.add_all([msg_usuario, msg_bot])
+        # Poniendo los mensajes fuera de orden para probar que ordena los mensajes por
+        # el campo fecha_hora correctamente
+        db.session.add_all([msg_usuario2, msg_bot2, msg_usuario1, msg_bot1])
         db.session.commit()
 
         # 4. Verificar leyendo desde PostgreSQL

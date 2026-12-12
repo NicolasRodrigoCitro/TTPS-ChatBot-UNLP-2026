@@ -58,7 +58,8 @@ class Conversacion(Base):
 
     # Relación 1 a N: una conversación tiene muchos mensajes
     mensajes: Mapped[List["Mensaje"]] = relationship(
-        back_populates="conversacion"
+        back_populates="conversacion",
+        order_by = "Mensaje.fecha_hora",
     )
 
     __table_args__ = (

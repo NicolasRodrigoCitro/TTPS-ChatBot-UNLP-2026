@@ -116,6 +116,8 @@ def toggle_favorita(conversacion_id: uuid.UUID):
 def view(conversacion_id: uuid.UUID):
     conversacion = db.session.get(Conversacion, conversacion_id)
 
+    mensajes = conversacion.mensajes
+
     pagina = request.args.get("page", 1, type=int)
 
     filtros = _leer_filtros()
@@ -127,7 +129,7 @@ def view(conversacion_id: uuid.UUID):
     return render_template(
         "conversation/view.html",
         conversacion=conversacion,
-        mensajes=conversacion.mensajes,
+        mensajes=mensajes,
         pagina=pagina,
         filtros=filtros,
     )
