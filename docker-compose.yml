@@ -2,7 +2,7 @@ services:
   flask:
     build:
       context: ./backend-flask
-      dockerfile: Dockerfile
+      dockerfile: dockerfile
     container_name: flask
     profiles:
       - ""
@@ -10,16 +10,16 @@ services:
       - "5000:5000"
     environment:
       - SECRET_KEY=${SECRET_KEY}
-      
+
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_NAME=${DB_NAME}
       - DB_HOST=postgres
       - DB_PORT=5432
       - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
-      
+
       - QDRANT_URL=http://qdrant:6333
-      
+
       - N8N_HOST=${N8N_HOST}
       - N8N_URL=${N8N_URL}
       - N8N_WEBHOOK_ASK=${N8N_WEBHOOK_ASK}
@@ -135,6 +135,6 @@ services:
 networks:
   backend_network:
     driver: bridge
-  
+
   llm_network:
     driver: bridge
