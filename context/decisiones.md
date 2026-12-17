@@ -144,3 +144,19 @@
 - **Alternativas descartadas:**
   - Eliminar WhatsApp antes de integrar `dev`: generaría conflictos en `src/__init__.py` y `pyproject.toml`, y un borrado parcial rompería el arranque de la app.
 - **Consecuencias:** Los comandos de test del backend quedan "Por definir" en `AGENTS.md` hasta instalar `pytest`.
+
+## D-008: Contrato de la API de chat: fallos, reintentos, ID inexistente y fechas
+
+- **Fecha:** 2026-12-17T17:30-03:00 · **Estado:** vigente
+- **Contexto:** Al escribir la spec de la API de chat (`specs/backend-api-chat.md`, US #16) quedaron cuatro puntos que las historias no definían.
+- **Decisión:**
+  1. **Fallo del agente** (tiempo agotado o n8n caído): además del mensaje del usuario, se guarda un mensaje `BOT` con estado `TIMEOUT` o `ERROR_API` y el texto que vio el usuario. Al recuperar la conversación se devuelve con su estado, y el frontend lo muestra como error, sin Reintentar.
+  2. **Reintentar:** el frontend envía `retry: true`. Si el último mensaje del usuario es el mismo texto y sigue sin respuesta `OK`, el servidor no lo guarda de nuevo.
+  3. **Consulta con un ID de conversación inexistente:** el servidor responde 404. El frontend olvida el ID y reenvía la consulta como primera de una conversación nueva, sin mostrar error.
+  4. **Fechas:** se guardan y se devuelven en UTC (`+00:00`). El servicio las fija desde Python, porque el PostgreSQL efímero de los tests toma la zona del sistema. El frontend muestra la hora local.
+- **Alternativas descartadas:**
+  - Guardar solo el mensaje del usuario cuando falla el agente: el backoffice no vería las fallas.
+  - Guardar de nuevo el mensaje en cada reintento: al recuperar la conversación se vería repetido.
+  - Crear una conversación nueva en silencio ante un ID inexistente: oculta el problema y cambia el ID sin que el frontend lo pida.
+  - Usar la zona horaria de la sesión de PostgreSQL: difiere entre el contenedor y los tests.
+- **Consecuencias:** La spec queda acordada y se puede implementar sin cambios de esquema.
