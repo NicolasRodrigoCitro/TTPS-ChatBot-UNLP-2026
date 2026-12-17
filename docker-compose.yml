@@ -103,6 +103,8 @@ services:
       - ./ollama_data:/root/.ollama
     networks:
       - llm_network
+      # Permite que n8n y flask lo alcancen como http://ollama:11434
+      - backend_network
     environment:
       - OLLAMA_HOST=0.0.0.0
 
@@ -117,20 +119,22 @@ services:
       - llm_network
     environment:
       - OLLAMA_URL=${OLLAMA_URL}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2:latest}
       - OLLAMA_EMBEDDING_MODEL=${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
     command:
       - /bin/sh
       - -c
       - |
+        set -e
         echo 'Esperando a que Ollama responda...'
         until curl -s http://ollama:11434/ > /dev/null; do
           sleep 2
         done
         echo "Descargando modelo de chat $$OLLAMA_MODEL ..."
-        curl -s "http://ollama:11434/api/pull" \
+        curl -sfS "http://ollama:11434/api/pull" \
           -d "{\"name\":\"$$OLLAMA_MODEL\",\"stream\":false}"
         echo "Descargando modelo de embeddings $$OLLAMA_EMBEDDING_MODEL ..."
-        curl -s "http://ollama:11434/api/pull" \
+        curl -sfS "http://ollama:11434/api/pull" \
           -d "{\"name\":\"$$OLLAMA_EMBEDDING_MODEL\",\"stream\":false}"
         echo 'Listo!'
 

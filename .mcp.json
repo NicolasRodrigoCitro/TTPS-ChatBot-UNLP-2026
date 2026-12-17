@@ -3,6 +3,10 @@
     "taiga": {
       "command": "docker",
       "args": ["compose", "run", "--rm", "-T", "--no-deps", "taiga-mcp"]
+    },
+    "n8n": {
+      "type": "http",
+      "url": "http://localhost:5678/mcp-server/http"
     }
   }
 }
