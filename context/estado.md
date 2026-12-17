@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-17T15:00-03:00
+- **Actualizado:** 2026-12-17T15:30-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -13,7 +13,7 @@
 
 ## Estado actual
 
-- **Rama de trabajo:** `frontend`, con `dev` ya integrado (conversaciones RF 07 a RF 11 y título automático). El código de WhatsApp está eliminado y `pytest` instalado como dependencia de desarrollo (D-007).
+- **Rama de trabajo:** `frontend`, con `dev` ya integrado (conversaciones RF 07 a RF 11 y título automático). El código de WhatsApp está eliminado. `pytest` corre sobre un PostgreSQL efímero (`backend-flask/tests/conftest.py`, D-007).
 - **Frontend** (Angular 22 + Ionic 9): es un punto de partida desactualizado. Solo funciona contra `backend-falso` y no cumple D-004 ni D-005: le faltan el widget, la identidad visual, la persistencia, cancelar y Markdown. Hay que rehacerlo.
 - **API de chat:** no existe para el frontend. La implementamos nosotros (D-005), incluido el guardado de la conversación.
 - **Documentación:** decisiones D-001 a D-007 en `context/decisiones.md`; referencias (SRS, identidad visual, mockups, trazabilidad) en `context/referencias/`.

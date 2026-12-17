@@ -112,7 +112,7 @@ Si falta una decisión de negocio, permisos, contrato o persistencia, pregunta y
 
 - **Frontend** (desde `frontend/`): `npm run lint`, `npm test` y `npm run build`. Para cambios de interfaz, además, levantar `npm start` contra la API (o el mock) y probar el flujo en el navegador, en ancho de escritorio y de móvil.
 - **Backend** (desde `backend-flask/`): `poetry run pytest`. Los tests van en `tests/test_*.py`; `scripts/` y el resto de `tests/` son scripts manuales. `pytest` es dependencia de desarrollo: la imagen de Docker no lo instala (`--only main`).
-- **Base de pruebas:** Por definir. <!-- PENDIENTE: `TestingConfig` no define `SQLALCHEMY_ENGINES`; definir la base aislada de los tests en la spec de la API de chat (US #16) -->
+- **Base de pruebas:** `tests/conftest.py` levanta un PostgreSQL efímero con los binarios locales (`initdb`, `pg_ctl`; carpeta en `PG_BIN` si no están en el PATH) y cada test se revierte con `db.test_isolation()`. Con `TEST_DATABASE_URL` usa esa base, cuyo nombre debe contener `test`. No uses SQLite: el esquema usa tipos y funciones de PostgreSQL (D-007).
 - **Integración:** con el sistema levantado (`docker compose up`), probar los endpoints de la API de chat con `curl` y el flujo completo desde el frontend.
 - Verifica tú mismo antes de dar algo por terminado. Si algo no pudo verificarse (entorno, navegador, servicios externos), dilo explícitamente; nunca lo presentes como comprobado.
 - Tras un cambio no trivial, pide una revisión con contexto limpio (subagente `reviewer` o la herramienta de revisión disponible).

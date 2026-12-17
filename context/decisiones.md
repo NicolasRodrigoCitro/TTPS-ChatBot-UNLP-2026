@@ -128,7 +128,11 @@
 - **Decisión:**
   1. **Idioma:** el código (identificadores, rutas, archivos nuevos) va en inglés. Los comentarios, la documentación y los textos que ve el usuario van en español.
   2. **Ramas:** se trabaja en ramas que llegan a `dev` por PR, y de `dev` a `main`. El hook `.claude/hooks/bloquear-comandos.sh` bloquea el push directo a `dev` y a `main`. No hay convención para los mensajes de commit.
-  3. **Tests del backend:** se adopta `pytest`. Se instala como dependencia de desarrollo de `backend-flask` después de integrar `dev`, para no generar conflictos en `pyproject.toml`.
+  3. **Tests del backend:** se adopta `pytest`, como dependencia de desarrollo de `backend-flask`.
+     - **Base de pruebas (2026-12-17T15:30-03:00):** PostgreSQL efímero por sesión de pytest, creado con los binarios locales en un directorio temporal y escuchando solo en `127.0.0.1`. Cada test corre en una transacción que se revierte.
+     - Opcionalmente, `TEST_DATABASE_URL` apunta a otra base, por ejemplo una `chatbot_test` en el contenedor de docker compose. Su nombre debe contener `test`.
+     - **Motivo:** el sandbox de los agentes no accede al socket de Docker ni a servidores fuera del propio comando, así que un PostgreSQL efímero es la única opción que el agente puede ejecutar solo. Además, no toca los datos de desarrollo.
+     - **Descartado:** SQLite, porque el esquema usa `UUID` de PostgreSQL, `gen_random_uuid()` e `Identity`. Docker como única opción, porque el agente no puede usarlo.
   4. **WhatsApp:** su código heredado se elimina por completo, porque está deprecado (D-002).
      - `dev` ya elimina `whatsapp_controller.py` y `whatsapp_service.py`.
      - Lo que queda se borra después de integrar `dev`: `src/utils/phone_utils.py`, `tests/test_whatsapp.py`, las dependencias `twilio` y `phonenumbers`, y las menciones en `backend-flask/README.md`.

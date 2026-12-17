@@ -39,6 +39,11 @@ class DevelopmentConfig(Config):
 
 class TestingConfig(Config):
     TESTING = True
+    # La URL la fija tests/conftest.py antes de importar la app: una base efímera
+    # creada para la sesión de pytest, o la indicada en TEST_DATABASE_URL.
+    SQLALCHEMY_ENGINES = {
+        'default': os.getenv('TEST_DATABASE_URL', 'postgresql://sin-base-de-pruebas.invalid/test')
+    }
 
 
 class ProductionConfig(Config):
