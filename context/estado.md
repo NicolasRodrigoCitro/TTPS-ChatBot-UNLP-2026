@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-17T00:00-03:00
+- **Actualizado:** 2026-12-17T15:00-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -13,10 +13,10 @@
 
 ## Estado actual
 
-- **Rama de trabajo:** `frontend`. Antes de implementar se va a integrar `dev`, que tiene las conversaciones (RF 07 a RF 11) y ya no tiene el código de WhatsApp.
+- **Rama de trabajo:** `frontend`, con `dev` ya integrado (conversaciones RF 07 a RF 11 y título automático). El código de WhatsApp está eliminado y `pytest` instalado como dependencia de desarrollo (D-007).
 - **Frontend** (Angular 22 + Ionic 9): es un punto de partida desactualizado. Solo funciona contra `backend-falso` y no cumple D-004 ni D-005: le faltan el widget, la identidad visual, la persistencia, cancelar y Markdown. Hay que rehacerlo.
 - **API de chat:** no existe para el frontend. La implementamos nosotros (D-005), incluido el guardado de la conversación.
-- **Documentación:** decisiones D-001 a D-006 en `context/decisiones.md`; referencias (SRS, identidad visual, mockups, trazabilidad) en `context/referencias/`.
+- **Documentación:** decisiones D-001 a D-007 en `context/decisiones.md`; referencias (SRS, identidad visual, mockups, trazabilidad) en `context/referencias/`.
 - **Taiga:** proyecto `TTPS` (ID 1814508, slug `nicolasrodrigocitro-ttps`). Hay 20 historias con etiquetas de capa (D-006). La tabla historia ↔ RF ↔ mockups está en `referencias/trazabilidad.md`.
 
 ## En curso
@@ -25,10 +25,8 @@
 
 ## Siguiente paso
 
-1. Integrar `dev` en `frontend`. Lo hace el usuario.
-2. Después de integrar (D-007): eliminar lo que queda de WhatsApp (`src/utils/phone_utils.py`, `tests/test_whatsapp.py`, las dependencias `twilio` y `phonenumbers`, y las menciones en `backend-flask/README.md`), instalar `pytest` como dependencia de desarrollo y completar en `AGENTS.md` los comandos de test del backend.
-3. Escribir la spec del contrato de la API de chat (US #16, skill `spec`): enviar mensaje, recuperar conversación, cancelar, errores y tiempos de espera.
-4. Implementar en el orden de prioridades de D-003. Cuando la API real sea estable, eliminar `backend-falso/` (D-007).
+1. Escribir la spec del contrato de la API de chat (US #16, skill `spec`): enviar mensaje, recuperar conversación, cancelar, errores y tiempos de espera.
+2. Implementar en el orden de prioridades de D-003. Cuando la API real sea estable, eliminar `backend-falso/` (D-007).
 
 ## Pendientes fuera del MVP (D-003)
 
@@ -45,5 +43,5 @@
 - **Bug en `dev`:** `conversation_controller.view` lee `conversacion.mensajes` antes de comprobar si la conversación existe, así que con un UUID inexistente devuelve un error 500 (US #11).
 - **Workflow n8n v9.1:** tiene una URL de ngrok vieja y la memoria con `contextWindowLength: 0` (D-005 la pasa a unos 10).
 - **Frontend sin verificar:** no se pudo compilar ni probar porque `node` no arrancaba en esta máquina (falta `libsimdjson.so.37`). Probablemente fallan `chat.page.spec.ts` y `alert-service.spec.ts`.
-- **`.claude/` ignorado en `dev`:** su `.gitignore` lo excluye, así que los permisos del MCP no se comparten con el equipo. Se va a corregir en `dev`.
+- **`.agents/`, `.claude/` y `context/` ignorados en `dev`:** el `.gitignore` de `dev` los excluye. En `frontend` ya está corregido (D-007); llega a `dev` con el PR de `frontend`. Al resolver ese PR, conservar el `.gitignore` de `frontend`.
 - **Permisos del rol "AGENT" en Taiga:** puede editar páginas de la wiki y borrar enlaces, lo que D-001 no permite. Un administrador tiene que quitar esos permisos.

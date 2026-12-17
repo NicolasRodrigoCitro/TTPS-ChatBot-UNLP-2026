@@ -24,7 +24,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 | Componente | Stack | Carpeta | Instalar | Desarrollo | Tests | Lint | Build |
 |---|---|---|---|---|---|---|---|
 | Frontend | Angular 22.2, Ionic 9, TypeScript 6, Vitest 5, angular-eslint | `frontend/` | `npm install` | `npm start` (http://localhost:4200) | `npm test` | `npm run lint` | `npm run build` (genera `www/`) |
-| Backend | Python ≥ 3.12, Flask 3.1, Poetry, flask-sqlalchemy-lite, PostgreSQL 15, qdrant-client | `backend-flask/` | `poetry install` | `poetry run python app.py` (:5000) | Por definir <!-- PENDIENTE: instalar pytest como dependencia de desarrollo después de integrar `dev` y fijar el comando (D-007) --> | — | `docker compose build flask` (desde la raíz) |
+| Backend | Python ≥ 3.12, Flask 3.1, Poetry, flask-sqlalchemy-lite, PostgreSQL 15, qdrant-client | `backend-flask/` | `poetry install` | `poetry run python app.py` (:5000) | `poetry run pytest` | — | `docker compose build flask` (desde la raíz) |
 | Mock de la API | Flask 3.1, Poetry | `backend-falso/` | `poetry install` | `poetry run python app.py` (:5000) | — | — | — |
 | Sistema completo | Docker Compose: flask, postgres, n8n (:5678), qdrant (:6333) | raíz | — | `docker compose up --build` | — | — | — |
 
@@ -44,7 +44,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 - `__init__.py`: la función `create_app()` registra los blueprints y el comando `reset-db`.
 - `core/`: modelos SQLAlchemy y servicios.
   - `core/database.py`: `db` y la clase `Base`.
-  - `core/auth/`, `core/board/`; después de integrar `dev`, también `core/conversation/` (`Conversacion`, `Mensaje`, `EstadoRespuesta`).
+  - `core/auth/`, `core/board/` y `core/conversation/` (`Conversacion`, `Mensaje`, `EstadoRespuesta`; `generar_titulo_conversacion` en su `__init__.py`).
 - `web/controllers/`: un blueprint por área. `auth_controller.login_required` protege el backoffice.
 - `web/templates/`: plantillas Jinja del backoffice.
 - `utils/`: embeddings, Qdrant y fragmentado de PDF.
@@ -111,7 +111,8 @@ Si falta una decisión de negocio, permisos, contrato o persistencia, pregunta y
 ### Verificación
 
 - **Frontend** (desde `frontend/`): `npm run lint`, `npm test` y `npm run build`. Para cambios de interfaz, además, levantar `npm start` contra la API (o el mock) y probar el flujo en el navegador, en ancho de escritorio y de móvil.
-- **Backend:** Por definir. <!-- PENDIENTE: comando de pytest y base de pruebas aislada (variable de entorno) una vez instalado pytest (D-007) -->
+- **Backend** (desde `backend-flask/`): `poetry run pytest`. Los tests van en `tests/test_*.py`; `scripts/` y el resto de `tests/` son scripts manuales. `pytest` es dependencia de desarrollo: la imagen de Docker no lo instala (`--only main`).
+- **Base de pruebas:** Por definir. <!-- PENDIENTE: `TestingConfig` no define `SQLALCHEMY_ENGINES`; definir la base aislada de los tests en la spec de la API de chat (US #16) -->
 - **Integración:** con el sistema levantado (`docker compose up`), probar los endpoints de la API de chat con `curl` y el flujo completo desde el frontend.
 - Verifica tú mismo antes de dar algo por terminado. Si algo no pudo verificarse (entorno, navegador, servicios externos), dilo explícitamente; nunca lo presentes como comprobado.
 - Tras un cambio no trivial, pide una revisión con contexto limpio (subagente `reviewer` o la herramienta de revisión disponible).

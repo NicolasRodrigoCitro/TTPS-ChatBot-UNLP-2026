@@ -15,10 +15,8 @@ dependencies = [
     "pymupdf (>=1.26.4,<2.0.0)",
     "pillow (>=11.3.0,<12.0.0)",
     "pytesseract (>=0.3.13,<0.4.0)",
-    "twilio (>=8.0.0)",
     "httpx (>=0.24.0)",
     "openai (==0.28.0)",
-    "phonenumbers (>=9.0.19,<10.0.0)",
     "flask-sqlalchemy-lite (>=0.2.1,<0.3.0)",
     "psycopg2-binary (>=2.9.11,<3.0.0)",
     "pymupdf4llm (>=0.3.4,<0.4.0)",
@@ -35,3 +33,12 @@ name = "ttps-chatbot"
 version = "0.1.0"
 package-mode = false
 
+[dependency-groups]
+dev = [
+    "pytest (>=9.2.0,<10.0.0)"
+]
+
+# Los tests automatizados van en tests/ (test_*.py). scripts/ tiene scripts manuales, no tests.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
