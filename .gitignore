@@ -68,6 +68,9 @@ n8n/data/
 n8n/qdrant_data/
 n8n/ollama_data/
 
+.agents/
+.claude/
+context/
 .vscode/
 
 ollama_data/

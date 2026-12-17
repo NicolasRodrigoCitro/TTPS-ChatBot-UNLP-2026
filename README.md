@@ -93,6 +93,95 @@ Con la CLI de Ionic instalada también se puede usar `ionic serve` (puerto 8100)
 
 ## Backend falso (mock del chat)
 
+La primera vez tarda unos minutos porque construye la imagen de Flask e instala las dependencias. Cuando veas estos mensajes todo está corriendo:
+
+```
+flask  | * Running on http://0.0.0.0:5000
+n8n    | Editor is now accessible via: http://localhost:5678
+qdrant | Qdrant gRPC listening on 6334
+```
+
+Verificá que los servicios estén activos:
+
+- **Flask** → http://localhost:5000 (usuario: `admin@gmail.com` / contraseña: `admin123`)
+- **N8n** → http://localhost:5678 (usuario: `admin` / contraseña: `admin123`)
+- **Qdrant** → http://localhost:6333/dashboard
+
+---
+
+## Configurar n8n
+
+### 1. Importar el workflow
+
+1. Abrí http://localhost:5678
+2. Iniciá sesión con `admin` / `admin123` (o cualquier credencial personal)
+3. En el menú: **Workflows → Import from file**
+4. Seleccioná el archivo `chatbot_unlp_v8.2json`(ultima version) de la carpeta `n8n/workflows/`
+
+### 2. Verificar las URLs de los tools
+
+Los tools `buscar_en_documentos` y `consultar_documentos_disponibles` ya apuntan al servicio Flask por nombre de contenedor. Verificá que las URLs sean:
+
+```javascript
+url: "http://flask:5000/document/api/search";
+url: "http://flask:5000/document/api/list";
+```
+
+> Dentro de Docker los servicios se comunican por nombre (`flask`, `qdrant`, `n8n`) en lugar de por IP.
+
+### 3. Activar el workflow
+
+Hacé click en el toggle de arriba a la derecha del workflow para activarlo.
+
+---
+
+## Cargar documentos académicos
+
+1. Abrí http://localhost:5000 en el navegador
+2. Iniciá sesión con tu usuario
+3. Ir a **Documentos → Nuevo documento**
+4. Subí un PDF (programa de materia, reglamento, plan de estudios, etc.)
+5. El sistema automáticamente:
+   - Divide el PDF en chunks por secciones
+   - Genera embeddings con `multilingual-e5-large` usando el prefijo `passage: `
+   - Indexa los vectores en Qdrant
+
+> **Importante**: si ya tenías documentos cargados de una versión anterior, eliminalos y volvelos a subir. Los embeddings viejos pueden ser incompatibles.
+
+---
+
+## Cómo funciona la búsqueda semántica
+
+El modelo `multilingual-e5-large` requiere prefijos específicos para funcionar correctamente:
+
+| Uso                   | Prefijo     |
+| --------------------- | ----------- |
+| Indexar documentos    | `passage: ` |
+| Consultas de búsqueda | `query: `   |
+
+Sin estos prefijos los vectores son incompatibles entre sí y la búsqueda devuelve resultados irrelevantes.
+
+---
+
+## Herramientas disponibles en el agente
+
+| Tool                               | Descripción                                           |
+| ---------------------------------- | ----------------------------------------------------- |
+| `consultar_materias`               | Busca materias por nombre y devuelve su slug          |
+| `consultar_detalle_materia`        | Horarios, inicio de cursada y programa de una materia |
+| `consultar_horarios_aulas`         | Días, horarios y aulas asignadas                      |
+| `consultar_cartelera_materia`      | Novedades, fechas de finales e inscripciones          |
+| `consultar_calendario`             | Calendario académico oficial                          |
+| `consultar_planes`                 | Planes de estudio y correlativas por carrera          |
+| `consultar_novedades_general`      | Noticias generales de la facultad                     |
+| `consultar_ocupacion_aula`         | Disponibilidad de un aula específica                  |
+| `buscar_en_documentos`             | Búsqueda semántica en PDFs cargados                   |
+| `consultar_documentos_disponibles` | Lista los PDFs indexados con sus IDs                  |
+
+---
+
+## Comandos útiles
+
 ```bash
 cd backend-falso
 poetry install
@@ -121,6 +210,16 @@ docker compose exec flask flask --app app.py reset-db
 ```
 
 Este comando **borra y recrea** la base: solo para desarrollo.
+
+# Cargar ejemplos de prueba a la BD
+
+docker exec -it flask python -m src.core.test_carga_db
+
+# Ver logs de un servicio específico
+
+docker compose logs flask
+docker compose logs n8n
+docker compose logs qdrant
 
 | Servicio           | URL                             | Acceso                                                 |
 | ------------------ | ------------------------------- | ------------------------------------------------------ |
