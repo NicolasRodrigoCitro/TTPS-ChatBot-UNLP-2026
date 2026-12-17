@@ -1,7 +1,7 @@
 # API de chat para la interfaz conversacional
 
-- **Estado:** acordada
-- **Creada:** 2026-12-17T17:00-03:00 · **Actualizada:** 2026-12-17T17:30-03:00
+- **Estado:** implementada; falta la integración manual con `docker compose up`
+- **Creada:** 2026-12-17T17:00-03:00 · **Actualizada:** 2026-12-17T19:00-03:00
 - **Relacionado:** US #16 (técnica), #2, #3, #4, #5, #14, #15 · D-003, D-004, D-005, D-007, D-008 · RF 00, RF 01, RF 06, RF 07
 
 ## Objetivo
@@ -35,6 +35,8 @@ El frontend puede enviar una consulta y recibir la respuesta del agente, recuper
   { "error": { "code": "agent_timeout", "message": "descripción técnica, no se muestra al usuario" } }
   ```
   El frontend elige el texto por `code` (US #16, regla 8).
+- `message` es un texto fijo por código; solo los `400` de validación dicen qué campo falló. El detalle técnico (de n8n o de la excepción) va solo al log.
+- Si el error ocurre después de guardar el mensaje del usuario (`agent_timeout`, `agent_unavailable`, `request_cancelled` o `internal_error`), el cuerpo incluye además `"conversation_id"` al mismo nivel que `"error"`. Así el frontend conserva la conversación aunque falle la primera consulta.
 
 ### 1. Enviar mensaje — `POST /api/v1/chat/messages`
 
@@ -107,7 +109,7 @@ Respuesta `200`:
 
 | `code` | HTTP | Cuándo | Texto que muestra el frontend | Reintentar |
 |---|---|---|---|---|
-| `invalid_request` | 400 | JSON inválido, falta `message` o `request_id`, tipos o UUID mal formados | "No pudimos procesar tu consulta en este momento." | No |
+| `invalid_request` | 400 | JSON inválido, falta `message` o `request_id`, tipos o UUID mal formados; también rutas inexistentes (404), métodos no permitidos (405) y cuerpos de más de 16 KiB (413) de la API | "No pudimos procesar tu consulta en este momento." | No |
 | `invalid_message` | 400 | `message` vacío tras recortar o de más de 1000 caracteres | Igual que el anterior (el frontend ya lo impide, D-004) | No |
 | `conversation_not_found` | 404 | `conversation_id` inexistente | Ninguno: olvida el ID; en `GET` muestra la conversación vacía; en `POST` reenvía la consulta sin `conversation_id`, sin mostrar error (decisión 3) | — |
 | `request_cancelled` | 409 | La consulta se canceló mientras esperaba a n8n | Ninguno (el frontend ya muestra "abortada") | — |
@@ -180,14 +182,14 @@ Se agregan a `docker-compose.yml` (servicio `flask`) y a la plantilla `.env.exam
 
 ## Tareas
 
-- [ ] Config: variables nuevas en `config.py`, `docker-compose.yml` y plantilla `.env.example` (esta última, por el usuario si hace falta).
-- [ ] `agent_client.ask_agent` con `httpx` y mapeo de excepciones.
-- [ ] `chat_service`: enviar, recuperar, registro de cancelaciones.
-- [ ] `chat_api_controller`: rutas, validación, errores JSON, CORS; registro en `create_app()`.
-- [ ] Tests (`tests/test_chat_api.py`, con el `conftest.py` existente y el agente simulado): un caso por criterio de aceptación; cancelación simulando que el cancel llega durante `ask_agent`.
-- [ ] Workflow v9.1: `contextWindowLength: 10`.
+- [x] Config: variables nuevas en `config.py`, `docker-compose.yml` y plantilla `.env.example` (esta última, por el usuario si hace falta).
+- [x] `agent_client.ask_agent` con `httpx` y mapeo de excepciones.
+- [x] `chat_service`: enviar, recuperar, registro de cancelaciones.
+- [x] `chat_api_controller`: rutas, validación, errores JSON, CORS; registro en `create_app()`.
+- [x] Tests (`tests/test_chat_api.py` y `tests/test_agent_client.py`, con el `conftest.py` existente y el agente simulado): un caso por criterio de aceptación; cancelación simulando que el cancel llega durante `ask_agent`.
+- [x] Workflow v9.1: `contextWindowLength: 10`.
 - [ ] Integración manual con `curl` (`docker compose up`): envío, conversación existente, recuperar, n8n detenido.
-- [ ] Documentación: `context/estado.md`, cierre de esta spec y, si se decide algo, `context/decisiones.md`.
+- [x] Documentación: `context/estado.md`, cierre de esta spec y `AGENTS.md` (mapa del backend).
 
 ## Fuera de alcance
 
@@ -209,4 +211,18 @@ Ninguna. Las cuatro propuestas se acordaron con Pedro el 2026-12-17 (D-008):
 
 ## Cierre
 
-<Pendiente.>
+**Verificado (2026-12-17):**
+- `poetry run pytest` en `backend-flask/`: 53 tests pasan (4 previos, 40 de `test_chat_api.py` y 9 de `test_agent_client.py`), con PostgreSQL efímero. Hay un test por criterio de aceptación; el cliente de n8n se prueba contra un servidor HTTP local (respuesta correcta, tiempo agotado, HTTP 500, no JSON, sin `output`, conexión rechazada, URL vacía o mal formada).
+- Prueba de humo con el servidor real de Flask (con hilos), un PostgreSQL efímero y un n8n falso lento: envío con CORS, preflight `204`, cancelación por HTTP de una consulta en curso (`409` en el envío y el `conversation_id` en el cancel), historial y `404` en JSON.
+- Revisión con contexto limpio (subagente `reviewer`); se corrigieron sus hallazgos: transacción abierta durante la espera a n8n, detalle técnico expuesto en `message`, carrera del cancel en la primera consulta, `HTTPException` dentro de la API convertido en `500`, sin límite de tamaño del cuerpo, `404`/`405` sin CORS, registro de cancelaciones sin tope, `InvalidURL` sin mapear y `500` sin `conversation_id`.
+
+**No verificado:** la integración con `docker compose up` y el n8n real (el sandbox del agente no accede a Docker), ni el workflow v9.1 reimportado en n8n.
+
+**Desvíos respecto de lo planeado:**
+- Los errores posteriores a guardar el mensaje del usuario devuelven también `conversation_id` (si falla la primera consulta, el frontend lo necesita para seguir en la misma conversación y para reintentar).
+- Las excepciones están en `src/core/conversation/errors.py` (las usan el cliente del agente y el servicio).
+- El UUID de una conversación nueva se genera en Python (antes del commit), para registrar la consulta en curso antes de guardar y no releer la fila mientras se espera a n8n.
+- Agregados no previstos: límite de 16 KiB del cuerpo (`413`) y tope de 10 000 cancelaciones en memoria.
+- `.env.example` no se tocó desde el agente (no tiene acceso): hay que agregar ahí `N8N_TIMEOUT_SECONDS` y `CORS_ALLOWED_ORIGINS`.
+
+**Pendiente:** integración con `docker compose up`; frontend contra esta API; eliminar `backend-falso/` cuando sea estable (D-007).
