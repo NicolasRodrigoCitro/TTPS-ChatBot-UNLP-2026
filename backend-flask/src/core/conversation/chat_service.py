@@ -107,6 +107,14 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+def _active_conversation(conversation_id: uuid.UUID) -> Conversacion:
+    """La API pública trata una conversación dada de baja como inexistente (D-009)."""
+    conversation = db.session.get(Conversacion, conversation_id)
+    if conversation is None or not conversation.activa:
+        raise ConversationNotFound(f"no existe la conversación {conversation_id}")
+    return conversation
+
+
 def _state(nombre: str) -> EstadoRespuesta:
     state = db.session.scalar(select(EstadoRespuesta).where(EstadoRespuesta.nombre == nombre))
     if state is None:
@@ -163,9 +171,7 @@ def send_message(text: str, conversation_id: Optional[uuid.UUID],
     aunque haya error, tiempo agotado o cancelación (D-005).
     """
     if conversation_id is not None:
-        conversation = db.session.get(Conversacion, conversation_id)
-        if conversation is None:
-            raise ConversationNotFound(f"no existe la conversación {conversation_id}")
+        conversation = _active_conversation(conversation_id)
         conv_id = conversation_id
     else:
         # El UUID se genera aquí para conocerlo sin releer la fila después del commit.
@@ -231,14 +237,24 @@ def _ask_and_save(conversation: Conversacion, conv_id: uuid.UUID, user_message: 
 
 def get_messages(conversation_id: uuid.UUID) -> list[Mensaje]:
     """Mensajes de la conversación en orden cronológico; el id desempata."""
-    if db.session.get(Conversacion, conversation_id) is None:
-        raise ConversationNotFound(f"no existe la conversación {conversation_id}")
+    _active_conversation(conversation_id)
     return list(db.session.scalars(
         select(Mensaje)
         .where(Mensaje.conversacion_id == conversation_id)
         .options(selectinload(Mensaje.estado_respuesta))
         .order_by(Mensaje.fecha_hora, Mensaje.id)
     ))
+
+
+def close_conversation(conversation_id: uuid.UUID) -> None:
+    """Baja lógica al iniciar una nueva conversación (D-009). Es idempotente; el
+    backoffice la sigue viendo como inactiva."""
+    conversation = db.session.get(Conversacion, conversation_id)
+    if conversation is None:
+        raise ConversationNotFound(f"no existe la conversación {conversation_id}")
+    if conversation.activa:
+        conversation.activa = False
+        db.session.commit()
 
 
 def cancel_request(request_id: uuid.UUID) -> Optional[uuid.UUID]:

@@ -39,7 +39,7 @@
 
 ## D-003: Alcance y prioridades del MVP
 
-- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente (un punto reemplazado por D-009)
 - **Contexto:** La entrega del MVP es el 2026-12-18 por la tarde y se presenta en local, con todo el proyecto levantado en nuestras computadoras. Hubo que ordenar el alcance entre el SRS, las historias de Taiga, los mockups y el código.
 - **Decisión:**
   1. **Prioridades, en orden:**
@@ -88,7 +88,7 @@
 
 ## D-005: Sesión anónima, API de chat y contexto de la conversación
 
-- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente (un punto reemplazado por D-009)
 - **Contexto:** No había API de chat para el frontend: el endpoint `POST /api/chat` estaba en el controlador de WhatsApp, que `dev` eliminó. RF 01 pide recuperar la conversación desde el dispositivo, y RF 07 pide registrarla.
 - **Decisión:**
   1. **Nosotros implementamos** la API de chat y el guardado de la conversación y sus mensajes, usando los modelos de `dev` (`Conversacion`, `Mensaje`, `EstadoRespuesta`). Otro integrante genera el título automático a partir de la charla.
@@ -160,3 +160,21 @@
   - Crear una conversación nueva en silencio ante un ID inexistente: oculta el problema y cambia el ID sin que el frontend lo pida.
   - Usar la zona horaria de la sesión de PostgreSQL: difiere entre el contenedor y los tests.
 - **Consecuencias:** La spec queda acordada y se puede implementar sin cambios de esquema.
+
+## D-009: Baja lógica al iniciar una nueva conversación y frontend del chat
+
+- **Fecha:** 2026-12-17T21:30-03:00 · **Estado:** vigente
+- **Contexto:** La spec `specs/frontend-chat.md` dejó abiertos el comportamiento de "Nueva conversación" (pendiente en la US #4 y en D-005.3), qué hacer con el frontend heredado y cómo mostrar Markdown.
+- **Decisión:**
+  1. **Baja lógica:** al confirmar "Nueva conversación", el frontend olvida el ID y le pide al backend que marque la conversación con `activa = false`, con `POST /api/v1/chat/conversations/<id>/close`. Reemplaza D-005.3 y el punto "marcar la conversación como inactiva" de D-003.2.
+     - La API pública trata una conversación inactiva como inexistente: `GET` y `POST /messages` responden `404 conversation_not_found`. El backoffice la sigue mostrando, con la insignia "Inactiva".
+     - El endpoint es idempotente. Si la llamada falla, el frontend no reintenta: el ID ya se olvidó en el dispositivo.
+  2. **"Nueva conversación"** está deshabilitado mientras la conversación está vacía, mientras se procesa una consulta y mientras se recupera la conversación.
+  3. **Frontend heredado:** se elimina el código que apunta al mock o que queda fuera del MVP (preguntas frecuentes, `alert-service`, `messages.component`, `tipos_http.ts`, `global-styles.css`). Las preguntas frecuentes y los pendientes extra se retoman cuando el MVP esté estable.
+  4. **Markdown:** `marked` (dependencia nueva) más el sanitizador de Angular (`[innerHTML]`); los enlaces abren en otra pestaña.
+  5. **Detalles:** Enter envía y Shift+Enter hace salto de línea; el vencimiento de 24 h se renueva al enviar; la hora se muestra `HH:mm`, con fecha si no es de hoy; si la recuperación falla, no se puede enviar hasta reintentarla.
+- **Alternativas descartadas:**
+  - Solo olvidar el ID en el dispositivo (D-005.3): el backoffice no distinguiría las conversaciones abandonadas de las vigentes.
+  - Borrar la conversación: se pierde el registro (RF 07).
+  - `ngx-markdown`: suma el módulo y `prismjs` sin beneficio; DOMPurify: el sanitizador de Angular ya cubre el caso.
+- **Consecuencias:** cambio de contrato en `specs/backend-api-chat.md` (endpoint de cierre y `activa` en `GET`/`POST`), sin cambio de esquema.

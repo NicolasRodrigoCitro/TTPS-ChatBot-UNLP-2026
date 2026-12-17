@@ -34,8 +34,20 @@
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import "@ionic/angular/css/palettes/dark.system.css";
+/* Sin modo oscuro: la identidad visual es clara (identidad.md). */
+/* @import "@ionic/angular/css/palettes/dark.system.css"; */
 
 
 
-@import "./app/chat/global-styles.css";
+
+/* Chat: íconos de trazo (estilo Lucide) y cabecera; compartidos por las vistas del asistente. */
+app-chat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chat-toolbar {
+  --background: linear-gradient(90deg, var(--chat-red), var(--chat-red-dark));
+  --color: #fff; --padding-start: 12px; --padding-end: 12px;
+}
+app-chat .brand { display: flex; align-items: center; gap: 10px; color: #fff; }
+app-chat .brand h1 { margin: 0; font-size: 15.5px; font-weight: 700; }
+app-chat .brand p { margin: 0; font-size: 11px; opacity: .9; }
+app-chat .brand-avatar { width: 32px; height: 32px; border-radius: 50%; background: #fff; color: var(--chat-red); display: grid; place-items: center; }
+app-chat .online { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3ccf6e; }

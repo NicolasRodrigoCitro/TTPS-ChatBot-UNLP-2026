@@ -1,7 +1,12 @@
-import { Component, OnInit, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 
-import { Autor, BotMessage, BotMessageError, Message, MessageType, UserMessage } from './message';
+import { ChatItem } from './chat-store.service';
+import { formatTime } from './format-time';
+import { renderMarkdown } from './markdown';
 
+type BubbleItem = Exclude<ChatItem, { kind: 'notice' }>;
+
+/** Una burbuja del hilo: mensaje del usuario, respuesta del asistente o error. */
 @Component({
   selector: 'app-message',
   templateUrl: './message.component.html',
@@ -9,29 +14,16 @@ import { Autor, BotMessage, BotMessageError, Message, MessageType, UserMessage }
   standalone: false,
 })
 export class MessageComponent {
-  autor = input<Autor>();
-  hora = input<Date>(new Date());
-  contenido = input<string>("");
-  tipo = input<MessageType>("mensaje");
-  onClickedSendMessage = output<Event>();
+  readonly item = input.required<BubbleItem>();
+  readonly showRetry = input(false);
+  /** Muestra la cruz para quitar la advertencia. */
+  readonly dismissible = input(false);
+  readonly retry = output<void>();
+  readonly dismiss = output<void>();
 
-
-  clickedResend(event: Event) {
-    this.onClickedSendMessage.emit(event);
-  }
-
-  horaFormateada() {
-    const now: Date = new Date();
-    const hora = this.hora();
-
-    if(
-      now.getMonth() == hora.getMonth() &&
-      now.getDate() == hora.getDate() &&
-      now.getFullYear() == hora.getFullYear()
-    ) {
-      return hora.toLocaleTimeString()
-    } else {
-      return hora.toLocaleString()
-    }
-  }
+  readonly html = computed(() => {
+    const item = this.item();
+    return item.kind === 'assistant' ? renderMarkdown(item.text) : '';
+  });
+  readonly time = computed(() => formatTime(this.item().at));
 }

@@ -1,13 +1,10 @@
-import { AlertController } from '@ionic/angular';
-import { HttpClient, HttpParams, HttpParameterCodec,} from '@angular/common/http';
-import { ChangeDetectorRef, Component, ElementRef, inject, viewChild } from '@angular/core';
-import { IonModal } from '@ionic/angular';
+import { Component, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { AlertController, IonContent } from '@ionic/angular/lazy';
 
+import { ChatStore, MAX_MESSAGE_LENGTH } from './chat-store.service';
 
-import { MessageHttpResponse } from '../tipos_http';
-import { BotMessage, Faq, Message, UserMessage } from './message';
-import { MessagesComponent } from './messages.component';
-import { FaqsComponent } from './faqs.component';
+/** Aviso del contador: se muestra al acercarse al límite. */
+const COUNTER_FROM = 900;
 
 @Component({
   selector: 'app-chat',
@@ -15,132 +12,66 @@ import { FaqsComponent } from './faqs.component';
   styleUrls: ['./chat.page.scss'],
   standalone: false,
 })
-export class ChatPage {
-  ref = inject(ChangeDetectorRef);
-  
-  http = inject(HttpClient);
+export class ChatPage implements OnInit {
+  readonly store = inject(ChatStore);
+  private readonly alerts = inject(AlertController);
+  private readonly content = viewChild(IonContent);
 
-  alertController = inject(AlertController);
-
-  mensajesChat = viewChild.required<MessagesComponent>('appMessages');
-
-  faqs = viewChild.required<FaqsComponent>('faqsComponent');
-
-  modalForFaq = viewChild.required<IonModal>('modalForFaq');
-
-  faqsModal = viewChild.required<FaqsComponent>('faqsComponentInModal');
-
-  entradaUsuario = ""
+  readonly maxLength = MAX_MESSAGE_LENGTH;
+  readonly draft = signal('');
+  readonly length = computed(() => this.draft().trim().length);
+  readonly tooLong = computed(() => this.length() > MAX_MESSAGE_LENGTH);
+  readonly showCounter = computed(() => this.length() >= COUNTER_FROM);
+  readonly canSend = computed(() => this.store.canSend(this.draft()));
+  readonly inputLocked = computed(() => this.store.phase() !== 'idle' || this.store.restoreFailed());
 
   constructor() {
-    this.http
-      .get<Faq[]>("http://localhost:5000/api/v1/list-faqs", { timeout: 5000 })
-      .subscribe({
-        next: (data) => {
-          this.faqs().initialize(data);
-        },
-        error: (_err) => {
-          this.faqs().initializationFailed();
-        },
-      })
-  }
-
-  async sendFullMessage({event, message}: { event: Event, message: UserMessage }) {
-    const timeout = 3000;
-    const mensajesChat = this.mensajesChat();
-
-    this.closeFaqModal();
-
-    mensajesChat.startedSendingMessage(message);
-
-    let consulta;
-    if(message.faqId == undefined) {
-      consulta = this.http
-        .post<MessageHttpResponse>("http://localhost:5000/api/v1/chat", 
-          { message: message.contenido },
-          { timeout },
-        )
-    } else {
-      consulta = this.http
-        .post<MessageHttpResponse>("http://localhost:5000/api/v1/ask-faq", 
-          { id: message.faqId },
-          { timeout },
-        );
-    }
-
-    consulta
-      .subscribe({
-        next: (data) => {
-          mensajesChat.receivedResponse({
-            autor: "chatbot",
-            hora: new Date(),
-            contenido: data.response,
-            error: undefined,
-          });
-        },
-        error: (err) => {
-          let msg;
-
-          if(err.status == 0) {
-            msg = (err.error.name == "TimeoutError")
-              ? "No pudimos procesar tu consulta en este momento"
-              : "Servicio de la facultad fuera de servicio, No pudimos procesar tu consulta en este momento, haga otra consulta o intenteló mas tarde..";
-          } else if(err.status == 500) {
-            msg = "error interno del servidor";
-          } else {
-            msg = "error desconocido";
-          }
-
-          mensajesChat.errorReceivedResponse(msg);
-
-          // sin esto, tarda segundos en actualizar la pagina
-          this.ref.markForCheck();
-        },
-      });
-  }
-
-  async onSubmitMensaje(event: Event) {
-    const copiaEntradaUsuario = this.entradaUsuario;
-    this.entradaUsuario = "";
-
-    this.sendFullMessage({
-      event, 
-      message: {
-        autor: "usuario",
-        hora: new Date(),
-        contenido: copiaEntradaUsuario,
-      }
+    // La vista se desplaza sola al último mensaje (US #6 regla 3).
+    effect(() => {
+      this.store.items();
+      this.store.phase();
+      setTimeout(() => void this.content()?.scrollToBottom(150));
     });
   }
 
-  closeFaqModal() {
-    this.modalForFaq().dismiss();
+  ngOnInit(): void {
+    this.store.restore();
   }
 
-  async onClickedNewChatBtn() {
-    const alert = await this.alertController.create({
+  onInput(event: Event): void {
+    this.draft.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  /** Enter envía; Shift+Enter hace salto de línea. */
+  onEnter(event: Event): void {
+    const keyboard = event as KeyboardEvent;
+    if (keyboard.shiftKey || keyboard.isComposing) {
+      return;
+    }
+    event.preventDefault();
+    this.submit();
+  }
+
+  submit(): void {
+    if (!this.canSend()) {
+      return;
+    }
+    this.store.send(this.draft());
+    this.draft.set('');
+  }
+
+  async confirmNewConversation(): Promise<void> {
+    if (!this.store.canStartNew()) {
+      return;
+    }
+    const alert = await this.alerts.create({
       header: '¿Iniciar una nueva conversación?',
       message: 'Se eliminará la conversación actual de este dispositivo y no podrás recuperarla.',
-      cssClass: 'clear-chat-alert',
       buttons: [
-        {
-          text: 'Eliminar e iniciar nueva',
-          role: 'confirm',
-          cssClass: 'confirm-new-chat-button',
-          handler: () => {
-            let mensajesChat = this.mensajesChat();
-            mensajesChat.clearMessages();
-            setTimeout(() => mensajesChat.reinit(), 300);
-          },
-        },
-        {
-          text: 'Cancelar',
-          role: 'cancel',
-        },
+        { text: 'Cancelar', role: 'cancel' },
+        { text: 'Eliminar e iniciar nueva', role: 'confirm', handler: () => this.store.reset() },
       ],
     });
-
     await alert.present();
   }
-
 }

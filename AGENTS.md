@@ -12,7 +12,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 - `frontend/`: interfaz de chat (Ionic/Angular). Es el componente principal de este trabajo.
 - `backend-flask/`: API y backoffice (Flask). Aquí va la API de chat (US #16). El resto es heredado y no se modifica salvo que la integración lo exija (D-003).
 - `backend-falso/`: mock de la API de chat para desarrollar el frontend. Se elimina cuando la API real funcione de forma estable (D-007).
-- `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp v9.1.json`; las otras versiones no se modifican.
+- `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp_v9.2.json` (en n8n: "Ingesta Universal PDFs - Optimizado"; se edita por MCP y el archivo se mantiene igual); las otras versiones no se modifican.
 - `data/`: PDF de ejemplo. No se modifica.
 - `backend-flask/templates/chat.html`: página de chat heredada. No se modifica.
 - `docker-compose.yml`: servicios del sistema completo, más los perfiles `llm` (Ollama) y `mcp` (Taiga).
@@ -35,7 +35,8 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 
 **Frontend** (`frontend/src/`)
 - Angular con NgModules (`standalone: false`); los generadores de Ionic ya vienen configurados así. La API reactiva es de Angular moderno: `input()`, `output()`, `viewChild()`, `inject()`.
-- `app/app.module.ts` (raíz) carga de forma diferida `app/chat/chat.module.ts`. Todo el chat vive en `app/chat/`.
+- `app/app.module.ts` (raíz) carga de forma diferida `app/chat/chat.module.ts`. Todo el chat vive en `app/chat/`: el estado está en `ChatStore` (servicio raíz con `signal`s; la app no usa `zone.js`) y las llamadas en `ChatApiService`. Spec: `context/specs/frontend-chat.md`.
+- Ionic se importa de `@ionic/angular/lazy` (como `IonicModule`), no de `@ionic/angular`, que exporta otras clases.
 - `HttpClient` viene provisto por defecto en Angular 22: no hace falta `provideHttpClient`.
 - La configuración por entorno va en `src/environments/`.
 - Estilos: `src/global.scss` y `src/theme/variables.scss`, siguiendo la identidad visual (`context/referencias/diseno/identidad.md`).
@@ -61,7 +62,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 - **Estudiante:** anónimo y sin registro (RNF 05). La API de chat es pública. Una conversación se identifica solo por su UUID, que genera el servidor (D-005).
 - **Administrador:** es el único rol del backoffice. Tiene sesión Flask, y cada ruta del backoffice se protege con `login_required`.
 - **Registro:** toda consulta y su respuesta se guardan en la conversación (RF 07). Si el usuario cancela, se guarda su mensaje y se descarta la respuesta (D-005).
-- **Historial:** el estudiante no tiene historial. La recuperación de su conversación es temporal y depende del ID guardado en el dispositivo (D-005).
+- **Historial:** el estudiante no tiene historial. La recuperación de su conversación es temporal y depende del ID guardado en el dispositivo (D-005). Al iniciar una nueva, la anterior se da de baja de forma lógica y solo la ve el backoffice (D-009).
 - **Datos personales:** no se guardan, más allá del texto que el propio estudiante escribe (SRS 2.4).
 - **Ámbito:** el asistente responde solo sobre la Facultad y debe resistir la inyección de prompts (RNF 02, US #17).
 
@@ -76,6 +77,7 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Sesión anónima: el servidor genera el UUID, el frontend lo guarda en `localStorage` con vencimiento de 24 h, y los tiempos de espera son 90 s en Flask y 100 s en el frontend (D-005).
 - Backlog: etiquetas por capa (`frontend`, `backend`, `backoffice`, `ia`, `infra`), sin épicas (D-006).
 - Flujo de trabajo: código en inglés y documentación en español; `pytest` para el backend; flujo de ramas con PR a `dev` y luego a `main`; `context/` versionado (D-007).
+- "Nueva conversación" da de baja la conversación (`activa = false`, la API pública la trata como inexistente); frontend del mock eliminado; Markdown con `marked` + sanitizador de Angular (D-009).
 
 ## Equipo
 
