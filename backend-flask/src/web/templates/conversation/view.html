@@ -58,10 +58,13 @@
                             </td>
                             <td>{{ mensaje.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
                             <td class="text-center">
-                                {% if not conversacion.estado or conversacion.estado.nombre == 'OK' %}
+                                {# El estado es de cada respuesta del bot; los mensajes del usuario no tienen (D-008). #}
+                                {% if not mensaje.estado_respuesta %}
+                                    <span class="text-muted">—</span>
+                                {% elif mensaje.estado_respuesta.nombre == 'OK' %}
                                     <span class="badge bg-success">OK</span>
                                 {% else %}
-                                    <span class="badge bg-secondary">{{ conversacion.estado.nombre }}</span>
+                                    <span class="badge bg-danger">{{ mensaje.estado_respuesta.nombre }}</span>
                                 {% endif %}
                             </td>
                             <td class="text-center">

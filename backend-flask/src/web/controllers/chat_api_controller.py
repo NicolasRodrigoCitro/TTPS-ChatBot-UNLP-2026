@@ -160,6 +160,13 @@ def get_conversation(conversation_id: str):
     })
 
 
+@chat_api_blueprint.post("/conversations/<conversation_id>/close")
+def close_conversation(conversation_id: str):
+    parsed_id = _parse_uuid(conversation_id, "conversation_id")
+    chat_service.close_conversation(parsed_id)
+    return jsonify({"conversation_id": str(parsed_id)})
+
+
 @chat_api_blueprint.post("/requests/<request_id>/cancel")
 def cancel_request(request_id: str):
     conversation_id = chat_service.cancel_request(_parse_uuid(request_id, "request_id"))

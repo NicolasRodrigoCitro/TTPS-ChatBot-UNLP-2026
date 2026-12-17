@@ -1,8 +1,8 @@
 # API de chat para la interfaz conversacional
 
 - **Estado:** implementada; falta la integración manual con `docker compose up`
-- **Creada:** 2026-12-17T17:00-03:00 · **Actualizada:** 2026-12-17T19:00-03:00
-- **Relacionado:** US #16 (técnica), #2, #3, #4, #5, #14, #15 · D-003, D-004, D-005, D-007, D-008 · RF 00, RF 01, RF 06, RF 07
+- **Creada:** 2026-12-17T17:00-03:00 · **Actualizada:** 2026-12-17T21:40-03:00
+- **Relacionado:** US #16 (técnica), #2, #3, #4, #5, #14, #15 · D-003, D-004, D-005, D-007, D-008, D-009 · RF 00, RF 01, RF 06, RF 07
 
 ## Objetivo
 
@@ -92,7 +92,7 @@ Respuesta `200`:
 - Orden cronológico por `(fecha_hora, id)`: el `id` desempata mensajes con la misma marca de tiempo (`current_timestamp` es la hora de inicio de la transacción).
 - `status` de los mensajes `assistant`: `ok` | `timeout` | `agent_error` (de `OK` | `TIMEOUT` | `ERROR_API`; `SIN_INFO` → `no_info`, no se usa en el MVP).
 - UUID mal formado → `400 invalid_request`. Inexistente → `404 conversation_not_found`; el frontend olvida el ID y muestra la conversación vacía (D-005).
-- No se mira `activa`: en el MVP nadie la pone en `false` (D-003).
+- Una conversación con `activa = false` se trata como inexistente: `404 conversation_not_found` (D-009). Lo mismo en `POST /messages`.
 - No devuelve título, favorita ni otros datos del backoffice.
 
 ### 3. Cancelar — `POST /api/v1/chat/requests/<request_id>/cancel`
@@ -104,6 +104,13 @@ Respuesta `200`:
 - UUID mal formado → `400 invalid_request`.
 - Uso esperado del frontend: aborta su petición HTTP y llama a este endpoint. El mensaje del usuario queda guardado y la respuesta se descarta (D-005, US #14).
 - Si la respuesta ya se había guardado antes de cancelar, queda guardada (carrera rara; se acepta).
+
+### 4. Cerrar conversación — `POST /api/v1/chat/conversations/<conversation_id>/close` (D-009)
+
+- Sin cuerpo. Baja lógica: pone `activa = false`; no borra mensajes. El backoffice la sigue mostrando como "Inactiva".
+- Respuesta `200`: `{ "conversation_id": "3f1c…" }`. Idempotente (cerrar dos veces responde `200`).
+- UUID mal formado → `400 invalid_request`. Inexistente → `404 conversation_not_found`.
+- Uso esperado: el frontend lo llama al confirmar "Nueva conversación", después de olvidar el ID; si falla, no reintenta.
 
 ### Errores y textos
 
@@ -154,6 +161,7 @@ Se agregan a `docker-compose.yml` (servicio `flask`) y a la plantilla `.env.exam
 - [ ] **Dado** una consulta en curso, **cuando** se llama a cancelar con su `request_id`, **entonces** responde `200` con su `conversation_id`, el envío termina en `409 request_cancelled` y en la base queda solo el mensaje del usuario.
 - [ ] Cancelar un `request_id` desconocido → `200 {"conversation_id": null}`; si después llega un envío con ese `request_id`, la respuesta del agente no se guarda.
 - [ ] `GET /conversations/<id>` devuelve los mensajes en orden `(fecha_hora, id)` con `author`, `content`, `created_at` (en UTC, `+00:00`) y `status`; los `BOT` de error vienen con `status` `timeout` / `agent_error`.
+- [x] `POST /conversations/<id>/close` → `200` e idempotente, `activa = false` sin borrar mensajes; inexistente → `404`; mal formado → `400`. Después, `GET` y `POST /messages` con ese ID → `404 conversation_not_found` (D-009).
 - [ ] Preflight y respuestas desde `http://localhost:4200` llevan `Access-Control-Allow-Origin: http://localhost:4200`; desde otro origen, no llevan la cabecera. Las rutas del backoffice no tienen cabeceras CORS.
 - [ ] Los errores de `/api/v1/chat/*` (incluidos `404`, `405` y `500`) son JSON con `error.code`.
 - [ ] `poetry run pytest` pasa; integración manual con `curl` contra `docker compose up` (envío, recuperación, n8n detenido).
@@ -194,7 +202,6 @@ Se agregan a `docker-compose.yml` (servicio `flask`) y a la plantilla `.env.exam
 ## Fuera de alcance
 
 - Preguntas frecuentes, caso "sin información" (`SIN_INFO`) y caída de la API de Gestión Docente detectada por el agente (D-003).
-- Marcar la conversación inactiva al "eliminar la sesión" (D-005).
 - Límite de tasa por IP o protección contra abuso de la API pública.
 - Bug de `conversation_controller.view` con UUID inexistente (US #11): es del backoffice.
 - Mover a Flask el contexto de la conversación (D-005, después del MVP).
@@ -224,5 +231,7 @@ Ninguna. Las cuatro propuestas se acordaron con Pedro el 2026-12-17 (D-008):
 - El UUID de una conversación nueva se genera en Python (antes del commit), para registrar la consulta en curso antes de guardar y no releer la fila mientras se espera a n8n.
 - Agregados no previstos: límite de 16 KiB del cuerpo (`413`) y tope de 10 000 cancelaciones en memoria.
 - `.env.example` no se tocó desde el agente (no tiene acceso): hay que agregar ahí `N8N_TIMEOUT_SECONDS` y `CORS_ALLOWED_ORIGINS`.
+
+**Agregado (2026-12-17T21:40-03:00, D-009):** endpoint de cierre (baja lógica) y `404` para conversaciones inactivas; 4 tests nuevos (`pytest`: 57 pasan).
 
 **Pendiente:** integración con `docker compose up`; frontend contra esta API; eliminar `backend-falso/` cuando sea estable (D-007).

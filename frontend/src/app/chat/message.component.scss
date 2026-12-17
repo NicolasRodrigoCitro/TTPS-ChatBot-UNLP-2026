@@ -1,30 +1,31 @@
-.mensaje {
-    width: 100%;
+:host { display: block; margin: 10px 0; }
+.row { display: flex; align-items: flex-end; gap: 8px; }
+.row.user { justify-content: flex-end; }
+.avatar {
+  flex: none; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--chat-red); color: #fff;
 }
-
-.autor-usuario {
-    align: right;
-    margin-left: 20%;
+.error .avatar { background: var(--chat-red-soft); color: var(--chat-red); }
+svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bubble { max-width: 80%; padding: 8px 12px; border-radius: 14px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.user .bubble { background: var(--chat-red); color: #fff; border-bottom-right-radius: 4px; }
+.assistant .bubble { background: #fff; color: var(--chat-text); border: 1px solid var(--chat-border); border-bottom-left-radius: 4px; }
+.error .bubble { background: var(--chat-red-soft); color: var(--chat-red-dark); font-weight: 600; }
+.text { margin: 0; white-space: pre-wrap; }
+.markdown ::ng-deep :first-child { margin-top: 0; }
+.markdown ::ng-deep :last-child { margin-bottom: 0; }
+.markdown ::ng-deep a { color: var(--chat-red); }
+.meta { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 4px; font-size: 11px; opacity: .75; }
+.retry {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--chat-red); background: #fff; color: var(--chat-red); font: inherit; font-weight: 600; cursor: pointer;
 }
+.retry svg { width: 12px; height: 12px; }
 
-.autor-chatbot {
-    align: left;
-    margin-right: 20%;
+.bubble { position: relative; }
+.bubble.dismissible { padding-right: 30px; }
+.dismiss {
+  position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: transparent; color: inherit; cursor: pointer; opacity: .7;
 }
-
-svg, ion-card-header {
-    margin: 0px;
-}
-
-ion-spinner {
-    color: white;
-}
-
-.time {
-    text-align: right;
-}
-
-.error-button {
-    float: right;
-}
-
+.dismiss:hover { opacity: 1; background: rgba(155, 10, 25, .1); }

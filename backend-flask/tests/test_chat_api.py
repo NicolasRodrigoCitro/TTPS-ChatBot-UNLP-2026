@@ -380,6 +380,59 @@ def test_get_unknown_or_invalid_conversation(client):
     assert response.get_json()["error"]["code"] == "invalid_request"
 
 
+# --- Cerrar (baja lógica, D-009) ---------------------------------------------------
+
+def test_close_marks_conversation_inactive_and_is_idempotent(client, session, agent):
+    conversation_id = send(client).get_json()["conversation_id"]
+
+    for _ in range(2):
+        response = client.post(f"{API}/conversations/{conversation_id}/close")
+        assert response.status_code == 200
+        assert response.get_json() == {"conversation_id": conversation_id}
+
+    session.expire_all()
+    conversation = session.get(Conversacion, uuid.UUID(conversation_id))
+    assert conversation.activa is False
+    assert len(messages_of(session, conversation_id)) == 2  # no se borra nada
+
+
+def test_close_unknown_or_invalid_conversation(client):
+    response = client.post(f"{API}/conversations/{uuid.uuid4()}/close")
+    assert response.status_code == 404
+    assert response.get_json()["error"]["code"] == "conversation_not_found"
+
+    response = client.post(f"{API}/conversations/no-es-un-uuid/close")
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "invalid_request"
+
+
+def test_inactive_conversation_is_not_found_for_the_public_api(client, session, agent):
+    conversation_id = send(client).get_json()["conversation_id"]
+    client.post(f"{API}/conversations/{conversation_id}/close")
+
+    response = client.get(f"{API}/conversations/{conversation_id}")
+    assert response.status_code == 404
+    assert response.get_json()["error"]["code"] == "conversation_not_found"
+
+    response = send(client, "Otra", conversation_id, retry=True)
+    assert response.status_code == 404
+    assert response.get_json()["error"]["code"] == "conversation_not_found"
+    assert len(messages_of(session, conversation_id)) == 2
+
+
+def test_close_preflight_and_cors(client, agent):
+    conversation_id = send(client).get_json()["conversation_id"]
+    preflight = client.options(f"{API}/conversations/{conversation_id}/close",
+                               headers={"Origin": FRONTEND,
+                                        "Access-Control-Request-Method": "POST"})
+    assert preflight.status_code == 204
+    assert preflight.headers["Access-Control-Allow-Origin"] == FRONTEND
+
+    response = client.post(f"{API}/conversations/{conversation_id}/close",
+                           headers={"Origin": FRONTEND})
+    assert response.headers["Access-Control-Allow-Origin"] == FRONTEND
+
+
 # --- CORS y errores HTTP -------------------------------------------------------------
 
 def test_preflight_from_frontend(client):
