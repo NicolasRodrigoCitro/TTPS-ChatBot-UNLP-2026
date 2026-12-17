@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-17T19:00-03:00
+- **Actualizado:** 2026-12-17T20:00-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -15,7 +15,7 @@
 
 - **Rama de trabajo:** `frontend`, con `dev` ya integrado (conversaciones RF 07 a RF 11 y título automático). El código de WhatsApp está eliminado. `pytest` corre sobre un PostgreSQL efímero (`backend-flask/tests/conftest.py`, D-007).
 - **Frontend** (Angular 22 + Ionic 9): es un punto de partida desactualizado. Solo funciona contra `backend-falso` y no cumple D-004 ni D-005: le faltan el widget, la identidad visual, la persistencia, cancelar y Markdown. Hay que rehacerlo.
-- **API de chat:** implementada en `backend-flask` según `specs/backend-api-chat.md` (`/api/v1/chat`: enviar, recuperar, cancelar), con tests (`pytest`: 53 pasan). Falta la integración manual con `docker compose up` y n8n real.
+- **API de chat:** implementada en `backend-flask` según `specs/backend-api-chat.md` (`/api/v1/chat`: enviar, recuperar, cancelar), con tests (`pytest`: 53 pasan). Con `docker compose up` y n8n real se probaron el envío y la segunda consulta en la misma conversación (2026-12-17); el resto de las pruebas (`curl`: validaciones, CORS, cancelar, n8n caído, tiempo agotado) queda para después del frontend.
 - **Documentación:** decisiones D-001 a D-008 en `context/decisiones.md`; referencias (SRS, identidad visual, mockups, trazabilidad) en `context/referencias/`.
 - **Taiga:** proyecto `TTPS` (ID 1814508, slug `nicolasrodrigocitro-ttps`). Hay 20 historias con etiquetas de capa (D-006). La tabla historia ↔ RF ↔ mockups está en `referencias/trazabilidad.md`.
 
@@ -25,7 +25,7 @@
 
 ## Siguiente paso
 
-1. Probar la API de chat con `docker compose up` (variables `N8N_TIMEOUT_SECONDS` y `CORS_ALLOWED_ORIGINS` en `.env`; reimportar el workflow v9.1 en n8n) y rehacer el frontend contra ella.
+1. Rehacer el frontend contra la API real: spec corta `specs/frontend-chat.md` y luego implementar en el orden de D-003. Las pruebas de integración restantes se hacen después, desde el frontend.
 2. Implementar en el orden de prioridades de D-003. Cuando la API real sea estable, eliminar `backend-falso/` (D-007).
 
 ## Pendientes fuera del MVP (D-003)
@@ -40,8 +40,9 @@
 
 ## Problemas conocidos
 
+- **Respuestas del agente:** ante "¿Y la de finales?" respondió que la herramienta `consultar_cartelera_materia` "no está disponible". Es del workflow o del modelo (capa `ia`), no de la API; falta revisar la ejecución en n8n.
 - **Bug en `dev`:** `conversation_controller.view` lee `conversacion.mensajes` antes de comprobar si la conversación existe, así que con un UUID inexistente devuelve un error 500 (US #11).
 - **Workflow n8n v9.1:** tiene una URL de ngrok vieja (en la rama del chat de n8n, no en el webhook que usa Flask). La memoria ya está en `contextWindowLength: 10` en el archivo, pero hay que reimportarlo en n8n.
-- **Frontend sin verificar:** no se pudo compilar ni probar porque `node` no arrancaba en esta máquina (falta `libsimdjson.so.37`). Probablemente fallan `chat.page.spec.ts` y `alert-service.spec.ts`.
+- **Frontend sin verificar:** `node` ya arranca (v26.15.0), pero el frontend todavía no se compiló ni se probó. Probablemente fallan `chat.page.spec.ts` y `alert-service.spec.ts`.
 - **`.agents/`, `.claude/` y `context/` ignorados en `dev`:** el `.gitignore` de `dev` los excluye. En `frontend` ya está corregido (D-007); llega a `dev` con el PR de `frontend`. Al resolver ese PR, conservar el `.gitignore` de `frontend`.
 - **Permisos del rol "AGENT" en Taiga:** puede editar páginas de la wiki y borrar enlaces, lo que D-001 no permite. Un administrador tiene que quitar esos permisos.
