@@ -151,9 +151,67 @@
         enviar();
     });
 
-    // Los demás filtros se aplican apenas cambian
-    for (const id of ["filtro-favorita", "filtro-desde", "filtro-hasta"]) {
-        document.getElementById(id).addEventListener("change", enviar);
+    // Límites de los selectores de fecha:
+    //  - ninguna fecha posterior a hoy
+    //  - "desde" no puede pasar de "hasta", y "hasta" no puede ser anterior a "desde"
+    const desde = document.getElementById("filtro-desde");
+    const hasta = document.getElementById("filtro-hasta");
+    const ahora = new Date();
+    const hoy = [
+        ahora.getFullYear(),
+        String(ahora.getMonth() + 1).padStart(2, "0"),
+        String(ahora.getDate()).padStart(2, "0"),
+    ].join("-");  // YYYY-MM-DD en la fecha local del navegador
+
+    function fijarAtributo(campo, nombre, valor) {
+        if (campo.getAttribute(nombre) !== valor) campo.setAttribute(nombre, valor);
+    }
+    function limitarDesde() {
+        fijarAtributo(desde, "max", hasta.value && hasta.value < hoy ? hasta.value : hoy);
+    }
+    function limitarHasta() {
+        fijarAtributo(hasta, "min", desde.value);
+    }
+    fijarAtributo(hasta, "max", hoy);
+    limitarDesde();
+    limitarHasta();
+    desde.addEventListener("input", limitarHasta);
+    hasta.addEventListener("input", limitarDesde);
+
+    // El filtro de favorita se aplica apenas cambia
+    document.getElementById("filtro-favorita").addEventListener("change", enviar);
+
+    // Fechas:
+    //  - elegida con el calendario -> se aplica al seleccionarla
+    //  - escrita con el teclado    -> se aplica al apretar Enter o al salir del campo
+    for (const campo of [desde, hasta]) {
+        const valorInicial = campo.value;
+        let tecleando = false;
+
+        function confirmar() {
+            tecleando = false;
+            if (campo.value !== valorInicial) enviar();
+        }
+
+        // Un clic (por ejemplo, para abrir el calendario) no es tipeo
+        campo.addEventListener("mousedown", function () { tecleando = false; });
+
+        campo.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                confirmar();
+            } else if (e.key !== "Tab") {
+                tecleando = true;
+            }
+        });
+
+        campo.addEventListener("change", function () {
+            if (!tecleando) confirmar();
+        });
+
+        campo.addEventListener("blur", function () {
+            if (tecleando) confirmar();
+        });
     }
 
     // Si la recarga vino de la búsqueda, devolver el foco al campo con el cursor al final
