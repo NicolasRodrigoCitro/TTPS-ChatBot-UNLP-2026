@@ -1,0 +1,24 @@
+# Una expresión regular extendida (grep -E) por línea, sin distinguir mayúsculas.
+# Las líneas vacías y las que empiezan con # se ignoran.
+
+# --- Genéricos ---
+git[[:space:]]+push([[:space:]].*)?[[:space:]](--force|-f)([[:space:]]|$)
+git[[:space:]]+reset[[:space:]]+--hard
+git[[:space:]]+clean[[:space:]]+-[a-z]*f
+rm[[:space:]]+-[a-z]*r[a-z]*[[:space:]]+(/|~|\$HOME)([[:space:]]|$)
+drop[[:space:]]+(database|schema)
+truncate[[:space:]]+(table[[:space:]]+)?[a-z_"]
+
+# --- Del proyecto ---
+# Reset de la base de datos de Flask (borra y recrea todas las tablas).
+flask[[:space:]].*reset-db
+# Borrado de los datos persistentes de Postgres, n8n, Qdrant u Ollama.
+rm[[:space:]]+-[a-z]*r[a-z]*[[:space:]].*(postgres_data|n8n/data|qdrant_data|ollama_data)
+# Borrado de volúmenes de Docker.
+docker(-|[[:space:]]+)compose[[:space:]].*down([[:space:]].*)?[[:space:]](-v|--volumes)([[:space:]]|$)
+docker[[:space:]]+volume[[:space:]]+(rm|prune)
+# Borrado de colecciones de Qdrant por API.
+curl[[:space:]].*(-x|--request)[[:space:]]*delete.*collections
+curl[[:space:]].*collections.*(-x|--request)[[:space:]]*delete
+# Push directo a las ramas protegidas dev y main (D-007).
+git[[:space:]]+push([[:space:]].*)?[[:space:]]([^[:space:]]*:)?(refs/heads/)?(main|dev)([[:space:]]|$)

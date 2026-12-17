@@ -1,0 +1,27 @@
+  <ion-card>
+    <ion-card-content>
+      <ion-list class="message-list">
+        @for (
+          mensaje of mensajesChat; 
+          track [mensaje.hora, mensaje.autor]; 
+          let is_last= $last
+        ) {
+          <app-message
+            [autor]="mensaje.autor"
+            [hora]="mensaje.hora"
+            [contenido]="mensaje.contenido"
+            [tipo]="mensaje.error == undefined ? 'mensaje' : 'error'"
+            (onClickedSendMessage)="onClickedSendMessageHandler($event, mensaje)"
+          ></app-message>
+        }
+        @if(isSendingMessage()) {
+          <app-message
+            autor="chatbot"
+            tipo='cargando'
+          ></app-message>
+        }
+        <a #afterChat id="afterChat"></a>
+      </ion-list>
+    </ion-card-content>
+  </ion-card>
+

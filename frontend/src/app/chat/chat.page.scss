@@ -1,0 +1,41 @@
+.split-container {
+  display: flex;
+  height: 100vh;
+  flex-wrap: wrap;
+}
+
+.pane-left {
+  min-width: 70%;
+  max-width: 100%;
+  min-height: 70%;
+  overflow: auto;
+  flex-grow: 2;
+}
+
+.pane-right {
+  min-height: 20%;
+  min-width: 220px;
+  overflow: auto;
+  flex: 1;
+}
+
+
+.inline-buttons {
+    display: inline;
+}
+
+.right-button {
+    display: inline;
+    float: right;
+}
+
+.icono {
+  width:20px;
+  height:20px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:none;
+}

@@ -378,7 +378,7 @@
       "parameters": {
         "sessionIdType": "customKey",
         "sessionKey": "={{ $json.body.sessionId }}",
-        "contextWindowLength": 0
+        "contextWindowLength": 10
       },
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,

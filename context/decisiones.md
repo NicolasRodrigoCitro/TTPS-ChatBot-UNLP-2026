@@ -1,0 +1,162 @@
+# Registro de decisiones
+
+<!-- Una entrada por decisión estable. Las vigentes se resumen en una línea en `AGENTS.md` (sección "Decisiones vigentes"). Para cambiar una decisión, no edites su entrada: añade una nueva que la reemplace y marca la anterior como "Reemplazada por D-NNN". -->
+
+## D-001: Acceso del agente a Taiga mediante MCP — política de permisos y credenciales
+
+- **Fecha:** 2026-12-16T00:00-03:00 · **Estado:** vigente
+- **Contexto:** El backlog (historias, tareas, issues, épicas) y parte de la documentación (wiki) viven en Taiga, que es la fuente de verdad de su contenido y estado. El agente necesita leerlo actualizado y, cuando se le pida, crear elementos y dejar comentarios, sin poder alterar ni borrar lo que escribió el equipo o el cliente. El servidor MCP elegido es de la comunidad y ofrece también herramientas de modificación y borrado.
+- **Decisión:**
+  1. El agente accede a Taiga mediante un servidor MCP que corre localmente con docker compose, con la versión de la imagen fijada.
+  2. **Política:** leer, crear y comentar. **Nunca modificar contenido existente ni eliminar nada**, incluidos los comentarios propios.
+  3. **Tres capas de control:**
+     - el rol **"Agente"** en Taiga: ver, añadir y comentar en épicas, historias, tareas e issues; ver y añadir en la wiki; solo ver en los sprints; sin modificar ni eliminar; sin contar para las estimaciones;
+     - `.claude/settings.json` (`allow`/`ask`/`deny`, según la tabla);
+     - las reglas de la sección "Backlog" de `AGENTS.md`.
+  4. **Un usuario de Taiga por persona** (`agente-<nombre>`), todos con el rol "Agente". Las credenciales de cada uno solo existen en su `.env` local, ignorado por git. Nunca van en el repositorio, en la wiki, en `.mcp.json`, en `docker-compose.yml` ni en el chat con el agente.
+- **Alternativas descartadas:**
+  - Script propio de solo lectura contra la API: más simple y auditable, pero no permite crear ni comentar.
+  - Usar la cuenta personal de cada integrante: el agente tendría todos los permisos de la persona, sin límite real.
+  - Un único usuario de agente compartido: no permite saber de quién era el agente que actuó, revocar el acceso a una sola persona exige rotar la clave de todos, y obliga a compartir contraseñas.
+  - Permitir `createMilestone`: crear sprints es una decisión de planificación que corresponde al equipo.
+- **Consecuencias:**
+  - El agente no puede corregir historias ni mover estados. Si algo existente debe cambiar, lo propone en un comentario o se lo dice al usuario, y una persona lo aplica.
+  - El rol de Taiga es la única barrera que no depende del cliente del agente. Queda pendiente comprobar si Taiga permite al autor editar o borrar sus propios comentarios sin el permiso de modificar; si lo permite, para eso solo protege la capa de Claude Code.
+  - `uploadAttachment` puede subir archivos locales a Taiga: el agente solo sube los archivos que el usuario indique, y nunca archivos con secretos (`.env`, credenciales, datos personales del cliente).
+  - Al actualizar la imagen del MCP hay que revisar su lista de herramientas y actualizar esta tabla y `settings.json`.
+  - Cada integrante nuevo debe crear su propio usuario de agente (ver README, "Integración con Taiga (MCP)").
+
+## D-002: El canal WhatsApp queda fuera del desarrollo
+
+- **Fecha:** 2026-12-16T00:00-03:00 · **Estado:** vigente
+- **Contexto:** El sistema heredado respondía por WhatsApp (webhook de Meta en `backend-flask`). El SRS (RNF 01) restringe el canal de este desarrollo a una interfaz web para integrarla en la app de la Facultad.
+- **Decisión:** La integración con WhatsApp se considera deprecada y no se implementa ni se mantiene. El único canal del estudiante es el frontend web (Ionic/Angular).
+- **Alternativas descartadas:** Mantener WhatsApp en paralelo, que no aporta a ningún RF y sumaría credenciales de Meta y otro canal que probar.
+- **Consecuencias:**
+  - El código de WhatsApp que siga en `backend-flask` (`whatsapp_controller.py`, `whatsapp_service.py`, `phone_utils.py`, `tests/test_whatsapp.py`) es heredado. La rama `dev` ya lo elimina; no se le agregan funciones.
+  - Las variables `WHATSAPP_TOKEN` y `PHONE_NUMBER_ID`, y la configuración de Meta y ngrok, dejan de documentarse en el README.
+  - El endpoint de chat para el frontend se define aparte, sin depender del webhook de WhatsApp.
+
+## D-003: Alcance y prioridades del MVP
+
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Contexto:** La entrega del MVP es el 2026-12-18 por la tarde y se presenta en local, con todo el proyecto levantado en nuestras computadoras. Hubo que ordenar el alcance entre el SRS, las historias de Taiga, los mockups y el código.
+- **Decisión:**
+  1. **Prioridades, en orden:**
+     1. Chat contra la API real: enviar, recibir, errores y cancelar.
+     2. Recuperar la conversación por su ID.
+     3. Botón flotante y widget.
+     4. Expandir o abrir en pestaña propia.
+     5. Identidad visual.
+  2. **Fuera del MVP, salvo que sobre tiempo:**
+     - **Preguntas frecuentes.** Se gestionan desde el backoffice. Muestran la respuesta guardada, sin consultar al modelo. No se guardan en la conversación, salvo que el usuario siga preguntando a partir de esa respuesta. Tienen que estar visibles durante toda la conversación. Ideas para más adelante: un botón para seguir preguntando sobre la respuesta guardada, y que las preguntas frecuentes se detecten y generen solas a partir de las consultas reales, con revisión humana. El diseño del chat no debe complicar sumarlas después.
+     - Ajustes del backoffice.
+     - Detectar el caso "sin información" (escenario 3 de la US #3).
+     - Marcar la conversación como inactiva en el backend.
+  3. **Después del MVP:**
+     - RNF 03 (credenciales y URLs en variables de entorno): importante.
+     - Datos personales escritos por el estudiante en sus consultas. Mientras tanto alcanza con el aviso "Anónimo · La IA puede cometer errores".
+     - Modelos y embeddings locales: se evalúan con el cliente.
+  4. **Ionic 9 / Angular 22** se aceptan para el MVP, aunque el SRS pida Ionic 7 / Angular 14+. Si el cliente lo necesita, se adapta después.
+  5. **Modelos y embeddings:** se usan los que ya están en el repositorio.
+  6. **Funciones heredadas de otro equipo** (documentos, administradores, estado, pausa): quedan como están. Solo se tocan si la integración lo exige.
+- **Consecuencias:** El frontend actual es un punto de partida desactualizado y se rehace según los mockups. Lo que quedó fuera del MVP está en `context/estado.md`.
+
+## D-004: Comportamiento de la interfaz de chat
+
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Contexto:** Los mockups, la guía visual, el SRS y las historias de Taiga describían la interfaz de forma incompleta o contradictoria.
+- **Decisión:**
+  1. **Lo que se entrega es la interfaz conversacional**, en Ionic/Angular, responsiva y multiplataforma. Gestión Docente aparece en los mockups solo como referencia de identidad y de tamaños.
+  2. **Botón flotante:** siempre visible. Al tocarlo abre el widget, una ventana chica en la misma página.
+     - En web y escritorio, el widget se puede expandir a pantalla completa o abrir en una pestaña propia.
+     - En móvil no hay ventana chica: el chat se abre a pantalla completa y se minimiza con la flecha hacia abajo.
+     - Minimizar conserva la sesión.
+     - Para la demo alcanza con una página de prueba simple que muestre el botón flotante.
+  3. **Conversación vacía:** el frontend muestra de forma fija "¿En qué puedo ayudarte?" y el texto de los mockups `*-vacio`. Ese texto no se guarda como mensaje.
+  4. **Respuestas del asistente:** se muestran como Markdown. Las comunicaciones entre servicios no tienen que ser Markdown.
+  5. **Envío:**
+     - El botón de envío está deshabilitado mientras el campo esté vacío.
+     - La consulta admite hasta 1000 caracteres, validados en el frontend y en el backend.
+     - Mientras se procesa una consulta, el campo de texto queda bloqueado y el botón de envío se reemplaza por el de cancelar, que sigue activo.
+  6. **Cancelar:** el backend cancela el pedido a n8n, o ignora la respuesta si ya se estaba generando. El chat muestra el aviso del sistema "Cancelaste la consulta." (como en el mockup, no como burbuja del agente).
+  7. **Errores:** se usan los textos específicos de la US #3, uno por causa, porque le dejan claro al usuario qué pasó y evitan que reintente en vano.
+     - "Reintentar" aparece solo ante errores de conexión, API caída o tiempo agotado, y reenvía la misma consulta sin duplicar el mensaje del usuario.
+     - No aparece ante "sin información" ni después de cancelar.
+  8. **Trato al usuario:** "tú", como en los mockups.
+- **Consecuencias:** El frontend necesita estas piezas: un estado vacío, mostrar Markdown, un estado "procesando" con cancelación, y distinguir entre web/escritorio y móvil.
+
+## D-005: Sesión anónima, API de chat y contexto de la conversación
+
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Contexto:** No había API de chat para el frontend: el endpoint `POST /api/chat` estaba en el controlador de WhatsApp, que `dev` eliminó. RF 01 pide recuperar la conversación desde el dispositivo, y RF 07 pide registrarla.
+- **Decisión:**
+  1. **Nosotros implementamos** la API de chat y el guardado de la conversación y sus mensajes, usando los modelos de `dev` (`Conversacion`, `Mensaje`, `EstadoRespuesta`). Otro integrante genera el título automático a partir de la charla.
+  2. **ID de la conversación:**
+     - Lo genera el servidor (UUID) con la primera consulta y se lo devuelve al frontend.
+     - El frontend lo guarda en `localStorage`, que funciona en web y dentro de Capacitor sin dependencias nuevas.
+     - Vence a las 24 h sin actividad.
+     - Si hay un ID guardado, el frontend pide al servidor la conversación para mostrarla. Si el servidor responde que no existe, el ID se olvida y la conversación se pierde, lo que no debería pasar en uso normal.
+  3. **"Eliminar la sesión"** (US #4, RF 05) es olvidar el ID en el dispositivo. La conversación sigue guardada para el backoffice. Si además hay que marcarla inactiva en el backend se decide con el equipo (pendiente, no crítico).
+  4. **Tiempos de espera:** Flask espera a n8n hasta 90 s y el frontend hasta 100 s. Así el error de tiempo agotado lo responde el backend con el texto correcto. Ambos valores se configuran por variable de entorno.
+  5. **Consultas canceladas:** se guarda el mensaje del usuario y se descarta la respuesta.
+  6. **Contexto de la conversación:**
+     - **MVP:** la memoria de n8n usa el UUID de la conversación como `sessionId`, con una ventana de unos 10 mensajes. Hoy está en 0.
+     - **Después del MVP (recomendado):** Flask le envía a n8n el historial guardado y n8n no guarda estado. Una sola fuente de verdad, coherente con el backoffice, con cancelar y con "nueva conversación", y que no se pierde si n8n se reinicia.
+     - El equipo todavía lo discute.
+- **Alternativas descartadas:**
+  - ID generado por el cliente: el backoffice necesita un ID creado y validado por el servidor.
+  - Almacenamiento de Ionic/Capacitor: suma una dependencia sin beneficio para el MVP.
+  - Un mismo tiempo de espera en ambos lados: el frontend cortaría antes de recibir el error controlado del backend.
+- **Consecuencias:** El contrato de la API se especifica en `context/specs/` antes de implementarlo. El frontend deja de usar `backend-falso`.
+
+## D-006: Organización del backlog en Taiga
+
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Contexto:** Las historias no indicaban capa ni responsabilidad, había dos etiquetas distintas para lo mismo, y la plantilla de historia estaba cargada como historia (US #1).
+- **Decisión:**
+  - Cada historia lleva una o más etiquetas de capa: `frontend`, `backend`, `backoffice`, `ia`, `infra`. Lo que crea el agente lleva además `agente`.
+  - No se usan épicas por ahora.
+  - La plantilla de historia pasa a la wiki, y la US #10 "Interfaz de Chat" reúne los modos de widget.
+  - Las historias no son verdad absoluta: se actualizan a medida que se desarrolla.
+- **Consecuencias:** El agente no puede etiquetar ni modificar historias existentes (D-001). Propone las etiquetas y los cambios en comentarios, y una persona los aplica. También hace falta una persona para archivar la US #1 y unificar las etiquetas `interfaz chat` e `interfaz del chat`.
+
+## D-007: Convenciones de código, flujo de trabajo y herramientas
+
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Contexto:** Al configurar los agentes hacía falta fijar idioma del código, flujo de ramas, framework de tests del backend y qué hacer con el mock y el código heredado. Los demás integrantes ya terminaron su parte; en esta etapa trabaja solo Pedro Robinet, en el frontend, la API de chat y su contrato.
+- **Decisión:**
+  1. **Idioma:** el código (identificadores, rutas, archivos nuevos) va en inglés. Los comentarios, la documentación y los textos que ve el usuario van en español.
+  2. **Ramas:** se trabaja en ramas que llegan a `dev` por PR, y de `dev` a `main`. El hook `.claude/hooks/bloquear-comandos.sh` bloquea el push directo a `dev` y a `main`. No hay convención para los mensajes de commit.
+  3. **Tests del backend:** se adopta `pytest`, como dependencia de desarrollo de `backend-flask`.
+     - **Base de pruebas (2026-12-17T15:30-03:00):** PostgreSQL efímero por sesión de pytest, creado con los binarios locales en un directorio temporal y escuchando solo en `127.0.0.1`. Cada test corre en una transacción que se revierte.
+     - Opcionalmente, `TEST_DATABASE_URL` apunta a otra base, por ejemplo una `chatbot_test` en el contenedor de docker compose. Su nombre debe contener `test`.
+     - **Motivo:** el sandbox de los agentes no accede al socket de Docker ni a servidores fuera del propio comando, así que un PostgreSQL efímero es la única opción que el agente puede ejecutar solo. Además, no toca los datos de desarrollo.
+     - **Descartado:** SQLite, porque el esquema usa `UUID` de PostgreSQL, `gen_random_uuid()` e `Identity`. Docker como única opción, porque el agente no puede usarlo.
+  4. **WhatsApp:** su código heredado se elimina por completo, porque está deprecado (D-002).
+     - `dev` ya elimina `whatsapp_controller.py` y `whatsapp_service.py`.
+     - Lo que queda se borra después de integrar `dev`: `src/utils/phone_utils.py`, `tests/test_whatsapp.py`, las dependencias `twilio` y `phonenumbers`, y las menciones en `backend-flask/README.md`.
+  5. **`backend-falso/`:** se elimina cuando la API real funcione de forma estable.
+  6. **No se modifican**, salvo que la integración lo exija: `n8n/workflows/` (menos la versión activa), `backend-flask/templates/chat.html`, `data/` y el código heredado de otros integrantes.
+  7. **`context/` se versiona** con el código, para que specs y decisiones se revisen en los PRs y estén disponibles en worktrees.
+  8. **`.agents/` se conserva**, porque el equipo usa otras herramientas además de Claude Code.
+  9. **Sin confirmación:** los comandos de verificación del frontend (`npm test`, `npm run lint`, `npm run build`) se ejecutan sin pedirla.
+- **Alternativas descartadas:**
+  - Eliminar WhatsApp antes de integrar `dev`: generaría conflictos en `src/__init__.py` y `pyproject.toml`, y un borrado parcial rompería el arranque de la app.
+- **Consecuencias:** Los comandos de test del backend quedan "Por definir" en `AGENTS.md` hasta instalar `pytest`.
+
+## D-008: Contrato de la API de chat: fallos, reintentos, ID inexistente y fechas
+
+- **Fecha:** 2026-12-17T17:30-03:00 · **Estado:** vigente
+- **Contexto:** Al escribir la spec de la API de chat (`specs/backend-api-chat.md`, US #16) quedaron cuatro puntos que las historias no definían.
+- **Decisión:**
+  1. **Fallo del agente** (tiempo agotado o n8n caído): además del mensaje del usuario, se guarda un mensaje `BOT` con estado `TIMEOUT` o `ERROR_API` y el texto que vio el usuario. Al recuperar la conversación se devuelve con su estado, y el frontend lo muestra como error, sin Reintentar.
+  2. **Reintentar:** el frontend envía `retry: true`. Si el último mensaje del usuario es el mismo texto y sigue sin respuesta `OK`, el servidor no lo guarda de nuevo.
+  3. **Consulta con un ID de conversación inexistente:** el servidor responde 404. El frontend olvida el ID y reenvía la consulta como primera de una conversación nueva, sin mostrar error.
+  4. **Fechas:** se guardan y se devuelven en UTC (`+00:00`). El servicio las fija desde Python, porque el PostgreSQL efímero de los tests toma la zona del sistema. El frontend muestra la hora local.
+- **Alternativas descartadas:**
+  - Guardar solo el mensaje del usuario cuando falla el agente: el backoffice no vería las fallas.
+  - Guardar de nuevo el mensaje en cada reintento: al recuperar la conversación se vería repetido.
+  - Crear una conversación nueva en silencio ante un ID inexistente: oculta el problema y cambia el ID sin que el frontend lo pida.
+  - Usar la zona horaria de la sesión de PostgreSQL: difiere entre el contenedor y los tests.
+- **Consecuencias:** La spec queda acordada y se puede implementar sin cambios de esquema.
