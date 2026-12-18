@@ -1,7 +1,7 @@
 # Interfaz de chat contra la API real
 
-- **Estado:** incremento 1 terminado (probado por Pedro en el navegador). Incremento 2 terminado (probado por Pedro en el navegador). Incrementos 3 y 4 pendientes
-- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-18T00:30-03:00
+- **Estado:** incremento 1 terminado (probado por Pedro en el navegador). Incremento 2 terminado (probado por Pedro en el navegador); ajustes del 2026-12-17 y pantalla completa del incremento 3 implementados, sin probar en el navegador. Pestaña propia (incremento 3) e identidad (4) pendientes
+- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-17T21:45-03:00
 - **Relacionado:** US #2, #3, #4, #6, #8, #14, #15 (incremento 1) · US #10 (incrementos 2 a 4), US #15 esc. 4 (incremento 2) · D-003, D-004, D-005, D-008, D-009, D-010 · `specs/backend-api-chat.md` (contrato)
 
 ## Objetivo
@@ -135,7 +135,7 @@ Incremento 1:
 Incrementos siguientes (D-003; cada uno con su sección en esta spec antes de empezarlo):
 
 - [x] 2. Botón flotante y widget sobre una página de prueba; en móvil, pantalla completa con minimizar (flecha); aviso de conversación en curso (US #10 esc. 1, 2, 5; US #15 esc. 4). Ver "Incremento 2".
-- [ ] 3. Pantalla completa / reducir a ventana y abrir en pestaña propia con la misma conversación (US #10 esc. 3, 4).
+- [ ] 3. Pantalla completa / reducir a ventana (hecho, ver "Ajustes del incremento 2") y abrir en pestaña propia con la misma conversación (US #10 esc. 3, 4).
 - [ ] 4. Identidad visual completa según `identidad.md` y los mockups.
 
 ## Incremento 2: botón flotante y widget
@@ -193,13 +193,46 @@ Acordado con Pedro el 2026-12-17 (D-010). Cubre US #10 esc. 1, 2 y 5 y US #15 es
 - [x] Revisión con `reviewer`; actualizar esta spec y `context/estado.md`.
 - [x] Prueba en el navegador (Pedro).
 
-**Cierre del incremento 2 (2026-12-18T00:30-03:00):**
+**Cierre del incremento 2 (2026-12-17T21:30-03:00):**
 - **Verificado:** `npx ng lint` sin errores; `npx ng test --watch=false`, 76 tests en 8 archivos (65 anteriores + 9 del lanzador + 2 de `ChatPage`); `npx ng build` compila sin avisos (inicial 670 kB, antes 576: el chat ya no es diferido). `ChatStore` no cambió.
 - **No verificado (sin navegador en el sandbox):** el CSS de escritorio y móvil (qué aviso se ve en cada tamaño, el widget de 380 px, la pantalla completa, la flecha a la izquierda), el desplazamiento al volver a abrir, `inert` real y el Escape con la alerta abierta. En jsdom el encabezado de Ionic queda invisible (sin hidratar), así que el foco en el título se prueba espiando `focus()`.
 - **Revisión (`reviewer`):** sin bloqueantes. Corregido: con `display: none` la respuesta que llegaba minimizado podía quedar fuera de la vista al volver (ahora `visibility: hidden` + `inert` y desplazamiento al abrir); `aria-modal` sin atrapar el foco (ahora la página queda `inert` en móvil); `matchMedia` sin comprobar; referencia a un `theme/assistant.scss` inexistente.
-- **Verificado por Pedro en el navegador (2026-12-18):** las pruebas de escritorio y móvil de la lista funcionaron.
+- **Verificado por Pedro en el navegador (2026-12-17):** las pruebas de escritorio y móvil de la lista funcionaron.
 - **Aceptado:** en escritorio, Minimizar va primero en el orden de tabulación aunque se vea a la derecha (un solo botón para los dos tamaños).
 - **Desvíos:** estilos en `global.scss` (no en un archivo aparte); se suman `inert` y el desplazamiento al abrir.
+
+## Ajustes del incremento 2 y pantalla completa (2026-12-17)
+
+Pedidos por Pedro después de probar el incremento 2 (D-011). La pantalla completa adelanta la US #10 esc. 3 (incremento 3); la pestaña propia sigue pendiente.
+
+### Requisitos
+
+- **Aviso breve (escritorio):** la burbuja del botón flotante ("¿Necesitas ayuda?…" o "Tienes una conversación en curso…") se ve 5 s cuando el botón aparece (al cargar la página y al minimizar) o cuando cambia el aviso, y después se desvanece. Reaparece mientras el puntero está sobre el botón o el botón tiene el foco del teclado. Oculta no recibe clics (solo el círculo es clicable); visible, se puede pasar del círculo a la burbuja sin que se oculte. En móvil la barra de conversación en curso se ve siempre.
+- **Pantalla completa (escritorio, US #10 esc. 3):** en el encabezado, entre "Nueva conversación" y "Minimizar", el botón "Pantalla completa" (`maximize-2`) agranda el widget a toda la ventana; ahí pasa a "Reducir a ventana" (`minimize-2`) y lo devuelve al tamaño del widget. A pantalla completa el chat es modal (`aria-modal`, página `inert`). Minimizar conserva el modo: al volver a abrir sigue como estaba. En móvil el botón no se muestra (ya es pantalla completa).
+- **Animaciones sutiles:**
+  - Botones (encabezado, Enviar, Cancelar, Reintentar, botón flotante): al pasar el puntero, un poco más de brillo o fondo y de tamaño; al presionar, se achican levemente.
+  - Enviar: al pasar el puntero, el ícono se mueve un poco hacia arriba a la derecha.
+  - Campo de consulta: con el foco, borde rojo con halo y cursor de texto rojo que titila (el parpadeo propio solo donde el navegador soporta `caret-animation: manual`; si no, queda el parpadeo nativo, para no duplicarlo).
+  - Ventana: al abrir aparece con un leve desplazamiento hacia arriba y escala desde la esquina; al minimizar, al revés; pantalla completa y reducir animan el tamaño. El botón flotante aparece con una leve escala.
+  - Mensajes, avisos, indicadores y el estado vacío (también tras "Nueva conversación") entran con un leve desplazamiento.
+  - Con `prefers-reduced-motion: reduce` no hay animaciones ni transiciones.
+
+### Criterios de aceptación
+
+- [x] El aviso tiene la clase `peek` al cargar y la pierde a los 5 s; con una conversación guardada se ve "en curso" al cargar; al minimizar vuelve a verse (tests con temporizadores simulados).
+- [ ] En el navegador: el aviso se desvanece, reaparece con hover o Tab sobre el botón, y no se puede clicar oculto.
+- [x] "Pantalla completa" alterna con "Reducir a ventana", agrega la clase `expanded`, `aria-modal` e `inert` en la página; minimizar y volver a abrir conserva el modo (tests).
+- [ ] En el navegador: la ventana pasa a toda la pantalla y vuelve con animación, sin perder la conversación ni el desplazamiento; en móvil no aparece el botón.
+- [ ] En el navegador: las animaciones de botones, Enviar, cursor, abrir/minimizar y mensajes se ven sutiles; con movimiento reducido del sistema no hay animaciones.
+- [x] `npm run lint`, `npm test` (80) y `npm run build` pasan.
+
+### Diseño
+
+- `AssistantLauncherComponent`: `expanded` y `peek` (`signal`s), `modal = mobile || expanded`; un `effect` llama a `notify()` (peek 5 s, `PEEK_MS`) cuando el botón está visible y cambia `open` o `inProgress`.
+- `ChatPage`: `expandable`/`expanded` (`input`) y `toggleExpanded` (`output`).
+- Todo el CSS (aviso, pantalla completa, animaciones, `prefers-reduced-motion`) en `global.scss`. El parpadeo del cursor anima `caret-color`.
+- `inert` solo se aplica (y se quita) a los hermanos que el lanzador volvió inertes, nunca a los overlays de Ionic.
+- **Revisión (`reviewer`):** sin bloqueantes. Corregido: parpadeo doble del cursor, hover perdido en el hueco entre círculo y burbuja, `inert` que podía alcanzar la alerta de "Nueva conversación", test del aviso sin comprobar el borde del plazo, fechas en UTC con zona `-03:00`.
 
 ## Fuera de alcance
 

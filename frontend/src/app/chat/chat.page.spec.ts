@@ -190,4 +190,22 @@ describe('ChatPage', () => {
       el().remove();
     }
   });
+
+  it('Pantalla completa solo aparece si es expandible y cambia de etiqueta según el modo', () => {
+    expect(el().querySelector('button.expand')).toBeNull();
+
+    fixture.componentRef.setInput('expandable', true);
+    fixture.detectChanges();
+    const toggled = vi.fn();
+    fixture.componentInstance.toggleExpanded.subscribe(toggled);
+    const button = () => el().querySelector('button.expand') as HTMLButtonElement;
+    expect(button().getAttribute('aria-label')).toBe('Pantalla completa');
+
+    button().click();
+    expect(toggled).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('expanded', true);
+    fixture.detectChanges();
+    expect(button().getAttribute('aria-label')).toBe('Reducir a ventana');
+  });
 });

@@ -66,8 +66,11 @@ app-chat .online { display: inline-block; width: 7px; height: 7px; border-radius
 }
 .assistant-launcher[hidden] { display: none; }
 /* Cerrado sin display: none, para que el chat siga desplazándose y conserve el desplazamiento. */
-.assistant-panel.closed { visibility: hidden; pointer-events: none; }
-.assistant-launcher .bubble { padding: 12px 20px; border-radius: 16px; background: #fff; color: var(--chat-text); font-size: 15px; box-shadow: 0 6px 24px rgba(0, 0, 0, .14); }
+.assistant-panel.closed {
+  visibility: hidden; pointer-events: none; opacity: 0; transform: translateY(16px) scale(.96);
+  transition: opacity .2s ease-in, transform .2s ease-in, visibility 0s linear .2s;
+}
+.assistant-launcher .bubble { opacity: 0; transform: translateX(8px); pointer-events: none; transition: opacity .25s ease, transform .25s ease; padding: 12px 20px; border-radius: 16px; background: #fff; color: var(--chat-text); font-size: 15px; box-shadow: 0 6px 24px rgba(0, 0, 0, .14); }
 .assistant-launcher .bubble strong { color: var(--chat-red); }
 .assistant-launcher .bubble span.desktop { display: flex; flex-direction: column; }
 .assistant-launcher .bubble span.mobile, .assistant-launcher .avatar, .assistant-launcher .up-icon { display: none; }
@@ -83,12 +86,61 @@ app-chat .online { display: inline-block; width: 7px; height: 7px; border-radius
   position: fixed; right: 24px; bottom: 24px; z-index: 1000;
   width: 380px; height: min(640px, calc(100vh - 48px));
   border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, .22);
+  transform-origin: bottom right;
+  transition: opacity .2s ease-out, transform .2s ease-out, width .25s ease, height .25s ease, right .25s ease, bottom .25s ease, border-radius .25s ease;
+}
+/* Pantalla completa en escritorio (US #10 esc. 3). */
+.assistant-panel.expanded { right: 0; bottom: 0; width: 100%; height: 100%; border-radius: 0; }
+
+/*
+ * Aviso del botón flotante (D-011.1): se ve unos segundos (.peek) y después solo con hover o foco.
+ * Solo el círculo recibe el puntero, para que el aviso oculto no sea una zona invisible clicable.
+ */
+.assistant-launcher { pointer-events: none; animation: assistant-pop-in .2s ease-out; }
+.assistant-launcher .fab { pointer-events: auto; transition: transform .15s ease, filter .15s ease; }
+/* Puente invisible sobre el hueco hasta el círculo, para no perder el hover al pasar a la burbuja. */
+.assistant-launcher .bubble { position: relative; }
+.assistant-launcher .bubble::after { content: ""; position: absolute; top: 0; bottom: 0; right: -16px; width: 16px; }
+.assistant-launcher.peek .bubble, .assistant-launcher:hover .bubble, .assistant-launcher:focus-visible .bubble {
+  opacity: 1; transform: none; pointer-events: auto;
+}
+.assistant-launcher:hover .fab { transform: scale(1.06); filter: brightness(1.12); }
+.assistant-launcher:active .fab { transform: scale(.96); }
+
+/* Interacciones del chat (D-011.3): brillo y tamaño al pasar por encima, cursor que titila, entradas suaves. */
+app-chat .icon-button { transition: transform .15s ease, background-color .15s ease; }
+app-chat .icon-button:not(:disabled):hover { transform: scale(1.08); background-color: rgba(255, 255, 255, .3); }
+app-chat .icon-button:not(:disabled):active { transform: scale(.94); }
+app-chat .action, app-chat .action svg, app-message .retry, app-message .dismiss { transition: transform .15s ease, filter .15s ease, background-color .15s ease; }
+app-chat .action:not(:disabled):hover { transform: scale(1.06); filter: brightness(1.12); }
+app-chat .action:not(:disabled):active { transform: scale(.94); }
+app-chat .send:not(:disabled):hover svg { transform: translate(2px, -2px); }
+app-chat .cancel:hover { background-color: var(--chat-red-soft); }
+app-message .retry:hover { background-color: var(--chat-red-soft); transform: scale(1.04); }
+app-chat .composer { transition: border-color .15s ease, box-shadow .15s ease; }
+app-chat .composer:focus-within { border-color: var(--chat-red); box-shadow: 0 0 0 3px rgba(155, 10, 25, .12); }
+app-chat textarea { caret-color: var(--chat-red); }
+/* Parpadeo propio solo donde se puede apagar el nativo; si no, queda el del navegador (sin doble parpadeo). */
+@supports (caret-animation: manual) {
+  app-chat textarea:focus { caret-animation: manual; animation: assistant-caret 1.06s step-end infinite; }
+}
+app-message, app-chat .notice, app-chat .status, app-chat .empty { animation: assistant-enter .22s ease-out; }
+
+@keyframes assistant-pop-in { from { opacity: 0; transform: translateY(8px) scale(.9); } }
+@keyframes assistant-enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes assistant-caret { 50% { caret-color: transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  app-assistant-launcher, app-assistant-launcher *, app-assistant-launcher *::before {
+    animation: none !important; transition-duration: 0s !important; transition-delay: 0s !important;
+  }
 }
 
 @media (max-width: 767.98px), (max-height: 559.98px) {
   .assistant-launcher { right: 16px; bottom: 16px; }
   .assistant-launcher:not(.resume) .bubble { display: none; }
-  .assistant-launcher.resume { left: 16px; gap: 12px; padding: 10px 14px; border-radius: 16px; background: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, .14); }
+  .assistant-launcher.resume .bubble { opacity: 1; transform: none; pointer-events: auto; }
+  .assistant-launcher.resume { pointer-events: auto; left: 16px; gap: 12px; padding: 10px 14px; border-radius: 16px; background: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, .14); }
   .assistant-launcher.resume .avatar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--chat-red); color: #fff; }
   .assistant-launcher.resume .bubble { flex: 1; min-width: 0; padding: 0; box-shadow: none; font-size: 14px; }
   .assistant-launcher.resume .bubble span.desktop, .assistant-launcher.resume .chat-icon, .assistant-launcher.resume .dot { display: none; }
@@ -97,6 +149,7 @@ app-chat .online { display: inline-block; width: 7px; height: 7px; border-radius
   .assistant-launcher.resume .bubble span.mobile span { color: #6b6b72; font-size: 13px; }
   .assistant-launcher.resume .up-icon { display: block; width: 20px; height: 20px; }
   .assistant-launcher.resume .fab { width: 40px; height: 40px; background: var(--chat-red); box-shadow: none; }
-  .assistant-panel { inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; }
+  .assistant-panel, .assistant-panel.expanded { inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; transform-origin: bottom center; }
   app-chat .chat-bar .minimize { order: 0; }
+  app-chat .chat-bar .expand { display: none; }
 }

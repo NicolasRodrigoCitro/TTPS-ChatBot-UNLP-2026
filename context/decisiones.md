@@ -181,7 +181,7 @@
 
 ## D-010: Botón flotante, widget y criterio de móvil
 
-- **Fecha:** 2026-12-17T23:59-03:00 · **Estado:** vigente
+- **Fecha:** 2026-12-17T21:10-03:00 · **Estado:** vigente
 - **Contexto:** El incremento 2 de `specs/frontend-chat.md` (botón flotante y widget, US #10 y #15) necesitaba definir cuándo la interfaz es móvil, cuándo se recupera la conversación y qué muestra el botón flotante. Los mockups y las historias diferían en el texto del aviso en móvil.
 - **Decisión:**
   1. **Móvil:** ventana de menos de 768 px de ancho (punto `md` de Ionic) o de menos de 560 px de alto (celular en horizontal). Se resuelve con CSS.
@@ -194,3 +194,14 @@
   - Detectar móvil por plataforma (`Platform.is('mobile')`) o por puntero: no reacciona al tamaño de la ventana.
   - El texto de las historias también en móvil.
 - **Consecuencias:** un `GET` por carga de página para quien tiene un ID guardado. Las US #10 y #15 tienen un texto distinto del implementado en móvil: hay que proponer el cambio en Taiga.
+
+## D-011: Aviso breve, pantalla completa y animaciones del asistente
+
+- **Fecha:** 2026-12-17T21:45-03:00 · **Estado:** vigente
+- **Contexto:** Después de probar el incremento 2, Pedro pidió que el aviso del botón flotante no quede fijo, el botón de pantalla completa en escritorio y animaciones que indiquen qué es interactivo.
+- **Decisión:**
+  1. **Aviso breve en escritorio:** la burbuja del botón flotante se ve 5 s al aparecer el botón (carga, minimizar) o al cambiar el aviso, y luego solo con hover o foco de teclado. En móvil la barra de conversación en curso queda fija (D-010.2).
+  2. **Pantalla completa en escritorio** (adelanta la US #10 esc. 3): botón entre "Nueva conversación" y "Minimizar"; el chat es modal a pantalla completa; minimizar conserva el modo.
+  3. **Animaciones sutiles** en botones, campo de consulta, ventana y mensajes, desactivadas con `prefers-reduced-motion`.
+- **Alternativas descartadas:** volver siempre al tamaño del widget al reabrir (se eligió conservar lo que dejó el usuario); ocultar el aviso para siempre después de verlo una vez (no recordaría la conversación en curso al minimizar).
+- **Consecuencias:** del incremento 3 queda solo la pestaña propia (US #10 esc. 4).

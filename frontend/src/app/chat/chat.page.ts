@@ -22,6 +22,10 @@ export class ChatPage implements OnInit {
   /** Muestra el botón Minimizar (dentro del widget, US #10 regla 4). */
   readonly minimizable = input(false);
   readonly minimize = output<void>();
+  /** Muestra el botón Pantalla completa / Reducir a ventana (escritorio, US #10 esc. 3). */
+  readonly expandable = input(false);
+  readonly expanded = input(false);
+  readonly toggleExpanded = output<void>();
 
   readonly maxLength = MAX_MESSAGE_LENGTH;
   readonly draft = signal('');

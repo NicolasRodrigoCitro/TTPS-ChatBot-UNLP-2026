@@ -21,6 +21,17 @@
         [disabled]="!store.canStartNew()" aria-label="Nueva conversación" title="Nueva conversación">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h8M12 8v8"/></svg>
       </button>
+      @if (expandable()) {
+        @let expandLabel = expanded() ? 'Reducir a ventana' : 'Pantalla completa';
+        <button type="button" class="icon-button expand" (click)="toggleExpanded.emit()"
+          [attr.aria-label]="expandLabel" [title]="expandLabel">
+          @if (expanded()) {
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+          }
+        </button>
+      }
     </div>
   </ion-toolbar>
 </ion-header>

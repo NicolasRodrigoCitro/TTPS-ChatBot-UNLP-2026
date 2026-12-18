@@ -79,6 +79,7 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Flujo de trabajo: código en inglés y documentación en español; `pytest` para el backend; flujo de ramas con PR a `dev` y luego a `main`; `context/` versionado (D-007).
 - "Nueva conversación" da de baja la conversación (`activa = false`, la API pública la trata como inexistente); frontend del mock eliminado; Markdown con `marked` + sanitizador de Angular (D-009).
 - Botón flotante y widget: móvil = ancho < 768 px o alto < 560 px (CSS); botón oculto con el widget abierto; minimizar oculta sin destruir; la conversación se recupera al cargar la página; aviso en móvil con el texto del mockup (D-010).
+- Aviso del botón flotante breve en escritorio (5 s, luego con hover/foco); pantalla completa en escritorio que se conserva al minimizar; animaciones sutiles con `prefers-reduced-motion` (D-011).
 
 ## Equipo
 

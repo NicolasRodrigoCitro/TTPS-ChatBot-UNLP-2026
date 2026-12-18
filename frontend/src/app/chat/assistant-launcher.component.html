@@ -1,4 +1,4 @@
-<button #launcher type="button" class="assistant-launcher" [class.resume]="inProgress()" [hidden]="open()"
+<button #launcher type="button" class="assistant-launcher" [class.resume]="inProgress()" [class.peek]="peek()" [hidden]="open()"
   [attr.aria-label]="launcherLabel()" [attr.aria-expanded]="open()" aria-controls="assistant-panel" (click)="show()">
   <span class="avatar" aria-hidden="true">
     <svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
@@ -21,8 +21,9 @@
 </button>
 
 <section id="assistant-panel" class="assistant-panel" role="dialog" aria-labelledby="assistant-title"
-  [attr.aria-modal]="mobile() ? 'true' : null" [class.closed]="!open()" [attr.inert]="open() ? null : ''" (keydown.escape)="minimize()">
+  [attr.aria-modal]="modal() ? 'true' : null" [class.closed]="!open()" [class.expanded]="expanded()" [attr.inert]="open() ? null : ''" (keydown.escape)="minimize()">
   @if (mounted()) {
-    <app-chat class="ion-page" [minimizable]="true" (minimize)="minimize()" />
+    <app-chat class="ion-page" [minimizable]="true" (minimize)="minimize()"
+      [expandable]="true" [expanded]="expanded()" (toggleExpanded)="toggleExpanded()" />
   }
 </section>

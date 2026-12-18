@@ -5,7 +5,7 @@ import { By } from '@angular/platform-browser';
 import { IonicModule } from '@ionic/angular/lazy';
 
 import { environment } from '../../environments/environment';
-import { AssistantLauncherComponent } from './assistant-launcher.component';
+import { AssistantLauncherComponent, PEEK_MS } from './assistant-launcher.component';
 import { ChatStore } from './chat-store.service';
 import { ChatPage } from './chat.page';
 import { MessageComponent } from './message.component';
@@ -25,6 +25,7 @@ describe('AssistantLauncherComponent', () => {
   const panel = () => el().querySelector('#assistant-panel') as HTMLElement;
   const textarea = () => el().querySelector('textarea') as HTMLTextAreaElement;
   const isClosed = () => panel().classList.contains('closed') && panel().hasAttribute('inert');
+  const expandButton = () => el().querySelector('button.expand') as HTMLButtonElement;
   const minimizeButton = () => el().querySelector('button.minimize') as HTMLButtonElement;
 
   function setup(saved?: { id: string; lastActivity: number }): void {
@@ -211,6 +212,79 @@ describe('AssistantLauncherComponent', () => {
       page.remove();
     } finally {
       window.matchMedia = original;
+    }
+  });
+
+  describe('aviso breve (D-011.1)', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('se ve al cargar y se oculta a los pocos segundos', () => {
+      vi.useFakeTimers();
+      setup();
+      expect(launcher().classList).toContain('peek');
+
+      vi.advanceTimersByTime(PEEK_MS - 1);
+      fixture.detectChanges();
+      expect(launcher().classList).toContain('peek');
+      vi.advanceTimersByTime(1);
+      fixture.detectChanges();
+      expect(launcher().classList).not.toContain('peek');
+    });
+
+    it('con una conversación guardada se ve "en curso" al cargar, y vuelve a verse al minimizar', () => {
+      vi.useFakeTimers();
+      setup({ id: CONV, lastActivity: Date.now() });
+      http.expectOne(`${API}/conversations/${CONV}`).flush({ conversation_id: CONV, messages: [userMessage('Hola'), reply('Hola')] });
+      fixture.detectChanges();
+      expect(launcher().classList).toContain('peek');
+      expect(launcher().textContent).toContain('Tienes una conversación en curso');
+
+      vi.advanceTimersByTime(PEEK_MS);
+      fixture.detectChanges();
+      expect(launcher().classList).not.toContain('peek');
+
+      launcher().click();
+      fixture.detectChanges();
+      minimizeButton().click();
+      fixture.detectChanges();
+      expect(launcher().classList).toContain('peek');
+    });
+  });
+
+  it('Pantalla completa agranda el widget, lo vuelve modal y se reduce con el mismo botón', async () => {
+    setup();
+    const page = document.createElement('main');
+    const alert = document.createElement('ion-alert');
+    el().parentElement!.insertBefore(page, el());
+    el().parentElement!.appendChild(alert);
+    try {
+      await open();
+      expect(expandButton().getAttribute('aria-label')).toBe('Pantalla completa');
+      expect(panel().classList).not.toContain('expanded');
+      expect(page.hasAttribute('inert')).toBe(false);
+
+      expandButton().click();
+      await render();
+      expect(panel().classList).toContain('expanded');
+      expect(panel().getAttribute('aria-modal')).toBe('true');
+      expect(page.hasAttribute('inert')).toBe(true);
+      expect(alert.hasAttribute('inert')).toBe(false);
+      expect(expandButton().getAttribute('aria-label')).toBe('Reducir a ventana');
+
+      // Minimizar conserva el modo: al volver a abrir sigue a pantalla completa.
+      minimizeButton().click();
+      await render();
+      expect(page.hasAttribute('inert')).toBe(false);
+      await open();
+      expect(panel().classList).toContain('expanded');
+
+      expandButton().click();
+      await render();
+      expect(panel().classList).not.toContain('expanded');
+      expect(panel().hasAttribute('aria-modal')).toBe(false);
+    } finally {
+      page.remove();
+      alert.remove();
     }
   });
 });
