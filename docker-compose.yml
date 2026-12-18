@@ -1,3 +1,18 @@
+# Servicios backend (flask, n8n, qdrant, postgres)
+# docker compose up
+#
+# Servicios de inferencia local LLM
+# docker compose --profile llm up
+#
+# Frontend (prototipo de referencia)
+# docker compose up frontend
+
+# '--build' para descargar e instalar paquetes
+# '-d' para ejecutar en segundo plano
+
+# limpiar datos de los containers de docker (inactivos)
+# docker system prune
+
 services:
   flask:
     build:

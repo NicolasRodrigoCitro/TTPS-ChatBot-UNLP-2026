@@ -6,6 +6,14 @@
 #
 # Para comprobar que la usa: `docker exec ollama ollama ps` debe mostrar
 # "100% GPU" en la columna PROCESSOR después de una consulta.
+
+# Otros comandos utiles
+
+# listar modelos cargados por ollama
+# docker exec ollama ollama list 
+
+# Mostrar procesos activos de ollama
+# docker exec ollama ollama ps
 services:
   ollama:
     deploy:
