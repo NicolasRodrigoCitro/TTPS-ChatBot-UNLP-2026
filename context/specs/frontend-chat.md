@@ -1,8 +1,8 @@
 # Interfaz de chat contra la API real
 
 - **Estado:** incremento 1 terminado (probado por Pedro en el navegador). Incremento 2 terminado (probado por Pedro en el navegador); ajustes del 2026-12-17 y pantalla completa implementados, sin probar en el navegador. Incremento 3 cerrado solo con la pantalla completa: la pestaña propia se eliminó (D-013). Identidad (4) implementada (D-014), sin probar en el navegador.
-- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-18T00:30-03:00
-- **Relacionado:** US #2, #3, #4, #6, #8, #14, #15 (incremento 1) · US #10 (incrementos 2 a 4), US #15 esc. 4 (incremento 2) · D-003, D-004, D-005, D-008, D-009, D-010, D-011, D-012, D-013, D-014 · `specs/backend-api-chat.md` (contrato)
+- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-18T00:45-03:00
+- **Relacionado:** US #2, #3, #4, #6, #8, #14, #15 (incremento 1) · US #10 (incrementos 2 a 4), US #15 esc. 4 (incremento 2) · D-003, D-004, D-005, D-008, D-009, D-010, D-011, D-012, D-013, D-014, D-015 · `specs/backend-api-chat.md` (contrato)
 
 ## Objetivo
 
@@ -148,7 +148,7 @@ Acordado con Pedro el 2026-12-17 (D-010). Cubre US #10 esc. 1, 2 y 5 y US #15 es
 - **Móvil y escritorio** (D-010.1): es móvil si la ventana mide menos de 768 px de ancho **o** menos de 560 px de alto (`@media (max-width: 767.98px), (max-height: 559.98px)`); si no, escritorio. Se resuelve con CSS: al cambiar el tamaño con el chat abierto, la vista se adapta sola.
 - **Botón flotante** (D-004.2, D-010.3): aparece en todas las páginas, abajo a la derecha, siempre que el asistente esté cerrado; con el asistente abierto se oculta (el widget ocupa su lugar) y vuelve al minimizar.
   - Sin conversación en curso: en escritorio, el botón redondo con la burbuja "¿Necesitas ayuda?" / "Pregúntale al asistente"; en móvil, solo el botón redondo.
-  - Con conversación en curso: en escritorio, la burbuja "Tienes una conversación en curso" / "Continuar donde la dejaste" y un punto en el botón (US #10 esc. 5, US #15 esc. 4, mockup `desktop-boton-en-curso`); en móvil, una barra a lo ancho con el avatar, "Asistente virtual" / "Toca para continuar donde lo dejaste" y una flecha hacia arriba (mockup `mobile-minimizado`, D-010.2).
+  - Con conversación en curso: en escritorio, la burbuja "Tienes una conversación en curso" / "Continuar donde la dejaste" (el punto en el botón se quitó en D-015: ahora marca solo una respuesta sin ver) (US #10 esc. 5, US #15 esc. 4, mockup `desktop-boton-en-curso`); en móvil, una barra a lo ancho con el avatar, "Asistente virtual" / "Toca para continuar donde lo dejaste" y una flecha hacia arriba (mockup `mobile-minimizado`, D-010.2).
   - **Conversación en curso:** hay un ID guardado (`ChatStore.conversationId`) o hay mensajes en pantalla, incluida una consulta que se está procesando. Después de "Nueva conversación" deja de haberla.
 - **Widget (escritorio)** (US #10 esc. 1): ventana en la misma página, abajo a la derecha a 24 px de los bordes, de 380 × 640 px con alto máximo `100vh − 48px`. Encabezado "Asistente virtual" con "Nueva conversación" y "Minimizar" (flecha hacia abajo) a la derecha. Los botones del incremento 3 irán entre esos dos.
 - **Móvil** (US #10 esc. 2, D-004.2): el chat ocupa toda la pantalla, con la flecha hacia abajo a la izquierda del encabezado y "Nueva conversación" a la derecha (mockup `mobile-respuesta`).
@@ -338,6 +338,35 @@ Todas según la recomendación, salvo F.
 - **Revisión (`reviewer`):** sin bloqueantes. Corregido: en modo md las etiquetas de la confirmación quedaban alineadas a la derecha (especificidad frente a Ionic); márgenes de Markdown que resolvía `::ng-deep` (encabezados y listas anidadas); arco de Cancelar casi invisible con movimiento reducido; colores escritos a mano (ahora variables); el test del error usa las constantes de `chat-error.ts`.
 - **Desvíos:** F distinta de la recomendación (gris claro, D-014.6), con un test existente actualizado (texto del campo bloqueado). El color del aviso cancelado pasó de `#55555c` a `--chat-strong-muted` (`#5f5f66`, 5,3:1). Encabezados de Markdown a 15 px dentro de la burbuja.
 - **Aceptado:** en la confirmación el foco pasa primero por "Cancelar" (abajo) y después por "Eliminar e iniciar nueva" (arriba): el orden del DOM deja primero la opción segura (decisión D).
+
+## Ajustes del incremento 4: respuesta sin ver (2026-12-18)
+
+Pedidos por Pedro (D-015).
+
+### Requisitos
+
+- **Cancelar:** con hover, el cuadrado rojo se agranda un poco (escala 1,2, que se suma al 1,06 del botón), además de lo que ya hacía el botón.
+- **Respuesta sin ver:** si una consulta termina (respuesta o error) con el asistente minimizado, queda "sin ver" hasta abrirlo.
+  - Escritorio: el aviso del botón flotante se ve 5 s (el mismo mecanismo de D-011.1) con "El asistente te respondió · Toca para ver la respuesta", o "No pudimos responder tu consulta · Toca para ver el detalle" si fue un error. Después reaparece con hover o foco.
+  - Móvil: la barra cambia su subtítulo por "Te respondió: toca para ver la respuesta" (o "No pudo responder: toca para ver el detalle").
+  - Lector de pantalla: una región `role="status"` oculta anuncia "El asistente respondió tu consulta." (o "…no pudo responder…"). La etiqueta del botón no cambia, para que no se lea dos veces con el foco en el botón.
+  - Al abrir el asistente se limpia, y vuelve el aviso normal de conversación en curso.
+  - Solo cuenta lo que llega minimizado: una respuesta con el asistente abierto, una conversación recuperada al cargar o una consulta cancelada no generan aviso.
+- **Punto blanco** del botón flotante: solo con una respuesta sin ver. Reemplaza al punto de "conversación en curso" del incremento 2. En móvil también se ve, sobre la flecha.
+
+### Criterios de aceptación
+
+- [x] Test: consulta, minimizar, llega la respuesta → texto del aviso, `.peek`, punto, etiqueta y región `role="status"`; a los 5 s se oculta el aviso y queda el punto; al abrir y minimizar, sin punto y con el aviso de conversación en curso.
+- [x] Test: si la consulta falla minimizado, el aviso es el de error.
+- [x] Test: si la respuesta llega con el asistente abierto, no hay aviso ni punto.
+- [x] Test: al recuperar una conversación al cargar, no hay punto (test existente actualizado).
+- [x] `npm run lint`, `npm test` (89) y `npm run build` pasan.
+- **Revisión (`reviewer`):** sin bloqueantes; repasó cancelar, reintentar, 404 con reenvío, 100 s agotados, recuperación y nueva conversación. Corregido: doble anuncio (etiqueta del botón + región viva), una línea contradictoria del incremento 2 y el tamaño del hover. Sin test propio para "minimizar y 404 con reenvío" ni "minimizar y 100 s agotados" (la lógica es la misma: aceptado).
+- [ ] En el navegador (Pedro): el cuadrado de Cancelar con hover; consulta, minimizar y esperar la respuesta (escritorio y móvil); el punto solo aparece entonces; con un lector de pantalla, el anuncio.
+
+### Diseño
+
+- `AssistantLauncherComponent`: `unread` (`signal<'reply' | 'error' | null>`), con los textos en `UNREAD_TEXTS`. Un `effect` detecta el paso de `phase` de `sending` a `idle` con el asistente cerrado y mira el último ítem. `show()` lo limpia. El `effect` del aviso breve también reacciona a `unread`.
 
 ## Fuera de alcance
 

@@ -82,6 +82,7 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Aviso del botón flotante breve en escritorio (5 s, luego con hover/foco); pantalla completa en escritorio que se conserva al minimizar; animaciones sutiles con `prefers-reduced-motion` (D-011).
 - Sin pestaña propia: la US #10 esc. 4 queda fuera del MVP; el asistente se usa en el widget o a pantalla completa (D-013, reemplaza a D-012).
 - Identidad visual: error con la primera oración en negrita, recuperación con esqueleto, arco que gira en Cancelar, alerta de Ionic con estilos propios, campo bloqueado gris claro "Esperando respuesta…", estilos en `theme/assistant.scss` (D-014).
+- Respuesta que llega minimizado: aviso breve en el botón flotante y anuncio para lectores de pantalla; el punto blanco solo marca una respuesta sin ver (D-015).
 
 ## Equipo
 

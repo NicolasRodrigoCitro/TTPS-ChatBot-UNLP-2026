@@ -249,3 +249,14 @@
   8. **Íconos del encabezado** sin círculo de fondo en reposo; aparece con el puntero o el foco.
 - **Alternativas descartadas:** el error todo en negrita; solo el texto al recuperar; Cancelar fijo; un diálogo propio dentro del widget (más trabajo y riesgo con el foco); la esquina en punta; conservar el campo gris oscuro; seguir agregando estilos a `global.scss`.
 - **Consecuencias:** cambia un test existente (el texto del campo bloqueado). Quedan fuera del incremento lo que está fuera del MVP en los mockups: preguntas frecuentes, "Abrir en otra pestaña" (D-013) y la bienvenida como burbuja (D-004.3).
+
+## D-015: Aviso de respuesta sin ver y punto del botón flotante
+
+- **Fecha:** 2026-12-18T00:45-03:00 · **Estado:** vigente
+- **Contexto:** Después del incremento 4, Pedro pidió un aviso cuando la respuesta llega con el widget minimizado. También pidió que el punto blanco del botón flotante no esté siempre que haya una conversación en curso, porque confunde.
+- **Decisión:**
+  1. Si una consulta termina con el asistente minimizado, queda "sin ver" hasta abrirlo. El botón flotante lo avisa con el aviso breve de D-011.1, con su propio texto, y lo anuncia a los lectores de pantalla.
+  2. Un error que llega minimizado (por ejemplo, los 100 s agotados) también avisa, con otro texto. Es una interpretación del agente: el usuario está esperando el resultado.
+  3. El punto blanco solo marca una respuesta sin ver. El aviso de conversación en curso (D-010, US #10 esc. 5) se mantiene, sin el punto.
+- **Alternativas descartadas:** avisar solo de las respuestas y no de los errores; un toast de Ionic aparte (duplicaría el aviso que ya tiene el botón flotante).
+- **Consecuencias:** cambia un test del incremento 2 (el punto con una conversación recuperada).
