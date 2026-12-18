@@ -19,6 +19,12 @@
       @case ('assistant') {
         <div class="markdown" [innerHTML]="html()"></div>
       }
+      @case ('error') {
+        <p class="text"><strong>{{ error().title }}</strong></p>
+        @if (error().detail) {
+          <p class="text detail">{{ error().detail }}</p>
+        }
+      }
       @default {
         <p class="text">{{ msg.text }}</p>
       }

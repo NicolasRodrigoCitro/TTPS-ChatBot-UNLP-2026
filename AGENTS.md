@@ -39,7 +39,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 - Ionic se importa de `@ionic/angular/lazy` (como `IonicModule`), no de `@ionic/angular`, que exporta otras clases.
 - `HttpClient` viene provisto por defecto en Angular 22: no hace falta `provideHttpClient`.
 - La configuración por entorno va en `src/environments/`.
-- Estilos: `src/global.scss` y `src/theme/variables.scss`, siguiendo la identidad visual (`context/referencias/diseno/identidad.md`).
+- Estilos: `src/global.scss`, `src/theme/variables.scss` (colores) y `src/theme/assistant.scss` (todo el asistente, global por el presupuesto de 2 kB por componente), siguiendo la identidad visual (`context/referencias/diseno/identidad.md`).
 
 **Backend** (`backend-flask/src/`)
 - `__init__.py`: la función `create_app()` registra los blueprints y el comando `reset-db`.
@@ -81,6 +81,7 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Botón flotante y widget: móvil = ancho < 768 px o alto < 560 px (CSS); botón oculto con el widget abierto; minimizar oculta sin destruir; la conversación se recupera al cargar la página; aviso en móvil con el texto del mockup (D-010).
 - Aviso del botón flotante breve en escritorio (5 s, luego con hover/foco); pantalla completa en escritorio que se conserva al minimizar; animaciones sutiles con `prefers-reduced-motion` (D-011).
 - Sin pestaña propia: la US #10 esc. 4 queda fuera del MVP; el asistente se usa en el widget o a pantalla completa (D-013, reemplaza a D-012).
+- Identidad visual: error con la primera oración en negrita, recuperación con esqueleto, arco que gira en Cancelar, alerta de Ionic con estilos propios, campo bloqueado gris claro "Esperando respuesta…", estilos en `theme/assistant.scss` (D-014).
 
 ## Equipo
 

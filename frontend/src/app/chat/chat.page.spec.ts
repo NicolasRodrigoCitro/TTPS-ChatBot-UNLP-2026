@@ -42,9 +42,7 @@ describe('ChatPage', () => {
     fixture.detectChanges();
   }
 
-  beforeEach(() => {
-    localStorage.clear();
-    alertOptions = undefined;
+  function setup(): void {
     TestBed.configureTestingModule({
       declarations: [ChatPage, MessageComponent],
       imports: [IonicModule.forRoot()],
@@ -65,6 +63,12 @@ describe('ChatPage', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ChatPage);
     fixture.detectChanges();
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    alertOptions = undefined;
+    setup();
   });
 
   afterEach(() => http.verify());
@@ -100,7 +104,8 @@ describe('ChatPage', () => {
 
     expect(textarea().disabled).toBe(true);
     expect(el().querySelector('form.composer')!.classList).toContain('locked');
-    expect(textarea().placeholder).toBe('Espera la respuesta para volver a escribir…');
+    // Texto del mockup *-enviando (decisión F del incremento 4, 2026-12-18; antes "Espera la respuesta…").
+    expect(textarea().placeholder).toBe('Esperando respuesta…');
     expect(textarea().value).toBe('');
     expect(sendButton()).toBeNull();
     expect(el().textContent).toContain('Procesando tu consulta');
@@ -207,5 +212,62 @@ describe('ChatPage', () => {
     fixture.componentRef.setInput('expanded', true);
     fixture.detectChanges();
     expect(button().getAttribute('aria-label')).toBe('Reducir a ventana');
+  });
+
+  // Incremento 4: identidad visual (estructura; el aspecto se prueba en el navegador).
+
+  it('la conversación vacía tiene el ícono en círculo, el título y el subtítulo', () => {
+    const empty = el().querySelector('.empty')!;
+    expect(empty.querySelector('.empty-icon svg')).not.toBeNull();
+    expect(empty.querySelector('h2')?.textContent).toBe('¿En qué puedo ayudarte?');
+    expect(empty.querySelector('p')?.textContent).toContain('Consulta sobre cursadas');
+  });
+
+  it('"Procesando" es una burbuja del asistente con avatar, tres puntos y el texto; Cancelar tiene el arco', () => {
+    type('Hola');
+    pressEnter();
+    const req = http.expectOne(`${API}/messages`);
+
+    const typing = el().querySelector('.typing')!;
+    expect(typing.getAttribute('role')).toBe('status');
+    expect(typing.querySelector('.avatar svg')).not.toBeNull();
+    expect(typing.querySelectorAll('.dots i').length).toBe(3);
+    expect(typing.textContent).toContain('Procesando tu consulta…');
+    expect(el().querySelector('button.cancel .spin')).not.toBeNull();
+
+    req.flush({ error: { code: 'invalid_request', message: 'x' } }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    expect(el().querySelector('.typing')).toBeNull();
+  });
+
+  it('al recuperar muestra el esqueleto, el anillo y los textos', () => {
+    TestBed.resetTestingModule();
+    localStorage.setItem('chat.conversation', JSON.stringify({ id: CONV, lastActivity: Date.now() }));
+    setup();
+    const req = http.expectOne(`${API}/conversations/${CONV}`);
+
+    const recovering = el().querySelector('.recovering')!;
+    expect(recovering.querySelectorAll('.skeleton .sk').length).toBe(4);
+    expect(recovering.querySelector('.ring')).not.toBeNull();
+    expect(recovering.textContent).toContain('Recuperando tu conversación…');
+    expect(recovering.textContent).toContain('Esto tomará solo unos segundos');
+    expect(el().querySelector('.empty')).toBeNull();
+
+    req.flush({ conversation_id: CONV, messages: [] });
+    fixture.detectChanges();
+    expect(el().querySelector('.recovering')).toBeNull();
+  });
+
+  it('la confirmación usa los estilos del asistente sin cambiar textos ni roles', async () => {
+    sendAndAnswer('Hola');
+    newButton().click();
+    await fixture.whenStable();
+
+    expect(alertOptions?.cssClass).toBe('assistant-confirm');
+    const buttons = alertOptions?.buttons as { text: string; role: string; cssClass: string }[];
+    expect(buttons.map((b) => [b.role, b.cssClass])).toEqual([
+      ['cancel', 'confirm-secondary'],
+      ['confirm', 'confirm-primary'],
+    ]);
   });
 });

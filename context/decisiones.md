@@ -233,3 +233,19 @@
   - La US #10 esc. 4 y la fila "Abrir en otra pestaña" de `identidad.md` quedan fuera del MVP. Hay que proponer el cambio en Taiga.
   - El incremento 3 queda cerrado solo con la pantalla completa (D-011.2).
 
+
+## D-014: Identidad visual del asistente (incremento 4)
+
+- **Fecha:** 2026-12-18T00:10-03:00 · **Estado:** vigente
+- **Contexto:** El incremento 4 de `specs/frontend-chat.md` lleva la interfaz a `referencias/diseno/identidad.md` y a los mockups (US #10 regla 5). Los mockups y el código diferían en algunos detalles, y había que decidir cuáles seguir.
+- **Decisión** (Pedro, sobre la propuesta del agente):
+  1. **Error:** la primera oración del texto en negrita y el resto aparte, como el mockup. Los textos siguen siendo los de la US #3: no se agrega el "Por favor, intente nuevamente más tarde." del mockup.
+  2. **Recuperación:** burbujas de relleno grises, un anillo que gira, "Recuperando tu conversación…" y "Esto tomará solo unos segundos" (texto del mockup).
+  3. **Cancelar:** un arco que gira alrededor del botón mientras se procesa la consulta.
+  4. **Confirmación de "Nueva conversación":** la alerta de Ionic con estilos propios (ícono, botones apilados con el primario arriba), no un diálogo nuevo dentro del widget. Conserva el foco, el Escape y los tests.
+  5. **Burbujas** con esquinas redondeadas parejas, sin la esquina en punta.
+  6. **Campo bloqueado:** gris claro con "Esperando respuesta…", como el mockup. Reemplaza al gris oscuro con "Espera la respuesta para volver a escribir…" que Pedro había pedido el 2026-12-17.
+  7. **Estilos** del asistente en `src/theme/assistant.scss`, incluido desde `angular.json`, por el presupuesto de 2 kB por componente.
+  8. **Íconos del encabezado** sin círculo de fondo en reposo; aparece con el puntero o el foco.
+- **Alternativas descartadas:** el error todo en negrita; solo el texto al recuperar; Cancelar fijo; un diálogo propio dentro del widget (más trabajo y riesgo con el foco); la esquina en punta; conservar el campo gris oscuro; seguir agregando estilos a `global.scss`.
+- **Consecuencias:** cambia un test existente (el texto del campo bloqueado). Quedan fuera del incremento lo que está fuera del MVP en los mockups: preguntas frecuentes, "Abrir en otra pestaña" (D-013) y la bienvenida como burbuja (D-004.3).
