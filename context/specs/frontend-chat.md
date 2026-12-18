@@ -1,7 +1,7 @@
 # Interfaz de chat contra la API real
 
 - **Estado:** incremento 1 terminado (probado por Pedro en el navegador). Incrementos 2 a 4 pendientes
-- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-17T22:40-03:00
+- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-17T23:30-03:00
 - **Relacionado:** US #2, #3, #4, #6, #8, #14, #15 (incremento 1) · US #10 (incrementos 2 a 4) · D-003, D-004, D-005, D-008, D-009 · `specs/backend-api-chat.md` (contrato)
 
 ## Objetivo
@@ -168,4 +168,6 @@ Ninguna. A, B, C y D se acordaron con Pedro el 2026-12-17 (D-009); en A, además
 
 **Agregado (2026-12-17T23:00-03:00):** campo gris oscuro mientras está bloqueado (test en `chat.page.spec.ts`).
 
-**Pendiente:** probar la cruz y el campo gris en el navegador; incrementos 2 a 4; con el MVP estable, eliminar `backend-falso/` (D-007) y retomar preguntas frecuentes (D-009).
+**Verificado por Pedro (2026-12-17T23:30-03:00):** la cruz para quitar advertencias y el campo gris, en el navegador, con el agente real.
+
+**Pendiente:** incrementos 2 a 4; con el MVP estable, eliminar `backend-falso/` (D-007) y retomar preguntas frecuentes (D-009).
