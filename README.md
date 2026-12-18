@@ -23,8 +23,8 @@ Administrador ─► backoffice (Flask/Jinja) ─────┤                
 | ---------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend de chat             | `frontend/`                        | Angular 22, Ionic 9, TypeScript 6, Vitest, ESLint                                                                                            |
 | Backend y backoffice         | `backend-flask/`                   | Flask 3, flask-sqlalchemy-lite, PostgreSQL 15, qdrant-client, pymupdf4llm, embeddings `intfloat/multilingual-e5-large` (HuggingFace o local) |
-| Orquestador IA               | `n8n/`                             | n8n con agente LangChain. Modelos: Groq, Gemini u Ollama. Los workflows exportados están en `n8n/workflows/`                                 |
-| Inferencia local (opcional)  | `docker-compose.yml`, perfil `llm` | Ollama (`llama3.2`, `nomic-embed-text`)                                                                                                      |
+| Orquestador IA               | `n8n/`                             | n8n con agente LangChain. Workflow activo: `n8n/workflows/chatbot_unlp_v9.2.json`. Modelo conectado: Ollama (`llama3.2`); Groq y Gemini quedan como nodos alternativos sin conectar |
+| Inferencia local             | `docker-compose.yml`, perfil `llm` | Ollama (`llama3.2`, `nomic-embed-text`)                                                                                                      |
 | Acceso de agentes al backlog | `docker-compose.yml`, perfil `mcp` | `pytaiga-mcp` v2.1.0 (ver [Integración con Taiga](#integración-con-taiga-mcp))                                                               |
 
 ## Estado actual (rama `frontend`)
@@ -34,7 +34,7 @@ Administrador ─► backoffice (Flask/Jinja) ─────┤                
 | Frontend                       | Chat contra la API real de `backend-flask`: envío, procesando, cancelar, errores con Reintentar, Markdown, recuperación de la conversación (24 h en el dispositivo), nueva conversación, botón flotante, widget, pantalla completa, móvil e identidad visual. Spec: [`context/specs/frontend-chat.md`](context/specs/frontend-chat.md) |
 | `backend-flask`                | Backoffice con login, administradores, carga de documentos (fragmentado, embeddings, Qdrant), estado de servicios y modo pausa. API pública de chat en `/api/v1/chat` (US #16): enviar, recuperar, cancelar y cerrar. Contrato: [`context/specs/backend-api-chat.md`](context/specs/backend-api-chat.md) |
 | Conversaciones (RF 07 a RF 11) | Integradas desde `dev`: modelos, listado con filtros y favoritos, detalle y título automático                                                                                                                                                                                                                                                                                                                  |
-| n8n                            | El workflow más reciente es `chatbot_unlp v9.1.json`. Hay que revisar sus credenciales y URLs antes de usarlo (ver más abajo)                                                                                                                                                                                                                                                                                               |
+| n8n                            | Workflow activo `chatbot_unlp_v9.2.json` (en n8n: "Ingesta Universal PDFs - Optimizado"): agente con Ollama, memoria de 10 mensajes por `sessionId` y 11 herramientas. Se configura según [Configurar n8n](#configurar-n8n) |
 
 El estado detallado, el siguiente paso y los problemas conocidos están en [`context/estado.md`](context/estado.md).
 
@@ -55,7 +55,7 @@ El estado detallado, el siguiente paso y los problemas conocidos están en [`con
 - Docker y Docker Compose.
 - Node.js (LTS reciente) y npm, para el frontend.
 - Python 3.12 o superior y [Poetry](https://python-poetry.org/), para correr `backend-flask` o sus tests fuera de Docker.
-- Una API key de [Groq](https://console.groq.com/) o [Google Gemini](https://aistudio.google.com/api-keys), u Ollama local, para el modelo de IA.
+- Para el modelo de IA: Ollama con el perfil `llm` de Docker Compose (es el que usa el workflow activo). Opcional: una API key de [Groq](https://console.groq.com/) o [Google Gemini](https://aistudio.google.com/api-keys) si se conecta uno de esos modelos en lugar de Ollama.
 - Opcional: un token de [HuggingFace](https://huggingface.co/) para generar embeddings más rápido (sin token se generan en local, más lento).
 
 ## Variables de entorno
@@ -68,7 +68,7 @@ cp .env.example .env
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `SECRET_KEY`                                                | Sesiones de Flask                                                                                                    |
 | `DB_USER`, `DB_PASSWORD`, `DB_NAME`                         | PostgreSQL                                                                                                           |
-| `N8N_HOST`, `N8N_URL`, `N8N_WEBHOOK_ASK`, `N8N_WEBHOOK_PDF` | Conexión de Flask con n8n. `N8N_WEBHOOK_ASK` es el webhook del agente, p. ej. `http://n8n:5678/webhook/chatbot-unlp` |
+| `N8N_HOST`, `N8N_URL`, `N8N_WEBHOOK_ASK`, `N8N_WEBHOOK_PDF` | Conexión de Flask con n8n. `N8N_WEBHOOK_ASK` es el webhook del agente: `http://n8n:5678/webhook/chatbot-unlp`. La API de chat usa solo esta; `N8N_WEBHOOK_PDF` no la usa el código actual |
 | `HUGGINGFACE_API_TOKEN`                                     | Opcional, embeddings vía API                                                                                         |
 | `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL`      | Opcional, inferencia local                                                                                           |
 | `TAIGA_API_URL`, `TAIGA_USERNAME`, `TAIGA_PASSWORD`         | Opcional, solo para el MCP de Taiga de los agentes                                                                   |
@@ -93,8 +93,7 @@ Con la CLI de Ionic instalada también se puede usar `ionic serve` (puerto 8100)
 ## Sistema completo con Docker
 
 ```bash
-docker compose up --build                  # flask, postgres, n8n, qdrant
-docker compose --profile llm up -d         # opcional: Ollama y descarga de modelos
+docker compose --profile llm up --build    # flask, postgres, n8n, qdrant y Ollama (con la descarga de modelos)
 ```
 
 La primera vez hay que crear las tablas y el superadministrador:
@@ -113,14 +112,18 @@ Este comando **borra y recrea** la base: solo para desarrollo.
 
 ### Configurar n8n
 
-1. Importar `n8n/workflows/chatbot_unlp v9.1.json` (**Workflows → Import from file**).
-2. Cargar las credenciales del modelo: Groq, Gemini u Ollama (`http://host.docker.internal:11434`).
-3. Revisar las URLs de los tools. Dentro de Docker se usan nombres de servicio, no `localhost`:
-   - `buscar_en_documentos` → `http://flask:5000/document/api/search`
-   - `consultar_documentos_disponibles` → `http://flask:5000/document/api/list`
-   - El nodo "HTTP Request" apunta a una URL de ngrok vieja: reemplazarla o desconectarlo.
-4. El nodo "Simple Memory" tiene `contextWindowLength: 0`, o sea que no conserva contexto. Ajustarlo si se quiere que el agente recuerde la conversación.
-5. Activar el workflow.
+El workflow activo es `n8n/workflows/chatbot_unlp_v9.2.json` (en n8n se llama "Ingesta Universal PDFs - Optimizado"). Las otras versiones de `n8n/workflows/` son históricas.
+
+1. Importar `chatbot_unlp_v9.2.json` (**Workflows → Import from file**). Si ya hay una versión anterior importada, reemplazarla: la v9.2 trae la memoria y el prompt ajustados.
+2. Crear la credencial **"Ollama account"** con Base URL `http://ollama:11434` (el servicio del perfil `llm`) y asignarla al nodo "Ollama Chat Model" (también la usa "Embeddings Ollama", que no está conectado). No usar `host.docker.internal`: desde el contenedor de n8n puede no llegar (firewall del host).
+3. Comprobar lo que ya trae el archivo:
+   - Webhook `POST /webhook/chatbot-unlp`, que es el que llama Flask (`N8N_WEBHOOK_ASK`).
+   - "Ollama Chat Model": `llama3.2:latest`, `temperature` 0.2 y `numCtx` 4096. Con más contexto responde mejor, pero puede superar los 90 s que espera Flask.
+   - "Simple Memory": 10 mensajes por conversación, con la clave `sessionId` que envía Flask (el ID de la conversación).
+   - Herramientas que consultan los documentos: `buscar_en_documentos` → `http://flask:5000/document/api/search` y `consultar_documentos_disponibles` → `http://flask:5000/document/api/list`. Dentro de Docker se usan nombres de servicio, no `localhost`.
+4. Las otras ramas del workflow no las usa la API de chat: el disparador de chat de n8n ("When chat message received") va a un nodo "HTTP Request" con una URL de ngrok vieja, y la ingesta de PDF por formulario o webhook usa embeddings de Gemini. Se pueden dejar como están.
+5. Activar (publicar) el workflow.
+6. Para usar Groq o Gemini en lugar de Ollama: cargar su credencial y conectar su nodo como modelo del agente ("AI Agent1"), en lugar de "Ollama Chat Model".
 
 Herramientas del agente: `consultar_materias`, `consultar_detalle_materia`, `consultar_horarios_aulas`, `consultar_cartelera_materia`, `consultar_calendario`, `consultar_planes`, `consultar_novedades_general`, `consultar_ocupacion_aula`, `consultar_aulas`, `buscar_en_documentos` y `consultar_documentos_disponibles`.
 
@@ -130,7 +133,7 @@ En el backoffice, **Documentos → Nuevo documento**. Los PDF se dividen por sec
 
 ### Probar el chat contra el backend real
 
-Con el sistema levantado (`docker compose up`, o `docker compose --profile llm up` para usar Ollama) y el workflow de n8n activo, corre `npm start` en `frontend/` y abre http://localhost:4200: el botón flotante abre el asistente.
+Con el sistema levantado (`docker compose --profile llm up`, porque el agente usa Ollama) y el workflow de n8n activo, corre `npm start` en `frontend/` y abre http://localhost:4200: el botón flotante abre el asistente.
 
 ### Comandos útiles
 
@@ -200,7 +203,7 @@ El servidor usa transporte `stdio`, así que no queda corriendo de fondo. Claude
 | Síntoma                                                                | Causa probable                                                                                    |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Flask no conecta con Qdrant o n8n con Flask                            | Se usó `localhost` dentro de Docker: usar `http://qdrant:6333` y `http://flask:5000`              |
-| Error `SQLITE_CORRUPT` en n8n                                          | Base de n8n corrupta: borrar `n8n/data/database.sqlite`, reiniciar y reimportar el workflow       |
+| Error `SQLITE_CORRUPT` en n8n                                          | Base de n8n corrupta: borrar `n8n/data/database.sqlite`, reiniciar, reimportar el workflow y volver a crear las credenciales (se pierden todos los datos de n8n) |
 | Resultados de búsqueda duplicados                                      | El documento se indexó más de una vez: eliminarlo desde el backoffice y volver a subirlo          |
 | Resultados poco relevantes                                             | Documentos indexados sin los prefijos actuales o con otro modelo de embeddings: volver a subirlos |
 | El frontend muestra "Servicio de la facultad fuera de servicio"        | No hay backend en `localhost:5000`, o el backend no responde con CORS                             |
