@@ -88,12 +88,22 @@ npm run lint
 npm run build      # genera www/
 ```
 
+También se puede levantar compilado (nginx en http://localhost:4200) con el perfil `frontend` de Docker Compose:
+
+```bash
+docker compose --profile frontend up --build
+
+docker compose up --build frontend
+```
+
+Sirve el build de producción: para desarrollar conviene `npm start`, que recarga al guardar. Con el sistema completo, ver [Sistema completo con Docker](#sistema-completo-con-docker).
+
 Con la CLI de Ionic instalada también se puede usar `ionic serve` (puerto 8100), aunque la API solo acepta el origen `http://localhost:4200` (CORS). El frontend usa la API de chat de `backend-flask` en `http://localhost:5000/api/v1/chat` (`src/environments/`): levanta el sistema completo con Docker.
 
 ## Sistema completo con Docker
 
 ```bash
-docker compose --profile llm up --build    # flask, postgres, n8n, qdrant y Ollama (con la descarga de modelos)
+docker compose --profile "" --profile llm up --build    # flask, postgres, n8n, qdrant y Ollama (con la descarga de modelos)
 ```
 
 La primera vez hay que crear las tablas y el superadministrador:
@@ -103,6 +113,12 @@ docker compose exec flask flask --app app.py reset-db
 ```
 
 Este comando **borra y recrea** la base: solo para desarrollo.
+
+Los servicios base (flask, postgres, n8n, qdrant) tienen el perfil vacío `""`: se levantan con `docker compose up` sin perfiles, pero si se pasa algún `--profile` hay que agregar también `--profile ""` para incluirlos. Por ejemplo, todo junto con el frontend:
+
+```bash
+docker compose --profile "" --profile llm --profile frontend up --build
+```
 
 | Servicio           | URL                             | Acceso                                                 |
 | ------------------ | ------------------------------- | ------------------------------------------------------ |

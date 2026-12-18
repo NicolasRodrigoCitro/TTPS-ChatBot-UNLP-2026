@@ -138,6 +138,18 @@ services:
           -d "{\"name\":\"$$OLLAMA_EMBEDDING_MODEL\",\"stream\":false}"
         echo 'Listo!'
 
+  # Interfaz de chat compilada y servida con nginx. Se publica en el 4200 para
+  # coincidir con el origen que acepta CORS (CORS_ALLOWED_ORIGINS). El navegador
+  # llama a la API en http://localhost:5000 (src/environments/environment.prod.ts).
+  frontend:
+    build:
+      context: ./frontend
+    container_name: frontend
+    profiles:
+      - frontend
+    ports:
+      - "4200:80"
+
   taiga-mcp:
     profiles:
       - mcp

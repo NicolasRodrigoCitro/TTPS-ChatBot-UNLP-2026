@@ -1,3 +1,6 @@
+# NOTA - Archivo desactualizado
+# Considerar dedicarlo especificamente a cómo configurar n8n
+
 
 # 🔗 n8n — Workflows del Sistema RAG
 

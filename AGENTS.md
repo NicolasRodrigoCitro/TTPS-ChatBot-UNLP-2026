@@ -14,7 +14,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 - `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp_v9.2.json` (en n8n: "Ingesta Universal PDFs - Optimizado"; se edita por MCP y el archivo se mantiene igual); las otras versiones no se modifican.
 - `data/`: PDF de ejemplo. No se modifica.
 - `backend-flask/templates/chat.html`: página de chat heredada. No se modifica.
-- `docker-compose.yml`: servicios del sistema completo, más los perfiles `llm` (Ollama) y `mcp` (Taiga).
+- `docker-compose.yml`: servicios del sistema completo, más los perfiles `frontend` (interfaz de chat compilada y servida con nginx en :4200), `llm` (Ollama) y `mcp` (Taiga).
 - `.claude/` y `.agents/`: configuración de agentes. Las skills y el subagente `reviewer` son genéricos: no se les agrega contexto del proyecto.
 - `context/`: documentación de trabajo (estado, decisiones, specs, referencias). Ver "Documentación".
 
