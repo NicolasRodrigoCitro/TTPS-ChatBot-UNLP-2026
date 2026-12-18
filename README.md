@@ -120,6 +120,14 @@ Los servicios base (flask, postgres, n8n, qdrant) tienen el perfil vacío `""`: 
 docker compose --profile "" --profile llm --profile frontend up --build
 ```
 
+Con una GPU NVIDIA, Ollama puede usarla si se agrega `docker-compose.gpu.yml` (es opcional: en un equipo sin GPU NVIDIA el contenedor no arranca):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile llm up --build
+```
+
+Para comprobarlo, después de una consulta, `docker exec ollama ollama ps` debe mostrar `100% GPU` en la columna `PROCESSOR`.
+
 | Servicio           | URL                             | Acceso                                                 |
 | ------------------ | ------------------------------- | ------------------------------------------------------ |
 | Backoffice (Flask) | http://localhost:5000           | `admin@gmail.com` / `admin123` (creado por `reset-db`) |
