@@ -12,8 +12,8 @@
     --bo-header: #ebebec;
     --bo-border: #d9d9dc;
     --bo-text: #2b2b2e;
-    --bo-muted: #6b6b72;
-    --bo-green: #1e8e4e;
+    --bo-muted: #5c5c63;
+    --bo-green: #16713d;
     --bo-green-soft: #e6f4ec;
     --bo-sidebar-width: 260px;
 
@@ -185,8 +185,6 @@ h4, h5, .card-title {
 
 .btn {
     --bs-btn-border-radius: 999px;
-    --bs-btn-padding-x: 1rem;
-    --bs-btn-font-size: 0.875rem;
 }
 
 .btn-primary {
@@ -342,9 +340,18 @@ h4, h5, .card-title {
         padding: 0;
     }
 
-    .sidebar-brand-text,
-    .sidebar .nav-link span {
+    .sidebar-brand-text {
         display: none;
+    }
+
+    /* El texto se oculta a la vista pero sigue siendo el nombre accesible del enlace */
+    .sidebar .nav-link span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
     }
 
     .sidebar .nav-link {
