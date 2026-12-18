@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-18T00:45-03:00
+- **Actualizado:** 2026-12-18T01:00-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -33,7 +33,7 @@
 2. `docker-compose.yml`: `OLLAMA_URL` ya usa `http://ollama:11434` por defecto; falta la Base URL de la credencial de n8n en una instalación nueva (ver "Problemas conocidos").
 3. Propuestas de cambio comentadas en Taiga (2026-12-17) en las US #10 (textos del aviso, "siempre visible", aviso breve, pantalla completa) y #15 (texto en móvil, recuperación al cargar la página), según D-010 y D-011: falta que una persona actualice las descripciones. Confirmar en el navegador los ajustes de D-011.
 4. Probar en el navegador el incremento 4 (lista "Prueba en el navegador" de la spec). La propuesta de D-013 ya está comentada en la US #10 (2026-12-17): escenario 4, regla 2 y el botón "abrir en pestaña" del escenario 1 quedan fuera del MVP; falta que una persona actualice la descripción.
-5. Con el MVP estable: eliminar `backend-falso/` (D-007) y retomar preguntas frecuentes (D-009).
+5. Con el MVP estable: retomar preguntas frecuentes (D-009). `backend-falso/` ya se eliminó (2026-12-18, pedido de Pedro; D-007.5).
 
 ## Pendientes fuera del MVP (D-003)
 

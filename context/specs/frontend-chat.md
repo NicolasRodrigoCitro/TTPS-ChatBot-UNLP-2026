@@ -372,7 +372,6 @@ Pedidos por Pedro (D-015).
 
 - Preguntas frecuentes y caso "sin información" (`no_info` se muestra como respuesta normal) (D-003); se retoman con el MVP estable (D-009).
 - Abrir el asistente en una pestaña propia (US #10 esc. 4, D-013) y sincronizar la conversación entre pestañas.
-- Eliminar `backend-falso/`.
 
 ## Decisiones abiertas
 
@@ -400,4 +399,4 @@ Ninguna. A, B, C y D se acordaron con Pedro el 2026-12-17 (D-009); en A, además
 
 **Verificado por Pedro (2026-12-17T23:30-03:00):** la cruz para quitar advertencias y el campo gris, en el navegador, con el agente real.
 
-**Pendiente:** incrementos 2 a 4; con el MVP estable, eliminar `backend-falso/` (D-007) y retomar preguntas frecuentes (D-009).
+**Pendiente:** incrementos 2 a 4; con el MVP estable, retomar preguntas frecuentes (D-009). (`backend-falso/` se eliminó el 2026-12-18.)

@@ -22,7 +22,6 @@ Administrador ─► backoffice (Flask/Jinja) ─────┤                
 | Componente                   | Carpeta                            | Stack                                                                                                                                        |
 | ---------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend de chat             | `frontend/`                        | Angular 22, Ionic 9, TypeScript 6, Vitest, ESLint                                                                                            |
-| Mock del backend de chat     | `backend-falso/`                   | Flask 3, Poetry. Simula los endpoints que consume el frontend                                                                                |
 | Backend y backoffice         | `backend-flask/`                   | Flask 3, flask-sqlalchemy-lite, PostgreSQL 15, qdrant-client, pymupdf4llm, embeddings `intfloat/multilingual-e5-large` (HuggingFace o local) |
 | Orquestador IA               | `n8n/`                             | n8n con agente LangChain. Modelos: Groq, Gemini u Ollama. Los workflows exportados están en `n8n/workflows/`                                 |
 | Inferencia local (opcional)  | `docker-compose.yml`, perfil `llm` | Ollama (`llama3.2`, `nomic-embed-text`)                                                                                                      |
@@ -32,8 +31,8 @@ Administrador ─► backoffice (Flask/Jinja) ─────┤                
 
 | Parte                          | Estado                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend                       | Hechos: chat con indicador de carga, error con reintento, scroll automático, preguntas frecuentes (panel y modal), nueva conversación con confirmación y modo oscuro. **Solo funciona contra `backend-falso`.** Las URLs están fijas a `http://localhost:5000` y el timeout es de 3 s. Todavía no guarda la conversación en el dispositivo (RF 01) ni aplica la [identidad visual](context/referencias/diseno/identidad.md) |
-| `backend-flask`                | Backoffice con login, administradores, carga de documentos (fragmentado, embeddings, Qdrant), estado de servicios y modo pausa. Todavía no hay API de chat para el frontend: se implementa en la US #16 (D-005)                                                                                                                              |
+| Frontend                       | Chat contra la API real de `backend-flask`: envío, procesando, cancelar, errores con Reintentar, Markdown, recuperación de la conversación (24 h en el dispositivo), nueva conversación, botón flotante, widget, pantalla completa, móvil e identidad visual. Spec: [`context/specs/frontend-chat.md`](context/specs/frontend-chat.md) |
+| `backend-flask`                | Backoffice con login, administradores, carga de documentos (fragmentado, embeddings, Qdrant), estado de servicios y modo pausa. API pública de chat en `/api/v1/chat` (US #16): enviar, recuperar, cancelar y cerrar. Contrato: [`context/specs/backend-api-chat.md`](context/specs/backend-api-chat.md) |
 | Conversaciones (RF 07 a RF 11) | Integradas desde `dev`: modelos, listado con filtros y favoritos, detalle y título automático                                                                                                                                                                                                                                                                                                                  |
 | n8n                            | El workflow más reciente es `chatbot_unlp v9.1.json`. Hay que revisar sus credenciales y URLs antes de usarlo (ver más abajo)                                                                                                                                                                                                                                                                                               |
 
@@ -55,7 +54,7 @@ El estado detallado, el siguiente paso y los problemas conocidos están en [`con
 
 - Docker y Docker Compose.
 - Node.js (LTS reciente) y npm, para el frontend.
-- Python 3.12 o superior y [Poetry](https://python-poetry.org/), para `backend-falso` o para correr `backend-flask` fuera de Docker.
+- Python 3.12 o superior y [Poetry](https://python-poetry.org/), para correr `backend-flask` o sus tests fuera de Docker.
 - Una API key de [Groq](https://console.groq.com/) o [Google Gemini](https://aistudio.google.com/api-keys), u Ollama local, para el modelo de IA.
 - Opcional: un token de [HuggingFace](https://huggingface.co/) para generar embeddings más rápido (sin token se generan en local, más lento).
 
@@ -89,23 +88,7 @@ npm run lint
 npm run build      # genera www/
 ```
 
-Con la CLI de Ionic instalada también se puede usar `ionic serve` (puerto 8100). El frontend necesita un backend en `http://localhost:5000`. Por ahora ese backend es `backend-falso`.
-
-## Backend falso (mock del chat)
-
-```bash
-cd backend-falso
-poetry install
-poetry run python app.py   # http://localhost:5000
-```
-
-| Endpoint                            | Respuesta                                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/list-faqs`             | `[{ "id", "pregunta" }]`                                                                                      |
-| `POST /api/v1/ask-faq` `{ "id" }`   | `{ "response" }` (500 si el id no existe)                                                                     |
-| `POST /api/v1/chat` `{ "message" }` | `{ "response": "usted dijo: …" }`. Si el mensaje empieza con `delay`, tarda 10 s, útil para probar el timeout |
-
-Usa el mismo puerto que `backend-flask`, así que no pueden correr a la vez.
+Con la CLI de Ionic instalada también se puede usar `ionic serve` (puerto 8100), aunque la API solo acepta el origen `http://localhost:4200` (CORS). El frontend usa la API de chat de `backend-flask` en `http://localhost:5000/api/v1/chat` (`src/environments/`): levanta el sistema completo con Docker.
 
 ## Sistema completo con Docker
 
@@ -147,7 +130,7 @@ En el backoffice, **Documentos → Nuevo documento**. Los PDF se dividen por sec
 
 ### Probar el chat contra el backend real
 
-Todavía no es posible: la API de chat se está implementando (US #16). Mientras tanto, el frontend se prueba contra `backend-falso`.
+Con el sistema levantado (`docker compose up`, o `docker compose --profile llm up` para usar Ollama) y el workflow de n8n activo, corre `npm start` en `frontend/` y abre http://localhost:4200: el botón flotante abre el asistente.
 
 ### Comandos útiles
 
