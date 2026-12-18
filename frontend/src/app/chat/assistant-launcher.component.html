@@ -1,0 +1,29 @@
+<button #launcher type="button" class="assistant-launcher" [class.resume]="inProgress()" [class.peek]="peek()" [hidden]="open()"
+  [attr.aria-label]="launcherLabel()" [attr.aria-expanded]="open()" aria-controls="assistant-panel" (click)="show()">
+  <span class="avatar" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+  </span>
+  <span class="bubble" aria-hidden="true">
+    @if (inProgress()) {
+      <span class="desktop"><span>Tienes una conversación en curso</span><strong>Continuar donde la dejaste</strong></span>
+      <span class="mobile"><strong>Asistente virtual</strong><span>Toca para continuar donde lo dejaste</span></span>
+    } @else {
+      <span class="desktop"><span>¿Necesitas ayuda?</span><strong>Pregúntale al asistente</strong></span>
+    }
+  </span>
+  <span class="fab" aria-hidden="true">
+    <svg class="chat-icon" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
+    <svg class="up-icon" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+    @if (inProgress()) {
+      <span class="dot"></span>
+    }
+  </span>
+</button>
+
+<section id="assistant-panel" class="assistant-panel" role="dialog" aria-labelledby="assistant-title"
+  [attr.aria-modal]="modal() ? 'true' : null" [class.closed]="!open()" [class.expanded]="expanded()" [attr.inert]="open() ? null : ''" (keydown.escape)="minimize()">
+  @if (mounted()) {
+    <app-chat class="ion-page" [minimizable]="true" (minimize)="minimize()"
+      [expandable]="true" [expanded]="expanded()" (toggleExpanded)="toggleExpanded()" />
+  }
+</section>

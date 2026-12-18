@@ -157,4 +157,55 @@ describe('ChatPage', () => {
     expect(el().textContent).toContain('¿En qué puedo ayudarte?');
     expect(localStorage.getItem('chat.conversation')).toBeNull();
   });
+
+  it('sin minimizable no muestra Minimizar; con él, lo muestra y avisa al tocarlo', () => {
+    expect(el().querySelector('button.minimize')).toBeNull();
+
+    fixture.componentRef.setInput('minimizable', true);
+    fixture.detectChanges();
+    let minimized = 0;
+    fixture.componentInstance.minimize.subscribe(() => minimized++);
+    const button = el().querySelector('button.minimize') as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Minimizar asistente');
+
+    button.click();
+    expect(minimized).toBe(1);
+  });
+
+  it('focus() va al campo; si está bloqueado, al título', () => {
+    document.body.appendChild(el());
+    try {
+      fixture.componentInstance.focus();
+      expect(document.activeElement).toBe(textarea());
+
+      type('Hola');
+      pressEnter();
+      const req = http.expectOne(`${API}/messages`);
+      // En jsdom el encabezado de Ionic queda invisible (sin hidratar) y no recibe el foco: se espía la llamada.
+      const titleFocus = vi.spyOn(el().querySelector('#assistant-title') as HTMLElement, 'focus');
+      fixture.componentInstance.focus();
+      expect(titleFocus).toHaveBeenCalled();
+      req.flush({ error: { code: 'invalid_request', message: 'x' } }, { status: 400, statusText: 'Bad Request' });
+    } finally {
+      el().remove();
+    }
+  });
+
+  it('Pantalla completa solo aparece si es expandible y cambia de etiqueta según el modo', () => {
+    expect(el().querySelector('button.expand')).toBeNull();
+
+    fixture.componentRef.setInput('expandable', true);
+    fixture.detectChanges();
+    const toggled = vi.fn();
+    fixture.componentInstance.toggleExpanded.subscribe(toggled);
+    const button = () => el().querySelector('button.expand') as HTMLButtonElement;
+    expect(button().getAttribute('aria-label')).toBe('Pantalla completa');
+
+    button().click();
+    expect(toggled).toHaveBeenCalledTimes(1);
+
+    fixture.componentRef.setInput('expanded', true);
+    fixture.detectChanges();
+    expect(button().getAttribute('aria-label')).toBe('Reducir a ventana');
+  });
 });

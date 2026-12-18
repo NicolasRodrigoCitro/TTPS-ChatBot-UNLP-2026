@@ -35,7 +35,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 
 **Frontend** (`frontend/src/`)
 - Angular con NgModules (`standalone: false`); los generadores de Ionic ya vienen configurados así. La API reactiva es de Angular moderno: `input()`, `output()`, `viewChild()`, `inject()`.
-- `app/app.module.ts` (raíz) carga de forma diferida `app/chat/chat.module.ts`. Todo el chat vive en `app/chat/`: el estado está en `ChatStore` (servicio raíz con `signal`s; la app no usa `zone.js`) y las llamadas en `ChatApiService`. Spec: `context/specs/frontend-chat.md`.
+- `app/app.module.ts` (raíz) importa `app/chat/chat.module.ts` (el botón flotante y el widget, `AssistantLauncherComponent`, van en `AppComponent` sobre todas las páginas) y carga de forma diferida la página de prueba (`app/demo/`, ruta `''`). Todo el chat vive en `app/chat/`: el estado está en `ChatStore` (servicio raíz con `signal`s; la app no usa `zone.js`) y las llamadas en `ChatApiService`. Spec: `context/specs/frontend-chat.md`.
 - Ionic se importa de `@ionic/angular/lazy` (como `IonicModule`), no de `@ionic/angular`, que exporta otras clases.
 - `HttpClient` viene provisto por defecto en Angular 22: no hace falta `provideHttpClient`.
 - La configuración por entorno va en `src/environments/`.
@@ -78,6 +78,8 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Backlog: etiquetas por capa (`frontend`, `backend`, `backoffice`, `ia`, `infra`), sin épicas (D-006).
 - Flujo de trabajo: código en inglés y documentación en español; `pytest` para el backend; flujo de ramas con PR a `dev` y luego a `main`; `context/` versionado (D-007).
 - "Nueva conversación" da de baja la conversación (`activa = false`, la API pública la trata como inexistente); frontend del mock eliminado; Markdown con `marked` + sanitizador de Angular (D-009).
+- Botón flotante y widget: móvil = ancho < 768 px o alto < 560 px (CSS); botón oculto con el widget abierto; minimizar oculta sin destruir; la conversación se recupera al cargar la página; aviso en móvil con el texto del mockup (D-010).
+- Aviso del botón flotante breve en escritorio (5 s, luego con hover/foco); pantalla completa en escritorio que se conserva al minimizar; animaciones sutiles con `prefers-reduced-motion` (D-011).
 
 ## Equipo
 

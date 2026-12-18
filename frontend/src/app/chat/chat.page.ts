@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { AlertController, IonContent } from '@ionic/angular/lazy';
 
 import { ChatStore, MAX_MESSAGE_LENGTH } from './chat-store.service';
@@ -16,6 +16,16 @@ export class ChatPage implements OnInit {
   readonly store = inject(ChatStore);
   private readonly alerts = inject(AlertController);
   private readonly content = viewChild(IonContent);
+  private readonly composer = viewChild<ElementRef<HTMLTextAreaElement>>('composer');
+  private readonly title = viewChild<ElementRef<HTMLElement>>('title');
+
+  /** Muestra el botón Minimizar (dentro del widget, US #10 regla 4). */
+  readonly minimizable = input(false);
+  readonly minimize = output<void>();
+  /** Muestra el botón Pantalla completa / Reducir a ventana (escritorio, US #10 esc. 3). */
+  readonly expandable = input(false);
+  readonly expanded = input(false);
+  readonly toggleExpanded = output<void>();
 
   readonly maxLength = MAX_MESSAGE_LENGTH;
   readonly draft = signal('');
@@ -30,12 +40,23 @@ export class ChatPage implements OnInit {
     effect(() => {
       this.store.items();
       this.store.phase();
-      setTimeout(() => void this.content()?.scrollToBottom(150));
+      setTimeout(() => this.scrollToBottom(150));
     });
+  }
+
+  /** Al último mensaje; el widget lo llama al abrir, por si llegó una respuesta minimizado. */
+  scrollToBottom(duration = 0): void {
+    void this.content()?.scrollToBottom(duration);
   }
 
   ngOnInit(): void {
     this.store.restore();
+  }
+
+  /** Foco al abrir el asistente: el campo de consulta o, si está bloqueado, el título. */
+  focus(): void {
+    const target = this.inputLocked() ? this.title() : this.composer();
+    target?.nativeElement.focus();
   }
 
   onInput(event: Event): void {
