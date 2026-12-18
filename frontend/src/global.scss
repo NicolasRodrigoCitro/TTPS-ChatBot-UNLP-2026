@@ -106,6 +106,10 @@ app-chat .online { display: inline-block; width: 7px; height: 7px; border-radius
 }
 .assistant-launcher:hover .fab { transform: scale(1.06); filter: brightness(1.12); }
 .assistant-launcher:active .fab { transform: scale(.96); }
+/* Bloqueado mientras el chat está abierto en su pestaña propia (D-012). */
+.assistant-launcher.locked .fab, .assistant-launcher.locked:hover .fab, .assistant-launcher.locked:active .fab {
+  transform: none; filter: grayscale(.6); opacity: .7; cursor: not-allowed;
+}
 
 /* Interacciones del chat (D-011.3): brillo y tamaño al pasar por encima, cursor que titila, entradas suaves. */
 app-chat .icon-button { transition: transform .15s ease, background-color .15s ease; }
@@ -151,5 +155,7 @@ app-message, app-chat .notice, app-chat .status, app-chat .empty { animation: as
   .assistant-launcher.resume .fab { width: 40px; height: 40px; background: var(--chat-red); box-shadow: none; }
   .assistant-panel, .assistant-panel.expanded { inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; transform-origin: bottom center; }
   app-chat .chat-bar .minimize { order: 0; }
-  app-chat .chat-bar .expand { display: none; }
+  app-chat .chat-bar .expand, app-chat .chat-bar .detach { display: none; }
+  .assistant-launcher.resume.locked { cursor: not-allowed; }
+  .assistant-launcher.resume.locked .fab { display: none; }
 }

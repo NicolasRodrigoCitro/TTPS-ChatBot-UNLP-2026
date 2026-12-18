@@ -344,6 +344,38 @@ describe('ChatStore', () => {
       expect(store.items()).toEqual([]);
     });
 
+    it('refresh() vuelve a leer la conversación que dejó la pestaña propia (D-012)', () => {
+      storeId(CONV);
+      store.restore();
+      http.expectOne(`${API}/conversations/${CONV}`).flush({ conversation_id: CONV, messages: [] });
+
+      const other = '3f1c2b9e-0000-4000-8000-000000000002';
+      storeId(other);
+      store.refresh();
+      expect(store.phase()).toBe('loading');
+      http.expectOne(`${API}/conversations/${other}`).flush({
+        conversation_id: other,
+        messages: [{ id: 1, author: 'user', content: 'Hola', created_at: '2026-12-17T20:00:00+00:00', status: null }],
+      });
+      expect(store.conversationId()).toBe(other);
+      expect(texts()).toEqual(['Hola']);
+
+      // Si la pestaña propia inició una nueva conversación y no envió nada, queda vacía.
+      localStorage.removeItem(STORAGE_KEY);
+      store.refresh();
+      expect(store.conversationId()).toBeNull();
+      expect(store.items()).toEqual([]);
+      expect(store.phase()).toBe('idle');
+    });
+
+    it('refresh() no interrumpe una consulta en curso', () => {
+      store.send('Hola');
+      store.refresh();
+      expect(store.phase()).toBe('sending');
+      expect(texts()).toEqual(['Hola']);
+      expectSend();
+    });
+
     it('404: olvida el ID y muestra la conversación vacía', () => {
       storeId(CONV);
       store.restore();

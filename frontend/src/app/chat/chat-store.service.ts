@@ -70,6 +70,21 @@ export class ChatStore {
     this.load();
   }
 
+  /**
+   * Vuelve a leer la conversación guardada: la pestaña propia pudo continuarla, iniciar otra o
+   * borrarla (incremento 3, D-012). No interrumpe una consulta en curso.
+   */
+  refresh(): void {
+    if (this.phase() === 'sending') {
+      return;
+    }
+    this.restored = true;
+    this.epoch++; // descarta una recuperación anterior que siga en curso
+    this.itemsSignal.set([]);
+    this.phaseSignal.set('idle');
+    this.load();
+  }
+
   send(text: string): void {
     const message = text.trim();
     if (!this.canSend(message)) {

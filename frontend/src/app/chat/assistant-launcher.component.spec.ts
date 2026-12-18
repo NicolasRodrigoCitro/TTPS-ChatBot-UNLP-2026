@@ -1,11 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { IonicModule } from '@ionic/angular/lazy';
 
 import { environment } from '../../environments/environment';
 import { AssistantLauncherComponent, PEEK_MS } from './assistant-launcher.component';
+import { AssistantTabService } from './assistant-tab.service';
 import { ChatStore } from './chat-store.service';
 import { ChatPage } from './chat.page';
 import { MessageComponent } from './message.component';
@@ -15,6 +17,10 @@ const CONV = '3f1c2b9e-0000-4000-8000-000000000001';
 
 const userMessage = (content: string) => ({ id: 1, author: 'user', content, created_at: '2026-12-17T20:00:00+00:00', status: null });
 const reply = (content: string) => ({ id: 2, author: 'assistant', content, created_at: '2026-12-17T20:00:01+00:00', status: 'ok' });
+
+/** Sin navigator.locks en jsdom: la pestaña propia se simula con este doble (D-012). */
+const elsewhere = signal(false);
+const tab = { openElsewhere: elsewhere.asReadonly(), watch: vi.fn(), expectOpening: vi.fn(() => elsewhere.set(true)) };
 
 describe('AssistantLauncherComponent', () => {
   let fixture: ComponentFixture<AssistantLauncherComponent>;
@@ -57,8 +63,11 @@ describe('AssistantLauncherComponent', () => {
     TestBed.configureTestingModule({
       declarations: [AssistantLauncherComponent, ChatPage, MessageComponent],
       imports: [IonicModule.forRoot()],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AssistantTabService, useValue: tab }],
     });
+    elsewhere.set(false);
+    tab.watch.mockClear();
+    tab.expectOpening.mockClear();
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -286,5 +295,68 @@ describe('AssistantLauncherComponent', () => {
       page.remove();
       alert.remove();
     }
+  });
+
+  describe('pestaña propia (D-012)', () => {
+    it('empieza a seguir la pestaña propia al cargar', () => {
+      setup();
+      expect(tab.watch).toHaveBeenCalledTimes(1);
+    });
+
+    it('Abrir en otra pestaña minimiza el widget y lo bloquea sin esperar a la pestaña nueva', async () => {
+      setup();
+      await open();
+      const openWindow = vi.spyOn(window, 'open').mockReturnValue(null);
+      try {
+        (el().querySelector('button.detach') as HTMLButtonElement).click();
+        await render();
+        expect(isClosed()).toBe(true);
+        expect(document.activeElement).toBe(launcher());
+        expect(tab.expectOpening).toHaveBeenCalledTimes(1);
+        expect(launcher().getAttribute('aria-disabled')).toBe('true');
+        launcher().click();
+        await render();
+        expect(isClosed()).toBe(true);
+      } finally {
+        openWindow.mockRestore();
+      }
+    });
+
+    it('con la pestaña propia abierta, minimiza el widget y bloquea el botón flotante', async () => {
+      setup();
+      await open();
+      elsewhere.set(true);
+      await render();
+
+      expect(isClosed()).toBe(true);
+      expect(launcher().getAttribute('aria-disabled')).toBe('true');
+      expect(launcher().getAttribute('aria-label')).toBe('El asistente virtual está abierto en otra pestaña');
+      expect(launcher().textContent).toContain('El asistente está abierto en otra pestaña');
+      expect(launcher().textContent).toContain('Abierto en otra pestaña');
+      expect(launcher().classList).toContain('peek');
+
+      launcher().click();
+      await render();
+      expect(isClosed()).toBe(true);
+      expect(launcher().hidden).toBe(false);
+    });
+
+    it('al cerrarse la pestaña propia, se desbloquea y trae la conversación como quedó', async () => {
+      setup();
+      elsewhere.set(true);
+      await render();
+      // Mientras tanto, la pestaña propia creó una conversación.
+      localStorage.setItem('chat.conversation', JSON.stringify({ id: CONV, lastActivity: Date.now() }));
+
+      elsewhere.set(false);
+      await render();
+      http.expectOne(`${API}/conversations/${CONV}`).flush({ conversation_id: CONV, messages: [userMessage('Hola'), reply('Respuesta')] });
+      await render();
+
+      expect(launcher().hasAttribute('aria-disabled')).toBe(false);
+      expect(launcher().textContent).toContain('Tienes una conversación en curso');
+      await open();
+      expect(el().querySelector('.thread')?.textContent).toContain('Respuesta');
+    });
   });
 });

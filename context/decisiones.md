@@ -205,3 +205,20 @@
   3. **Animaciones sutiles** en botones, campo de consulta, ventana y mensajes, desactivadas con `prefers-reduced-motion`.
 - **Alternativas descartadas:** volver siempre al tamaño del widget al reabrir (se eligió conservar lo que dejó el usuario); ocultar el aviso para siempre después de verlo una vez (no recordaría la conversación en curso al minimizar).
 - **Consecuencias:** del incremento 3 queda solo la pestaña propia (US #10 esc. 4).
+
+## D-012: Pestaña propia del asistente
+
+- **Fecha:** 2026-12-17T23:10-03:00 · **Estado:** vigente
+- **Contexto:** La US #10 esc. 4 pide abrir el asistente en una pestaña propia con la misma conversación. Sin sincronización, la página original y la pestaña mostrarían dos versiones de la conversación, y una consulta en curso dejaría la respuesta en una sola de ellas.
+- **Decisión:**
+  1. **Página original bloqueada** (pedido de Pedro): mientras la pestaña propia (`/asistente`) está abierta, el widget de la página original queda cerrado y el botón flotante, bloqueado, con el aviso "El asistente está abierto en otra pestaña".
+  2. **Sincronización al cerrar la pestaña:** la página original se desbloquea y vuelve a cargar la conversación guardada (ID de `localStorage` y `GET` al servidor).
+  3. **Sin pestaña durante una consulta:** "Abrir en otra pestaña" se deshabilita mientras se procesa o se recupera una consulta, para que la respuesta no quede en una página bloqueada.
+  4. **Detección con Web Locks + `BroadcastChannel`:** la pestaña propia toma un lock que el navegador libera al cerrarla, incluso si se cierra de golpe. Sin Web Locks (contexto no seguro) la página original no se bloquea.
+  5. Ruta `/asistente` (como el mockup, aunque el código va en inglés), diferida; el widget se minimiza al abrir la pestaña; foco al campo de consulta al terminar la carga; títulos de página propios.
+- **Alternativas descartadas:**
+  - Dejar las dos vistas activas sin sincronizar (la propuesta inicial): confunde al usuario.
+  - Sincronizar en vivo: más complejo y no necesario para el MVP.
+  - Detectar la pestaña con mensajes periódicos o con la referencia de `window.open`: no detecta un cierre abrupto y se pierde al recargar la página original.
+- **Consecuencias:** `AssistantTabService` y `ChatStore.refresh()`. Con el MVP abierto por la IP de la red local, el bloqueo no funciona (la pestaña propia es solo de escritorio y la demo es en `localhost`).
+

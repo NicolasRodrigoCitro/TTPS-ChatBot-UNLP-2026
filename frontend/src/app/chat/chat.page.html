@@ -21,6 +21,12 @@
         [disabled]="!store.canStartNew()" aria-label="Nueva conversación" title="Nueva conversación">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h8M12 8v8"/></svg>
       </button>
+      @if (detachable()) {
+        <button type="button" class="icon-button detach" (click)="openInNewTab()" [disabled]="!canDetach()"
+          aria-label="Abrir en otra pestaña" title="Abrir en otra pestaña">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+        </button>
+      }
       @if (expandable()) {
         @let expandLabel = expanded() ? 'Reducir a ventana' : 'Pantalla completa';
         <button type="button" class="icon-button expand" (click)="toggleExpanded.emit()"
