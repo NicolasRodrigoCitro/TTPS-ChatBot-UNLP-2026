@@ -11,7 +11,6 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 
 - `frontend/`: interfaz de chat (Ionic/Angular). Es el componente principal de este trabajo.
 - `backend-flask/`: API y backoffice (Flask). Aquí va la API de chat (US #16). El resto es heredado y no se modifica salvo que la integración lo exija (D-003).
-- `backend-falso/`: mock de la API de chat para desarrollar el frontend. Se elimina cuando la API real funcione de forma estable (D-007).
 - `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp_v9.2.json` (en n8n: "Ingesta Universal PDFs - Optimizado"; se edita por MCP y el archivo se mantiene igual); las otras versiones no se modifican.
 - `data/`: PDF de ejemplo. No se modifica.
 - `backend-flask/templates/chat.html`: página de chat heredada. No se modifica.
@@ -25,10 +24,8 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 |---|---|---|---|---|---|---|---|
 | Frontend | Angular 22.2, Ionic 9, TypeScript 6, Vitest 5, angular-eslint | `frontend/` | `npm install` | `npm start` (http://localhost:4200) | `npm test` | `npm run lint` | `npm run build` (genera `www/`) |
 | Backend | Python ≥ 3.12, Flask 3.1, Poetry, flask-sqlalchemy-lite, PostgreSQL 15, qdrant-client | `backend-flask/` | `poetry install` | `poetry run python app.py` (:5000) | `poetry run pytest` | — | `docker compose build flask` (desde la raíz) |
-| Mock de la API | Flask 3.1, Poetry | `backend-falso/` | `poetry install` | `poetry run python app.py` (:5000) | — | — | — |
 | Sistema completo | Docker Compose: flask, postgres, n8n (:5678), qdrant (:6333) | raíz | — | `docker compose up --build` | — | — | — |
 
-- El mock y `backend-flask` usan el mismo puerto, 5000: no pueden correr a la vez.
 - La base se inicializa con `docker compose exec flask flask --app app.py reset-db`, que **borra todas las tablas**. Está bloqueado para el agente: lo ejecuta el usuario.
 
 ## Arquitectura y convenciones
@@ -118,7 +115,7 @@ Si falta una decisión de negocio, permisos, contrato o persistencia, pregunta y
 
 ### Verificación
 
-- **Frontend** (desde `frontend/`): `npm run lint`, `npm test` y `npm run build`. Para cambios de interfaz, además, levantar `npm start` contra la API (o el mock) y probar el flujo en el navegador, en ancho de escritorio y de móvil.
+- **Frontend** (desde `frontend/`): `npm run lint`, `npm test` y `npm run build`. Para cambios de interfaz, además, levantar `npm start` contra la API (`docker compose up`) y probar el flujo en el navegador, en ancho de escritorio y de móvil.
 - **Backend** (desde `backend-flask/`): `poetry run pytest`. Los tests van en `tests/test_*.py`; `scripts/` y el resto de `tests/` son scripts manuales. `pytest` es dependencia de desarrollo: la imagen de Docker no lo instala (`--only main`).
 - **Base de pruebas:** `tests/conftest.py` levanta un PostgreSQL efímero con los binarios locales (`initdb`, `pg_ctl`; carpeta en `PG_BIN` si no están en el PATH) y cada test se revierte con `db.test_isolation()`. Con `TEST_DATABASE_URL` usa esa base, cuyo nombre debe contener `test`. No uses SQLite: el esquema usa tipos y funciones de PostgreSQL (D-007).
 - **Integración:** con el sistema levantado (`docker compose up`), probar los endpoints de la API de chat con `curl` y el flujo completo desde el frontend.

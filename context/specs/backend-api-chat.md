@@ -205,7 +205,7 @@ Se agregan a `docker-compose.yml` (servicio `flask`) y a la plantilla `.env.exam
 - Límite de tasa por IP o protección contra abuso de la API pública.
 - Bug de `conversation_controller.view` con UUID inexistente (US #11): es del backoffice.
 - Mover a Flask el contexto de la conversación (D-005, después del MVP).
-- Eliminar `backend-falso/` (cuando la API sea estable, D-007).
+- Eliminar `backend-falso/` (cuando la API sea estable, D-007): hecho el 2026-12-18.
 
 ## Decisiones abiertas
 
