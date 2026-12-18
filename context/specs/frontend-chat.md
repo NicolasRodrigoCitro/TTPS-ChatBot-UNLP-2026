@@ -1,8 +1,8 @@
 # Interfaz de chat contra la API real
 
-- **Estado:** incremento 1 terminado (probado por Pedro en el navegador). Incrementos 2 a 4 pendientes
-- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-17T23:30-03:00
-- **Relacionado:** US #2, #3, #4, #6, #8, #14, #15 (incremento 1) · US #10 (incrementos 2 a 4) · D-003, D-004, D-005, D-008, D-009 · `specs/backend-api-chat.md` (contrato)
+- **Estado:** incremento 1 terminado (probado por Pedro en el navegador). Incremento 2 terminado (probado por Pedro en el navegador). Incrementos 3 y 4 pendientes
+- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-18T00:30-03:00
+- **Relacionado:** US #2, #3, #4, #6, #8, #14, #15 (incremento 1) · US #10 (incrementos 2 a 4), US #15 esc. 4 (incremento 2) · D-003, D-004, D-005, D-008, D-009, D-010 · `specs/backend-api-chat.md` (contrato)
 
 ## Objetivo
 
@@ -134,9 +134,72 @@ Incremento 1:
 
 Incrementos siguientes (D-003; cada uno con su sección en esta spec antes de empezarlo):
 
-- [ ] 2. Botón flotante y widget sobre una página de prueba; en móvil, pantalla completa con minimizar (flecha); aviso "Tienes una conversación en curso · Continuar donde la dejaste" (US #10 esc. 1, 2, 5; US #15 esc. 4).
+- [x] 2. Botón flotante y widget sobre una página de prueba; en móvil, pantalla completa con minimizar (flecha); aviso de conversación en curso (US #10 esc. 1, 2, 5; US #15 esc. 4). Ver "Incremento 2".
 - [ ] 3. Pantalla completa / reducir a ventana y abrir en pestaña propia con la misma conversación (US #10 esc. 3, 4).
 - [ ] 4. Identidad visual completa según `identidad.md` y los mockups.
+
+## Incremento 2: botón flotante y widget
+
+Acordado con Pedro el 2026-12-17 (D-010). Cubre US #10 esc. 1, 2 y 5 y US #15 esc. 4. Los botones de pantalla completa y pestaña propia (US #10 esc. 3 y 4) son del incremento 3; la identidad completa, del 4.
+
+### Requisitos y reglas
+
+- **Página de prueba** (US #10 regla 7, D-004.2): la ruta `''` muestra una página genérica ("Facultad de Informática" · "Página de prueba del asistente" y texto de relleno), sin copiar Gestión Docente (D-004.1). El chat deja de ser la página de la ruta: solo se abre desde el botón flotante. La ruta del chat a pantalla completa se crea en el incremento 3.
+- **Móvil y escritorio** (D-010.1): es móvil si la ventana mide menos de 768 px de ancho **o** menos de 560 px de alto (`@media (max-width: 767.98px), (max-height: 559.98px)`); si no, escritorio. Se resuelve con CSS: al cambiar el tamaño con el chat abierto, la vista se adapta sola.
+- **Botón flotante** (D-004.2, D-010.3): aparece en todas las páginas, abajo a la derecha, siempre que el asistente esté cerrado; con el asistente abierto se oculta (el widget ocupa su lugar) y vuelve al minimizar.
+  - Sin conversación en curso: en escritorio, el botón redondo con la burbuja "¿Necesitas ayuda?" / "Pregúntale al asistente"; en móvil, solo el botón redondo.
+  - Con conversación en curso: en escritorio, la burbuja "Tienes una conversación en curso" / "Continuar donde la dejaste" y un punto en el botón (US #10 esc. 5, US #15 esc. 4, mockup `desktop-boton-en-curso`); en móvil, una barra a lo ancho con el avatar, "Asistente virtual" / "Toca para continuar donde lo dejaste" y una flecha hacia arriba (mockup `mobile-minimizado`, D-010.2).
+  - **Conversación en curso:** hay un ID guardado (`ChatStore.conversationId`) o hay mensajes en pantalla, incluida una consulta que se está procesando. Después de "Nueva conversación" deja de haberla.
+- **Widget (escritorio)** (US #10 esc. 1): ventana en la misma página, abajo a la derecha a 24 px de los bordes, de 380 × 640 px con alto máximo `100vh − 48px`. Encabezado "Asistente virtual" con "Nueva conversación" y "Minimizar" (flecha hacia abajo) a la derecha. Los botones del incremento 3 irán entre esos dos.
+- **Móvil** (US #10 esc. 2, D-004.2): el chat ocupa toda la pantalla, con la flecha hacia abajo a la izquierda del encabezado y "Nueva conversación" a la derecha (mockup `mobile-respuesta`).
+- **Minimizar** (US #10 regla 4): cierra la ventana y conserva todo: la conversación, una consulta en curso (sigue y su respuesta se ve al volver a abrir), el texto a medio escribir y el desplazamiento. La vista del chat se crea al abrir por primera vez y después solo se oculta, con `visibility: hidden` e `inert` (no `display: none`, para que siga desplazándose); al volver a abrir se desplaza al último mensaje (D-010.4).
+- **Recuperación** (D-010.5): al cargar la página, el botón flotante llama a `ChatStore.restore()`; los casos `200`, `404` y error de red son los del incremento 1. Así el aviso de conversación en curso sale del mismo estado y la conversación ya está cargada al abrir.
+- **Accesibilidad:**
+  - El widget es `role="dialog"` con `aria-labelledby` al título "Asistente virtual"; en móvil, además, `aria-modal="true"` y el resto de la página queda `inert` mientras está abierto.
+  - Al abrir, el foco va al campo de consulta; si está bloqueado (consulta en curso o recuperación fallida), al título.
+  - Al minimizar, el foco vuelve al botón flotante.
+  - Escape minimiza si el foco está dentro del widget. La confirmación de "Nueva conversación" es una alerta de Ionic fuera del widget: su Escape solo la cierra a ella.
+  - Botón flotante: `aria-expanded`, `aria-controls` y la etiqueta "Abrir asistente virtual", o "Continuar la conversación con el asistente virtual" si hay una en curso. Minimizar: "Minimizar asistente".
+
+### Criterios de aceptación
+
+- [x] La ruta `''` muestra la página de prueba con el botón flotante; en escritorio se ve la burbuja "¿Necesitas ayuda? / Pregúntale al asistente".
+- [x] En escritorio (≥ 768 × 560 px), el botón abre el widget de 380 px en la misma página, con "Asistente virtual", "Nueva conversación" y "Minimizar"; el botón flotante se oculta.
+- [x] En móvil (ancho < 768 px o alto < 560 px), el chat se abre a pantalla completa con la flecha hacia abajo a la izquierda.
+- [x] Minimizar oculta el chat y muestra el botón flotante. Si se minimiza durante una consulta, la consulta sigue; al volver a abrir se ve el indicador o la respuesta, y el texto a medio escribir sigue en el campo.
+- [x] Con una conversación en curso y el asistente cerrado, el botón muestra "Tienes una conversación en curso · Continuar donde la dejaste" (escritorio) o la barra "Asistente virtual · Toca para continuar donde lo dejaste" (móvil). Sin conversación, o después de "Nueva conversación", no.
+- [x] Al cargar la página con un ID vigente se hace `GET /conversations/<id>` sin abrir el chat, y el aviso de conversación en curso aparece; con `404` se borra el ID y el aviso no aparece.
+- [x] Al abrir, el foco está en el campo de consulta (o en el título si el campo está bloqueado); al minimizar, en el botón flotante. Escape dentro del widget minimiza. El botón flotante tiene `aria-expanded` y la etiqueta según haya conversación en curso.
+- [x] Tests (Vitest): lanzador (abrir, minimizar, foco, Escape, textos y etiquetas del aviso, recuperación al cargar) y botón Minimizar de `ChatPage`. Los 65 tests anteriores siguen pasando.
+- [x] `npm run lint`, `npm test` y `npm run build` pasan.
+- [x] En el navegador (Pedro), contra `docker compose --profile llm up`, en ancho de escritorio y de móvil: abrir, enviar, minimizar durante la consulta y volver, aviso en curso tras recargar, nueva conversación, Escape y foco.
+
+### Diseño
+
+- **`chat/chat.module.ts`** (`ChatModule`): declara y exporta `ChatPage`, `MessageComponent` y `AssistantLauncherComponent`. Se elimina `chat-routing.module.ts`. `AppModule` importa `ChatModule` (el chat deja de cargarse en diferido: tiene que estar en todas las páginas).
+- **`app.component.html`**: `<app-assistant-launcher />` después del `ion-router-outlet`.
+- **`demo/`** (`DemoPageModule`, diferido en la ruta `''`): la página de prueba.
+- **`chat/assistant-launcher.component.*`**: botón flotante y contenedor del widget. Estado local `open` y `mounted` (`signal`); `inProgress` es un `computed` sobre `ChatStore`. Llama a `restore()` en `ngOnInit`. Al abrir desplaza al final y mueve el foco, y al minimizar devuelve el foco, con `afterNextRender`. `mobile` sale de un `matchMedia` con la misma consulta que el CSS (sin `matchMedia`, escritorio) y se usa para `aria-modal` y para dejar `inert` a los hermanos del lanzador en móvil. En el incremento 3 se agrega un estado más (`expanded`) en este mismo componente.
+- **`ChatPage`**: `minimizable = input(false)` y `minimize = output()`; `focus()` y `scrollToBottom()` para el lanzador. El encabezado pasa a una sola fila flexible: el botón Minimizar va primero en el DOM y el CSS lo ordena a la derecha en escritorio y a la izquierda en móvil. Su lógica y la de `ChatStore` no cambian.
+- **Estilos**: los del lanzador, el widget y el encabezado en `global.scss` (el presupuesto por componente es de 2 kB).
+
+### Tareas
+
+- [x] `ChatModule`, `DemoPage` y rutas.
+- [x] `AssistantLauncherComponent` (botón, aviso, widget, móvil, foco, Escape).
+- [x] Minimizar y foco en `ChatPage`; encabezado.
+- [x] Tests del lanzador y de `ChatPage`.
+- [x] `lint`, `test` y `build`.
+- [x] Revisión con `reviewer`; actualizar esta spec y `context/estado.md`.
+- [x] Prueba en el navegador (Pedro).
+
+**Cierre del incremento 2 (2026-12-18T00:30-03:00):**
+- **Verificado:** `npx ng lint` sin errores; `npx ng test --watch=false`, 76 tests en 8 archivos (65 anteriores + 9 del lanzador + 2 de `ChatPage`); `npx ng build` compila sin avisos (inicial 670 kB, antes 576: el chat ya no es diferido). `ChatStore` no cambió.
+- **No verificado (sin navegador en el sandbox):** el CSS de escritorio y móvil (qué aviso se ve en cada tamaño, el widget de 380 px, la pantalla completa, la flecha a la izquierda), el desplazamiento al volver a abrir, `inert` real y el Escape con la alerta abierta. En jsdom el encabezado de Ionic queda invisible (sin hidratar), así que el foco en el título se prueba espiando `focus()`.
+- **Revisión (`reviewer`):** sin bloqueantes. Corregido: con `display: none` la respuesta que llegaba minimizado podía quedar fuera de la vista al volver (ahora `visibility: hidden` + `inert` y desplazamiento al abrir); `aria-modal` sin atrapar el foco (ahora la página queda `inert` en móvil); `matchMedia` sin comprobar; referencia a un `theme/assistant.scss` inexistente.
+- **Verificado por Pedro en el navegador (2026-12-18):** las pruebas de escritorio y móvil de la lista funcionaron.
+- **Aceptado:** en escritorio, Minimizar va primero en el orden de tabulación aunque se vea a la derecha (un solo botón para los dos tamaños).
+- **Desvíos:** estilos en `global.scss` (no en un archivo aparte); se suman `inert` y el desplazamiento al abrir.
 
 ## Fuera de alcance
 

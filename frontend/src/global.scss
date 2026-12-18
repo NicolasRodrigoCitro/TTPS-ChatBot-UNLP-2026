@@ -41,13 +41,62 @@
 
 
 /* Chat: íconos de trazo (estilo Lucide) y cabecera; compartidos por las vistas del asistente. */
-app-chat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+app-chat svg, app-assistant-launcher svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chat-toolbar {
   --background: linear-gradient(90deg, var(--chat-red), var(--chat-red-dark));
   --color: #fff; --padding-start: 12px; --padding-end: 12px;
 }
-app-chat .brand { display: flex; align-items: center; gap: 10px; color: #fff; }
+app-chat .chat-bar { display: flex; align-items: center; gap: 8px; }
+app-chat .brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: #fff; }
+app-chat .brand h1:focus { outline: none; }
+app-chat .chat-bar .minimize { order: 1; }
 app-chat .brand h1 { margin: 0; font-size: 15.5px; font-weight: 700; }
 app-chat .brand p { margin: 0; font-size: 11px; opacity: .9; }
 app-chat .brand-avatar { width: 32px; height: 32px; border-radius: 50%; background: #fff; color: var(--chat-red); display: grid; place-items: center; }
 app-chat .online { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3ccf6e; }
+
+/*
+ * Botón flotante y widget (specs/frontend-chat.md, incremento 2; D-010).
+ * Móvil: la misma consulta que MOBILE_QUERY en assistant-launcher.component.ts.
+ */
+.assistant-launcher {
+  position: fixed; right: 24px; bottom: 24px; z-index: 1000;
+  display: flex; align-items: center; gap: 16px;
+  padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer;
+}
+.assistant-launcher[hidden] { display: none; }
+/* Cerrado sin display: none, para que el chat siga desplazándose y conserve el desplazamiento. */
+.assistant-panel.closed { visibility: hidden; pointer-events: none; }
+.assistant-launcher .bubble { padding: 12px 20px; border-radius: 16px; background: #fff; color: var(--chat-text); font-size: 15px; box-shadow: 0 6px 24px rgba(0, 0, 0, .14); }
+.assistant-launcher .bubble strong { color: var(--chat-red); }
+.assistant-launcher .bubble span.desktop { display: flex; flex-direction: column; }
+.assistant-launcher .bubble span.mobile, .assistant-launcher .avatar, .assistant-launcher .up-icon { display: none; }
+.assistant-launcher .fab {
+  position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; background: linear-gradient(135deg, var(--chat-red), var(--chat-red-dark)); box-shadow: 0 6px 20px rgba(155, 10, 25, .35);
+}
+.assistant-launcher .fab svg { width: 28px; height: 28px; }
+.assistant-launcher .dot { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--chat-red); }
+.assistant-launcher:focus-visible { outline: none; }
+.assistant-launcher:focus-visible .fab { outline: 3px solid var(--chat-text); outline-offset: 3px; }
+.assistant-panel {
+  position: fixed; right: 24px; bottom: 24px; z-index: 1000;
+  width: 380px; height: min(640px, calc(100vh - 48px));
+  border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 12px 40px rgba(0, 0, 0, .22);
+}
+
+@media (max-width: 767.98px), (max-height: 559.98px) {
+  .assistant-launcher { right: 16px; bottom: 16px; }
+  .assistant-launcher:not(.resume) .bubble { display: none; }
+  .assistant-launcher.resume { left: 16px; gap: 12px; padding: 10px 14px; border-radius: 16px; background: #fff; box-shadow: 0 6px 24px rgba(0, 0, 0, .14); }
+  .assistant-launcher.resume .avatar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--chat-red); color: #fff; }
+  .assistant-launcher.resume .bubble { flex: 1; min-width: 0; padding: 0; box-shadow: none; font-size: 14px; }
+  .assistant-launcher.resume .bubble span.desktop, .assistant-launcher.resume .chat-icon, .assistant-launcher.resume .dot { display: none; }
+  .assistant-launcher.resume .bubble span.mobile { display: flex; flex-direction: column; }
+  .assistant-launcher.resume .bubble span.mobile strong { color: var(--chat-text); font-size: 15.5px; }
+  .assistant-launcher.resume .bubble span.mobile span { color: #6b6b72; font-size: 13px; }
+  .assistant-launcher.resume .up-icon { display: block; width: 20px; height: 20px; }
+  .assistant-launcher.resume .fab { width: 40px; height: 40px; background: var(--chat-red); box-shadow: none; }
+  .assistant-panel { inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; }
+  app-chat .chat-bar .minimize { order: 0; }
+}

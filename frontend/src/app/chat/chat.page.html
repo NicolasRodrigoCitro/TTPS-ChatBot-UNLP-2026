@@ -1,20 +1,27 @@
 <ion-header>
   <ion-toolbar class="chat-toolbar">
-    <div class="brand" slot="start">
-      <span class="brand-avatar" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
-      </span>
-      <div>
-        <h1>Asistente virtual</h1>
-        <p><span class="online"></span> Facultad de Informática</p>
+    <div class="chat-bar">
+      @if (minimizable()) {
+        <!-- Primero en el DOM; el CSS lo lleva a la derecha en escritorio y lo deja a la izquierda en móvil. -->
+        <button type="button" class="icon-button minimize" (click)="minimize.emit()"
+          aria-label="Minimizar asistente" title="Minimizar asistente">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      }
+      <div class="brand">
+        <span class="brand-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+        </span>
+        <div>
+          <h1 #title id="assistant-title" tabindex="-1">Asistente virtual</h1>
+          <p><span class="online"></span> Facultad de Informática</p>
+        </div>
       </div>
-    </div>
-    <ion-buttons slot="end">
       <button type="button" class="icon-button" (click)="confirmNewConversation()"
         [disabled]="!store.canStartNew()" aria-label="Nueva conversación" title="Nueva conversación">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h8M12 8v8"/></svg>
       </button>
-    </ion-buttons>
+    </div>
   </ion-toolbar>
 </ion-header>
 
@@ -47,7 +54,7 @@
 
 <ion-footer class="composer-footer">
   <form class="composer" [class.locked]="inputLocked()" (submit)="$event.preventDefault(); submit()">
-    <textarea rows="1" name="query" aria-label="Consulta"
+    <textarea #composer rows="1" name="query" aria-label="Consulta"
       [placeholder]="store.phase() === 'sending' ? 'Espera la respuesta para volver a escribir…' : 'Escribe tu consulta…'"
       [value]="draft()" [disabled]="inputLocked()" (input)="onInput($event)" (keydown.enter)="onEnter($event)"></textarea>
     @if (store.phase() === 'sending') {
