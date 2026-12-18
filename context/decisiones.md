@@ -208,7 +208,7 @@
 
 ## D-012: Pestaña propia del asistente
 
-- **Fecha:** 2026-12-17T23:10-03:00 · **Estado:** vigente
+- **Fecha:** 2026-12-17T23:10-03:00 · **Estado:** reemplazada por D-013 (la pestaña propia se eliminó)
 - **Contexto:** La US #10 esc. 4 pide abrir el asistente en una pestaña propia con la misma conversación. Sin sincronización, la página original y la pestaña mostrarían dos versiones de la conversación, y una consulta en curso dejaría la respuesta en una sola de ellas.
 - **Decisión:**
   1. **Página original bloqueada** (pedido de Pedro): mientras la pestaña propia (`/asistente`) está abierta, el widget de la página original queda cerrado y el botón flotante, bloqueado, con el aviso "El asistente está abierto en otra pestaña".
@@ -221,4 +221,15 @@
   - Sincronizar en vivo: más complejo y no necesario para el MVP.
   - Detectar la pestaña con mensajes periódicos o con la referencia de `window.open`: no detecta un cierre abrupto y se pierde al recargar la página original.
 - **Consecuencias:** `AssistantTabService` y `ChatStore.refresh()`. Con el MVP abierto por la IP de la red local, el bloqueo no funciona (la pestaña propia es solo de escritorio y la demo es en `localhost`).
+
+## D-013: Sin pestaña propia del asistente
+
+- **Fecha:** 2026-12-17T23:40-03:00 · **Estado:** vigente
+- **Contexto:** La pestaña propia (US #10 esc. 4) se implementó según D-012 (commit `67056c6`). Tenía limitaciones: dos pestañas `/asistente` no se sincronizan entre sí, el bloqueo no funciona fuera de `localhost` o HTTPS, y al sincronizar se pierden los avisos locales.
+- **Decisión:** Pedro decidió quitar la funcionalidad. El asistente se usa en el widget, a pantalla completa en escritorio y a pantalla completa en móvil. Reemplaza a D-012 y a la parte de D-004.2 que menciona "abrir en una pestaña propia".
+- **Alternativas descartadas:** conservarla con las limitaciones documentadas.
+- **Consecuencias:**
+  - Se revierte el código de `67056c6`: el botón, la ruta `/asistente`, `AssistantTabService`, `ChatStore.refresh()` y los títulos por ruta.
+  - La US #10 esc. 4 y la fila "Abrir en otra pestaña" de `identidad.md` quedan fuera del MVP. Hay que proponer el cambio en Taiga.
+  - El incremento 3 queda cerrado solo con la pantalla completa (D-011.2).
 

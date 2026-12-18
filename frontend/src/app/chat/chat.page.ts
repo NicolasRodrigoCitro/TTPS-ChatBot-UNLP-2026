@@ -1,11 +1,7 @@
 import { Component, ElementRef, OnInit, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
-import { LocationStrategy } from '@angular/common';
 import { AlertController, IonContent } from '@ionic/angular/lazy';
 
 import { ChatStore, MAX_MESSAGE_LENGTH } from './chat-store.service';
-
-/** Ruta del chat en su pestaña propia (app-routing.module.ts). */
-export const ASSISTANT_PATH = '/asistente';
 
 /** Aviso del contador: se muestra al acercarse al límite. */
 const COUNTER_FROM = 900;
@@ -19,7 +15,6 @@ const COUNTER_FROM = 900;
 export class ChatPage implements OnInit {
   readonly store = inject(ChatStore);
   private readonly alerts = inject(AlertController);
-  private readonly locationStrategy = inject(LocationStrategy);
   private readonly content = viewChild(IonContent);
   private readonly composer = viewChild<ElementRef<HTMLTextAreaElement>>('composer');
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
@@ -31,9 +26,6 @@ export class ChatPage implements OnInit {
   readonly expandable = input(false);
   readonly expanded = input(false);
   readonly toggleExpanded = output<void>();
-  /** Muestra el botón Abrir en otra pestaña (escritorio, US #10 esc. 4). */
-  readonly detachable = input(false);
-  readonly detach = output<void>();
 
   readonly maxLength = MAX_MESSAGE_LENGTH;
   readonly draft = signal('');
@@ -41,8 +33,6 @@ export class ChatPage implements OnInit {
   readonly tooLong = computed(() => this.length() > MAX_MESSAGE_LENGTH);
   readonly showCounter = computed(() => this.length() >= COUNTER_FROM);
   readonly canSend = computed(() => this.store.canSend(this.draft()));
-  /** Con una consulta o una recuperación en curso no se abre la pestaña propia (D-012). */
-  readonly canDetach = computed(() => this.store.phase() === 'idle');
   readonly inputLocked = computed(() => this.store.phase() !== 'idle' || this.store.restoreFailed());
 
   constructor() {
@@ -67,15 +57,6 @@ export class ChatPage implements OnInit {
   focus(): void {
     const target = this.inputLocked() ? this.title() : this.composer();
     target?.nativeElement.focus();
-  }
-
-  /** Abre el chat en la pestaña propia; el lanzador minimiza el widget (D-012). */
-  openInNewTab(): void {
-    if (!this.canDetach()) {
-      return;
-    }
-    window.open(this.locationStrategy.prepareExternalUrl(ASSISTANT_PATH), '_blank', 'noopener');
-    this.detach.emit();
   }
 
   onInput(event: Event): void {

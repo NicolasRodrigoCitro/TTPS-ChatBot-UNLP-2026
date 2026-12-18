@@ -208,46 +208,4 @@ describe('ChatPage', () => {
     fixture.detectChanges();
     expect(button().getAttribute('aria-label')).toBe('Reducir a ventana');
   });
-
-  it('Abrir en otra pestaña solo aparece si se puede separar; abre /asistente y avisa; se deshabilita durante una consulta', () => {
-    expect(el().querySelector('button.detach')).toBeNull();
-
-    fixture.componentRef.setInput('detachable', true);
-    fixture.detectChanges();
-    const detached = vi.fn();
-    fixture.componentInstance.detach.subscribe(detached);
-    const openWindow = vi.spyOn(window, 'open').mockReturnValue(null);
-    try {
-      const button = () => el().querySelector('button.detach') as HTMLButtonElement;
-      expect(button().getAttribute('aria-label')).toBe('Abrir en otra pestaña');
-      // Orden del mockup: Nueva conversación, Abrir en otra pestaña (y después Pantalla completa).
-      expect(newButton().nextElementSibling).toBe(button());
-
-      button().click();
-      expect(openWindow).toHaveBeenCalledWith('/asistente', '_blank', 'noopener');
-      expect(detached).toHaveBeenCalledTimes(1);
-
-      type('Hola');
-      pressEnter();
-      expect(button().disabled).toBe(true);
-      button().click();
-      expect(openWindow).toHaveBeenCalledTimes(1);
-      http.expectOne(`${API}/messages`);
-    } finally {
-      openWindow.mockRestore();
-    }
-  });
-
-  it('Abrir en otra pestaña está deshabilitado mientras se recupera la conversación', () => {
-    fixture.componentRef.setInput('detachable', true);
-    localStorage.setItem('chat.conversation', JSON.stringify({ id: CONV, lastActivity: Date.now() }));
-    fixture.componentInstance.store.refresh();
-    fixture.detectChanges();
-    const button = () => el().querySelector('button.detach') as HTMLButtonElement;
-    expect(button().disabled).toBe(true);
-
-    http.expectOne(`${API}/conversations/${CONV}`).flush({ conversation_id: CONV, messages: [] });
-    fixture.detectChanges();
-    expect(button().disabled).toBe(false);
-  });
 });

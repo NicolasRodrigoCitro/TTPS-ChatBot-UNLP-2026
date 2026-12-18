@@ -1,8 +1,8 @@
 # Interfaz de chat contra la API real
 
-- **Estado:** incremento 1 terminado (probado por Pedro en el navegador). Incremento 2 terminado (probado por Pedro en el navegador); ajustes del 2026-12-17 y pantalla completa implementados, sin probar en el navegador. Incremento 3 (pestaña propia) implementado, sin probar en el navegador. Identidad (4) pendiente
-- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-17T23:20-03:00
-- **Relacionado:** US #2, #3, #4, #6, #8, #14, #15 (incremento 1) · US #10 (incrementos 2 a 4), US #15 esc. 4 (incremento 2) · D-003, D-004, D-005, D-008, D-009, D-010, D-011, D-012 · `specs/backend-api-chat.md` (contrato)
+- **Estado:** incremento 1 terminado (probado por Pedro en el navegador). Incremento 2 terminado (probado por Pedro en el navegador); ajustes del 2026-12-17 y pantalla completa implementados, sin probar en el navegador. Incremento 3 cerrado solo con la pantalla completa: la pestaña propia se eliminó (D-013). Identidad (4) pendiente
+- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-17T23:40-03:00
+- **Relacionado:** US #2, #3, #4, #6, #8, #14, #15 (incremento 1) · US #10 (incrementos 2 a 4), US #15 esc. 4 (incremento 2) · D-003, D-004, D-005, D-008, D-009, D-010, D-011, D-012, D-013 · `specs/backend-api-chat.md` (contrato)
 
 ## Objetivo
 
@@ -135,7 +135,7 @@ Incremento 1:
 Incrementos siguientes (D-003; cada uno con su sección en esta spec antes de empezarlo):
 
 - [x] 2. Botón flotante y widget sobre una página de prueba; en móvil, pantalla completa con minimizar (flecha); aviso de conversación en curso (US #10 esc. 1, 2, 5; US #15 esc. 4). Ver "Incremento 2".
-- [x] 3. Pantalla completa / reducir a ventana (ver "Ajustes del incremento 2") y abrir en pestaña propia con la misma conversación (US #10 esc. 3, 4). Ver "Incremento 3".
+- [x] 3. Pantalla completa / reducir a ventana (US #10 esc. 3; ver "Ajustes del incremento 2"). La pestaña propia (esc. 4) se implementó y se eliminó (D-013).
 - [ ] 4. Identidad visual completa según `identidad.md` y los mockups.
 
 ## Incremento 2: botón flotante y widget
@@ -234,75 +234,14 @@ Pedidos por Pedro después de probar el incremento 2 (D-011). La pantalla comple
 - `inert` solo se aplica (y se quita) a los hermanos que el lanzador volvió inertes, nunca a los overlays de Ionic.
 - **Revisión (`reviewer`):** sin bloqueantes. Corregido: parpadeo doble del cursor, hover perdido en el hueco entre círculo y burbuja, `inert` que podía alcanzar la alerta de "Nueva conversación", test del aviso sin comprobar el borde del plazo, fechas en UTC con zona `-03:00`.
 
-## Incremento 3: pestaña propia
+## Incremento 3: pestaña propia (eliminada)
 
-Acordado con Pedro el 2026-12-17 (D-012). Cubre la US #10 esc. 4 (releída el 2026-12-17: sin contradicciones con esta sección). Mockups: `desktop-widget-respuesta` (orden de los botones), `desktop-expandido-*` y `desktop-pestana`. Ícono `external-link` (`identidad.md`).
-
-### Requisitos y reglas
-
-- **Botón "Abrir en otra pestaña"** (escritorio): en el encabezado del widget, en el orden del mockup (Nueva conversación, Abrir en otra pestaña, Pantalla completa, Minimizar); también a pantalla completa. En móvil no se muestra. Abre `/asistente` en una pestaña nueva (`window.open(…, '_blank', 'noopener')`), minimiza el widget y lo bloquea enseguida, sin esperar a que la pestaña cargue (si no se anuncia en 10 s, se desbloquea). Deshabilitado mientras se procesa una consulta o se recupera la conversación (D-012.3).
-- **Ruta `/asistente`** (como el mockup), diferida (`AssistantPageModule`): `ChatPage` a toda la ventana con solo "Nueva conversación" (sin Minimizar, Pantalla completa, Abrir en otra pestaña ni preguntas frecuentes). Sin botón flotante: `AppComponent` no crea el lanzador en rutas con `data: { assistantLauncher: false }`, ni antes de la primera navegación (para que no aparezca un instante al cargar).
-- **Misma conversación:** la pestaña comparte `localStorage`; `ChatPage` llama a `restore()` (reglas del incremento 1). Sin ID guardado o vencido, conversación vacía.
-- **Página original bloqueada** (D-012.1): mientras la pestaña propia está abierta, el widget de la página original queda cerrado (si estaba abierto, se minimiza) y el botón flotante, bloqueado: atenuado, `aria-disabled`, tocarlo no abre nada y su etiqueta es "El asistente virtual está abierto en otra pestaña". Aviso en escritorio: "El asistente está abierto en otra pestaña · Ciérrala para continuar aquí" (con el aviso breve de D-011.1); en móvil, la barra "Asistente virtual · Abierto en otra pestaña" (sin flecha). Vale también si `/asistente` se abre escribiendo la dirección, y si la página original se recarga con la pestaña abierta.
-- **Sincronización al cerrar la pestaña** (D-012.2): la página original se desbloquea y vuelve a leer el ID de `localStorage` y la conversación del servidor (`ChatStore.refresh()`): continúa la conversación que dejó la pestaña, la nueva que inició, o queda vacía si la borró. Si en ese momento la página original tiene una consulta en curso (solo posible si `/asistente` se abrió a mano), no se interrumpe y no se sincroniza.
-- **Cómo se detecta:** la pestaña propia toma un lock web (`navigator.locks`, nombre `chat.assistant-tab`) que el navegador libera al cerrarla (aunque se cierre de golpe) y lo anuncia por `BroadcastChannel`; la página original pide el mismo lock y se desbloquea cuando se le concede. Web Locks exige contexto seguro (`localhost` o HTTPS): sin él (p. ej., por la IP de la red local) la página original no se bloquea (D-012.4).
-- **Foco:** al terminar de cargar la pestaña (fin de la recuperación), el campo de consulta; si la recuperación falló, el título.
-- **Títulos:** "Asistente virtual · Facultad de Informática" en `/asistente`; "Página de prueba · Facultad de Informática" en `''`.
-- **Accesibilidad:** el botón tiene `aria-label` y `title` "Abrir en otra pestaña". En la pestaña, el chat es el contenido de la página (sin `role="dialog"` ni `inert`), con el `h1` "Asistente virtual".
-
-### Criterios de aceptación
-
-- [x] Con `detachable`, el encabezado muestra "Abrir en otra pestaña" justo después de "Nueva conversación"; al tocarlo llama a `window.open('/asistente', '_blank', 'noopener')` y emite `detach`; durante una consulta está deshabilitado (test de `ChatPage`). En el widget, tocarlo minimiza y devuelve el foco al botón flotante (test del lanzador).
-- [x] `/asistente` muestra el chat con "Asistente virtual" y "Nueva conversación", sin Minimizar, Pantalla completa, Abrir en otra pestaña ni `role="dialog"`; sin ID, vacía y sin llamar a la API; con ID, `GET /conversations/<id>`; al terminar la carga, foco en el campo; al destruirse libera el lock (tests de `AssistantPage`).
-- [x] El botón flotante no se crea antes de la primera navegación ni en `/asistente`; sí en `''`. Títulos de las dos rutas (tests de `AppComponent`).
-- [x] Con la pestaña propia abierta, el widget se minimiza y el botón flotante queda bloqueado con su etiqueta y aviso; al cerrarse, se desbloquea y trae la conversación que dejó la pestaña (tests del lanzador con un doble del servicio).
-- [x] `AssistantTabService` bloquea al tomarse el lock, detecta una pestaña ya abierta al cargar y libera al cerrarse; sin `navigator.locks` no bloquea (tests con un `LockManager` simulado y `BroadcastChannel` real).
-- [x] Deshabilitado también durante la recuperación; el foco va al título si la recuperación falla; una URL desconocida no oculta el botón flotante; una pestaña que se cierra antes de obtener el lock no se anuncia (tests).
-- [x] `ChatStore.refresh()` vuelve a leer el ID y la conversación (o queda vacía) y no interrumpe una consulta en curso (tests).
-- [x] Los 80 tests anteriores siguen pasando (100 en total); `npm run lint`, `npm test` y `npm run build` pasan.
-- [ ] En el navegador (Pedro), contra `docker compose --profile llm up` (ver la lista en "Cierre del incremento 3").
-
-### Diseño
-
-- **`chat/assistant-tab.service.ts`** (`AssistantTabService`, raíz): `hold()` (pestaña propia: toma el lock y anuncia por `BroadcastChannel`; devuelve la función que lo libera), `watch()` (página original: `locks.query()` al cargar y el mensaje del canal → `openElsewhere = true` y pide el lock; al concederse, `false`), `expectOpening()` (bloqueo inmediato al tocar el botón, con plazo de 10 s para el anuncio).
-- **`assistant/`** (`AssistantPageModule`, diferido en `asistente`, con `title` y `data: { assistantLauncher: false }`): `AssistantPage` con `<app-chat class="ion-page" />`; llama a `hold()` y lo libera al destruirse; `afterRenderEffect` para el foco cuando `phase` deja de ser `loading`.
-- **`ChatPage`**: `detachable` (`input`), `detach` (`output`), `canDetach` y `openInNewTab()` (URL con `LocationStrategy.prepareExternalUrl`).
-- **`AssistantLauncherComponent`**: `elsewhere = tab.openElsewhere`; un `effect` minimiza al bloquearse y llama a `store.refresh()` al desbloquearse; `show()` no abre si está bloqueado; `watch()` en `ngOnInit`.
-- **`ChatStore.refresh()`**: si no hay consulta en curso, cambia de época (descarta una recuperación anterior), vacía la pantalla y repite la recuperación.
-- **`AppComponent`**: `showLauncher` (`signal`) según `data.assistantLauncher` de la ruta activa, actualizado en cada `NavigationEnd`, `NavigationError` y `NavigationCancel`.
-- **CSS** (`global.scss`): `.locked` en el botón flotante; `.detach` oculto en móvil, como `.expand`.
-
-### Tareas
-
-- [x] Acordar la sección (D-012).
-- [x] `AssistantTabService` y `ChatStore.refresh()`.
-- [x] Ruta `/asistente`, `AssistantPage`, títulos y lanzador oculto en la ruta.
-- [x] Botón en `ChatPage`; bloqueo y sincronización en el lanzador; estilos.
-- [x] Tests.
-- [x] `lint`, `test` y `build`.
-- [x] Revisión con `reviewer`; actualizar esta spec y `context/estado.md`.
-- [ ] Prueba en el navegador (Pedro).
-
-**Cierre del incremento 3 (2026-12-17T23:20-03:00):**
-- **Verificado:** `npx ng lint` sin errores; `npx ng test --watch=false`, 100 tests en 10 archivos (80 anteriores + 20); `npx ng build` compila (inicial 681 kB; `/asistente` es un chunk diferido).
-- **No verificado (sin navegador en el sandbox):** Web Locks y `BroadcastChannel` entre pestañas reales (en los tests, un `LockManager` simulado), el CSS del botón bloqueado y del encabezado, el título de la pestaña y el foco real.
-- **Revisión (`reviewer`):** sin bloqueantes. Corregido: el hueco entre tocar el botón y el anuncio de la pestaña (permitía reabrir el widget y enviar; ahora se bloquea enseguida); círculo vacío en la barra móvil bloqueada (ahora se oculta); una URL desconocida dejaba la página sin botón flotante; una pestaña cerrada antes de obtener el lock igual se anunciaba; faltaban tests (deshabilitado al recuperar, foco al título).
-- **Limitaciones aceptadas:** si se abre `/asistente` dos veces (p. ej. desde un marcador), las dos pestañas funcionan sin sincronizarse entre sí; la página original sigue bloqueada hasta cerrar ambas. Al recargar la pestaña propia, la página original se desbloquea un instante (un `GET` de más). `refresh()` descarta los avisos locales ("Cancelaste la consulta.", errores sin Reintentar): muestra lo guardado en el servidor.
-- **Desvíos:** el botón es un `<button>` con `window.open` (no un enlace, para poder deshabilitarlo); la detección con Web Locks y el bloqueo (D-012) reemplazan la propuesta inicial de dos vistas sin sincronizar.
-- **Para probar en el navegador (Pedro)**, contra `docker compose --profile llm up`, desde `http://localhost:4200` (Web Locks necesita `localhost`):
-  1. Escritorio, widget abierto con una conversación: "Abrir en otra pestaña" está entre "Nueva conversación" y "Pantalla completa" (también a pantalla completa). Al tocarlo se abre `/asistente` con la misma conversación, título "Asistente virtual · Facultad de Informática", sin botón flotante, solo con "Nueva conversación" y el foco en el campo.
-  2. En la pestaña original: widget minimizado, botón flotante atenuado con "El asistente está abierto en otra pestaña · Ciérrala para continuar aquí"; tocarlo no abre nada.
-  3. Enviar una consulta en la pestaña nueva y cerrarla: la original se desbloquea y, al abrir el widget, muestra esa consulta y su respuesta.
-  4. Repetir con "Nueva conversación" en la pestaña nueva (la original queda vacía) y sin conversación previa (la pestaña nueva se ve vacía).
-  5. Durante una consulta y durante "Recuperando tu conversación…", el botón está deshabilitado.
-  6. Recargar la página original con la pestaña abierta: sigue bloqueada. Cerrar la pestaña con Ctrl+W: se desbloquea.
-  7. Ancho de móvil (< 768 px): el botón no aparece en el widget; con la pestaña abierta, la barra móvil dice "Asistente virtual · Abierto en otra pestaña", sin círculo. `/asistente` en ancho móvil se ve a pantalla completa.
-  8. La página de prueba tiene el título "Página de prueba · Facultad de Informática".
+Se implementó según D-012 (commit `67056c6`): botón "Abrir en otra pestaña", ruta `/asistente`, y la página original bloqueada mientras la pestaña estaba abierta (Web Locks), con sincronización al cerrarla. El 2026-12-17 Pedro decidió quitarla por sus limitaciones (D-013), y el código se revirtió. El detalle de la implementación queda en ese commit y en D-012.
 
 ## Fuera de alcance
 
 - Preguntas frecuentes y caso "sin información" (`no_info` se muestra como respuesta normal) (D-003); se retoman con el MVP estable (D-009).
-- Sincronizar en vivo dos vistas del chat abiertas a la vez. La pestaña propia del incremento 3 lo evita bloqueando la página original y sincronizando al cerrarse (D-012).
+- Abrir el asistente en una pestaña propia (US #10 esc. 4, D-013) y sincronizar la conversación entre pestañas.
 - Eliminar `backend-falso/`.
 
 ## Decisiones abiertas

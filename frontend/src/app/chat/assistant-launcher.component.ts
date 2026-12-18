@@ -13,7 +13,6 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { AssistantTabService } from './assistant-tab.service';
 import { ChatStore } from './chat-store.service';
 import { ChatPage } from './chat.page';
 
@@ -34,7 +33,6 @@ export const PEEK_MS = 5000;
 })
 export class AssistantLauncherComponent implements OnInit {
   private readonly store = inject(ChatStore);
-  private readonly tab = inject(AssistantTabService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly launcher = viewChild.required<ElementRef<HTMLButtonElement>>('launcher');
@@ -52,14 +50,9 @@ export class AssistantLauncherComponent implements OnInit {
   readonly modal = computed(() => this.mobile() || this.expanded());
   /** Hay un ID guardado o mensajes en pantalla (incluida una consulta en curso). */
   readonly inProgress = computed(() => this.store.conversationId() !== null || this.store.items().length > 0);
-  /** El chat está abierto en su pestaña propia: aquí queda cerrado y bloqueado (D-012). */
-  readonly elsewhere = this.tab.openElsewhere;
-  readonly launcherLabel = computed(() => {
-    if (this.elsewhere()) {
-      return 'El asistente virtual está abierto en otra pestaña';
-    }
-    return this.inProgress() ? 'Continuar la conversación con el asistente virtual' : 'Abrir asistente virtual';
-  });
+  readonly launcherLabel = computed(() =>
+    this.inProgress() ? 'Continuar la conversación con el asistente virtual' : 'Abrir asistente virtual',
+  );
 
   private peekTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -78,25 +71,9 @@ export class AssistantLauncherComponent implements OnInit {
     effect(() => {
       const closed = !this.open();
       this.inProgress();
-      this.elsewhere();
       if (closed) {
         untracked(() => this.notify());
       }
-    });
-
-    // Al abrirse la pestaña propia, el widget se minimiza; al cerrarse, se trae la conversación
-    // como la dejó esa pestaña (D-012).
-    let wasElsewhere = false;
-    effect(() => {
-      const elsewhere = this.elsewhere();
-      untracked(() => {
-        if (elsewhere) {
-          this.minimize();
-        } else if (wasElsewhere) {
-          this.store.refresh();
-        }
-      });
-      wasElsewhere = elsewhere;
     });
 
     // En móvil o a pantalla completa el chat tapa la página (aria-modal): el resto queda inerte.
@@ -122,13 +99,9 @@ export class AssistantLauncherComponent implements OnInit {
   ngOnInit(): void {
     // Al cargar la página, para saber si hay una conversación en curso (D-010.5).
     this.store.restore();
-    this.tab.watch();
   }
 
   show(): void {
-    if (this.elsewhere()) {
-      return;
-    }
     this.mounted.set(true);
     this.open.set(true);
     afterNextRender(
@@ -142,12 +115,6 @@ export class AssistantLauncherComponent implements OnInit {
 
   toggleExpanded(): void {
     this.expanded.update((expanded) => !expanded);
-  }
-
-  /** Se abrió la pestaña propia: bloquea ya, sin esperar a que cargue (D-012). */
-  detach(): void {
-    this.minimize();
-    this.tab.expectOpening();
   }
 
   minimize(): void {
