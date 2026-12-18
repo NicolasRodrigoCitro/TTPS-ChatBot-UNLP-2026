@@ -205,3 +205,58 @@
   3. **Animaciones sutiles** en botones, campo de consulta, ventana y mensajes, desactivadas con `prefers-reduced-motion`.
 - **Alternativas descartadas:** volver siempre al tamaño del widget al reabrir (se eligió conservar lo que dejó el usuario); ocultar el aviso para siempre después de verlo una vez (no recordaría la conversación en curso al minimizar).
 - **Consecuencias:** del incremento 3 queda solo la pestaña propia (US #10 esc. 4).
+
+## D-012: Pestaña propia del asistente
+
+- **Fecha:** 2026-12-17T23:10-03:00 · **Estado:** reemplazada por D-013 (la pestaña propia se eliminó)
+- **Contexto:** La US #10 esc. 4 pide abrir el asistente en una pestaña propia con la misma conversación. Sin sincronización, la página original y la pestaña mostrarían dos versiones de la conversación, y una consulta en curso dejaría la respuesta en una sola de ellas.
+- **Decisión:**
+  1. **Página original bloqueada** (pedido de Pedro): mientras la pestaña propia (`/asistente`) está abierta, el widget de la página original queda cerrado y el botón flotante, bloqueado, con el aviso "El asistente está abierto en otra pestaña".
+  2. **Sincronización al cerrar la pestaña:** la página original se desbloquea y vuelve a cargar la conversación guardada (ID de `localStorage` y `GET` al servidor).
+  3. **Sin pestaña durante una consulta:** "Abrir en otra pestaña" se deshabilita mientras se procesa o se recupera una consulta, para que la respuesta no quede en una página bloqueada.
+  4. **Detección con Web Locks + `BroadcastChannel`:** la pestaña propia toma un lock que el navegador libera al cerrarla, incluso si se cierra de golpe. Sin Web Locks (contexto no seguro) la página original no se bloquea.
+  5. Ruta `/asistente` (como el mockup, aunque el código va en inglés), diferida; el widget se minimiza al abrir la pestaña; foco al campo de consulta al terminar la carga; títulos de página propios.
+- **Alternativas descartadas:**
+  - Dejar las dos vistas activas sin sincronizar (la propuesta inicial): confunde al usuario.
+  - Sincronizar en vivo: más complejo y no necesario para el MVP.
+  - Detectar la pestaña con mensajes periódicos o con la referencia de `window.open`: no detecta un cierre abrupto y se pierde al recargar la página original.
+- **Consecuencias:** `AssistantTabService` y `ChatStore.refresh()`. Con el MVP abierto por la IP de la red local, el bloqueo no funciona (la pestaña propia es solo de escritorio y la demo es en `localhost`).
+
+## D-013: Sin pestaña propia del asistente
+
+- **Fecha:** 2026-12-17T23:40-03:00 · **Estado:** vigente
+- **Contexto:** La pestaña propia (US #10 esc. 4) se implementó según D-012 (commit `67056c6`). Tenía limitaciones: dos pestañas `/asistente` no se sincronizan entre sí, el bloqueo no funciona fuera de `localhost` o HTTPS, y al sincronizar se pierden los avisos locales.
+- **Decisión:** Pedro decidió quitar la funcionalidad. El asistente se usa en el widget, a pantalla completa en escritorio y a pantalla completa en móvil. Reemplaza a D-012 y a la parte de D-004.2 que menciona "abrir en una pestaña propia".
+- **Alternativas descartadas:** conservarla con las limitaciones documentadas.
+- **Consecuencias:**
+  - Se revierte el código de `67056c6`: el botón, la ruta `/asistente`, `AssistantTabService`, `ChatStore.refresh()` y los títulos por ruta.
+  - La US #10 esc. 4 y la fila "Abrir en otra pestaña" de `identidad.md` quedan fuera del MVP. Hay que proponer el cambio en Taiga.
+  - El incremento 3 queda cerrado solo con la pantalla completa (D-011.2).
+
+
+## D-014: Identidad visual del asistente (incremento 4)
+
+- **Fecha:** 2026-12-18T00:10-03:00 · **Estado:** vigente
+- **Contexto:** El incremento 4 de `specs/frontend-chat.md` lleva la interfaz a `referencias/diseno/identidad.md` y a los mockups (US #10 regla 5). Los mockups y el código diferían en algunos detalles, y había que decidir cuáles seguir.
+- **Decisión** (Pedro, sobre la propuesta del agente):
+  1. **Error:** la primera oración del texto en negrita y el resto aparte, como el mockup. Los textos siguen siendo los de la US #3: no se agrega el "Por favor, intente nuevamente más tarde." del mockup.
+  2. **Recuperación:** burbujas de relleno grises, un anillo que gira, "Recuperando tu conversación…" y "Esto tomará solo unos segundos" (texto del mockup).
+  3. **Cancelar:** un arco que gira alrededor del botón mientras se procesa la consulta.
+  4. **Confirmación de "Nueva conversación":** la alerta de Ionic con estilos propios (ícono, botones apilados con el primario arriba), no un diálogo nuevo dentro del widget. Conserva el foco, el Escape y los tests.
+  5. **Burbujas** con esquinas redondeadas parejas, sin la esquina en punta.
+  6. **Campo bloqueado:** gris claro con "Esperando respuesta…", como el mockup. Reemplaza al gris oscuro con "Espera la respuesta para volver a escribir…" que Pedro había pedido el 2026-12-17.
+  7. **Estilos** del asistente en `src/theme/assistant.scss`, incluido desde `angular.json`, por el presupuesto de 2 kB por componente.
+  8. **Íconos del encabezado** sin círculo de fondo en reposo; aparece con el puntero o el foco.
+- **Alternativas descartadas:** el error todo en negrita; solo el texto al recuperar; Cancelar fijo; un diálogo propio dentro del widget (más trabajo y riesgo con el foco); la esquina en punta; conservar el campo gris oscuro; seguir agregando estilos a `global.scss`.
+- **Consecuencias:** cambia un test existente (el texto del campo bloqueado). Quedan fuera del incremento lo que está fuera del MVP en los mockups: preguntas frecuentes, "Abrir en otra pestaña" (D-013) y la bienvenida como burbuja (D-004.3).
+
+## D-015: Aviso de respuesta sin ver y punto del botón flotante
+
+- **Fecha:** 2026-12-18T00:45-03:00 · **Estado:** vigente
+- **Contexto:** Después del incremento 4, Pedro pidió un aviso cuando la respuesta llega con el widget minimizado. También pidió que el punto blanco del botón flotante no esté siempre que haya una conversación en curso, porque confunde.
+- **Decisión:**
+  1. Si una consulta termina con el asistente minimizado, queda "sin ver" hasta abrirlo. El botón flotante lo avisa con el aviso breve de D-011.1, con su propio texto, y lo anuncia a los lectores de pantalla.
+  2. Un error que llega minimizado (por ejemplo, los 100 s agotados) también avisa, con otro texto. Es una interpretación del agente: el usuario está esperando el resultado.
+  3. El punto blanco solo marca una respuesta sin ver. El aviso de conversación en curso (D-010, US #10 esc. 5) se mantiene, sin el punto.
+- **Alternativas descartadas:** avisar solo de las respuestas y no de los errores; un toast de Ionic aparte (duplicaría el aviso que ya tiene el botón flotante).
+- **Consecuencias:** cambia un test del incremento 2 (el punto con una conversación recuperada).

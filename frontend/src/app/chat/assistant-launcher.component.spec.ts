@@ -166,7 +166,8 @@ describe('AssistantLauncherComponent', () => {
     expect(launcher().textContent).toContain('Continuar donde la dejaste');
     expect(launcher().textContent).toContain('Asistente virtual');
     expect(launcher().textContent).toContain('Toca para continuar donde lo dejaste');
-    expect(launcher().querySelector('.dot')).not.toBeNull();
+    // El punto solo marca una respuesta sin ver (2026-12-18), no cualquier conversación en curso.
+    expect(launcher().querySelector('.dot')).toBeNull();
   });
 
   it('con un ID que el servidor no reconoce, lo olvida y no muestra el aviso', () => {
@@ -286,5 +287,81 @@ describe('AssistantLauncherComponent', () => {
       page.remove();
       alert.remove();
     }
+  });
+
+  describe('respuesta sin ver (2026-12-18)', () => {
+    afterEach(() => vi.useRealTimers());
+
+    async function sendAndMinimize(): Promise<ReturnType<HttpTestingController['expectOne']>> {
+      setup();
+      await open();
+      type('¿Cuándo son los finales?');
+      textarea().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+      fixture.detectChanges();
+      const req = http.expectOne(`${API}/messages`);
+      minimizeButton().click();
+      await render();
+      return req;
+    }
+
+    const status = () => el().querySelector('.assistant-sr-only[role="status"]') as HTMLElement;
+
+    it('si la respuesta llega minimizado, avisa unos segundos, marca el punto y lo anuncia; al abrir se limpia', async () => {
+      const req = await sendAndMinimize();
+      expect(launcher().querySelector('.dot')).toBeNull();
+      expect(status().textContent?.trim()).toBe('');
+
+      vi.useFakeTimers();
+      req.flush({ conversation_id: CONV, user_message: userMessage('¿Cuándo son los finales?'), reply: reply('En diciembre.') });
+      fixture.detectChanges();
+
+      expect(launcher().textContent).toContain('El asistente te respondió');
+      expect(launcher().textContent).toContain('Toca para ver la respuesta');
+      expect(launcher().textContent).toContain('Te respondió: toca para ver la respuesta');
+      expect(launcher().getAttribute('aria-label')).toBe('Continuar la conversación con el asistente virtual');
+      expect(launcher().querySelector('.dot')).not.toBeNull();
+      expect(launcher().classList).toContain('peek');
+      expect(status().textContent?.trim()).toBe('El asistente respondió tu consulta.');
+
+      // El aviso es breve; el punto queda hasta abrir.
+      vi.advanceTimersByTime(PEEK_MS);
+      fixture.detectChanges();
+      expect(launcher().classList).not.toContain('peek');
+      expect(launcher().querySelector('.dot')).not.toBeNull();
+
+      launcher().click();
+      fixture.detectChanges();
+      minimizeButton().click();
+      fixture.detectChanges();
+      expect(launcher().querySelector('.dot')).toBeNull();
+      expect(launcher().textContent).toContain('Tienes una conversación en curso');
+      expect(status().textContent?.trim()).toBe('');
+    });
+
+    it('si la consulta falla minimizado, avisa que no se pudo responder', async () => {
+      const req = await sendAndMinimize();
+      req.flush({ error: { code: 'agent_unavailable', message: 'x' }, conversation_id: CONV }, { status: 502, statusText: 'Bad Gateway' });
+      fixture.detectChanges();
+
+      expect(launcher().textContent).toContain('No pudimos responder tu consulta');
+      expect(launcher().textContent).toContain('Toca para ver el detalle');
+      expect(launcher().querySelector('.dot')).not.toBeNull();
+      expect(status().textContent?.trim()).toBe('El asistente no pudo responder tu consulta.');
+    });
+
+    it('si la respuesta llega con el asistente abierto, no hay aviso ni punto', async () => {
+      setup();
+      await open();
+      type('Hola');
+      textarea().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+      fixture.detectChanges();
+      http.expectOne(`${API}/messages`).flush({ conversation_id: CONV, user_message: userMessage('Hola'), reply: reply('Hola') });
+      await render();
+
+      minimizeButton().click();
+      await render();
+      expect(launcher().querySelector('.dot')).toBeNull();
+      expect(launcher().textContent).toContain('Tienes una conversación en curso');
+    });
   });
 });

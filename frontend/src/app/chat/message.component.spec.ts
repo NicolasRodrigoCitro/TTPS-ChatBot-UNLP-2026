@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { TEXT_NOT_PROCESSED, TEXT_UNAVAILABLE } from './chat-error';
 import { ChatItem } from './chat-store.service';
 import { MessageComponent } from './message.component';
 
@@ -68,5 +69,22 @@ describe('MessageComponent', () => {
     (render(item, false, true).querySelector('.dismiss') as HTMLButtonElement).click();
 
     expect(dismissed).toHaveBeenCalledOnce();
+  });
+
+  it('el error muestra la primera oración en negrita y el resto aparte', () => {
+    const text = TEXT_UNAVAILABLE;
+    const el = render({ kind: 'error', id: 1, text, at: new Date(), retry: null });
+
+    expect(el.querySelector('.error .text strong')?.textContent).toBe('Servicio de la Facultad fuera de servicio.');
+    expect(el.querySelector('.detail')?.textContent).toBe('No pudimos procesar tu consulta en este momento: haz otra consulta o inténtalo más tarde.');
+    // Solo cambia la presentación: título + detalle es el texto completo de la tabla.
+    expect(`${el.querySelector('.error .text strong')?.textContent} ${el.querySelector('.detail')?.textContent}`).toBe(text);
+  });
+
+  it('un error de una sola oración se muestra entero en negrita, sin detalle', () => {
+    const el = render({ kind: 'error', id: 1, text: TEXT_NOT_PROCESSED, at: new Date(), retry: null });
+
+    expect(el.querySelector('.error .text strong')?.textContent).toBe(TEXT_NOT_PROCESSED);
+    expect(el.querySelector('.detail')).toBeNull();
   });
 });

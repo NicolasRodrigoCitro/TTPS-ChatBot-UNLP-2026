@@ -9,7 +9,6 @@ const COUNTER_FROM = 900;
 @Component({
   selector: 'app-chat',
   templateUrl: './chat.page.html',
-  styleUrls: ['./chat.page.scss'],
   standalone: false,
 })
 export class ChatPage implements OnInit {
@@ -86,11 +85,12 @@ export class ChatPage implements OnInit {
       return;
     }
     const alert = await this.alerts.create({
+      cssClass: 'assistant-confirm',
       header: '¿Iniciar una nueva conversación?',
       message: 'Se eliminará la conversación actual de este dispositivo y no podrás recuperarla.',
       buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        { text: 'Eliminar e iniciar nueva', role: 'confirm', handler: () => this.store.reset() },
+        { text: 'Cancelar', role: 'cancel', cssClass: 'confirm-secondary' },
+        { text: 'Eliminar e iniciar nueva', role: 'confirm', cssClass: 'confirm-primary', handler: () => this.store.reset() },
       ],
     });
     await alert.present();

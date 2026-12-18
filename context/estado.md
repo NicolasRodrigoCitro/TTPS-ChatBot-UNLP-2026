@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-17T21:45-03:00
+- **Actualizado:** 2026-12-18T00:45-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -17,8 +17,10 @@
 - **Frontend** (Angular 22 + Ionic 9, sin `zone.js`): rehecho contra la API real según `specs/frontend-chat.md`, incremento 1 (enviar, procesando, cancelar, errores con Reintentar, recuperación por ID en `localStorage` con 24 h, nueva conversación con baja lógica, Markdown con `marked`). `lint`, `test` (65) y `build` pasan. Pedro lo probó en el navegador contra `docker compose --profile llm up` (2026-12-17): envío, cancelar, recarga con recuperación, nueva conversación, n8n caído con Reintentar, cruz para quitar advertencias y campo gris durante la consulta. **Incremento 1 terminado.** Se eliminó el código del mock y de preguntas frecuentes (D-009).
 - **Incremento 2 (botón flotante y widget, D-010):** terminado y probado por Pedro en el navegador (2026-12-17): página de prueba en `''`, `AssistantLauncherComponent` en `AppComponent`, widget en escritorio y pantalla completa en móvil (ancho < 768 o alto < 560), minimizar, aviso de conversación en curso, recuperación al cargar. `lint`, `test` (76) y `build` pasan; revisado con `reviewer`.
 - **Ajustes (D-011), commit `a6ee1f8`:** aviso breve del botón flotante, pantalla completa en escritorio y animaciones sutiles. `lint`, `test` (80) y `build` pasan; falta confirmar la prueba en el navegador (lista en la spec, "Ajustes del incremento 2").
+- **Incremento 3:** cerrado solo con la pantalla completa. La pestaña propia se implementó (`67056c6`, D-012) y se eliminó por sus limitaciones (D-013): el código volvió al estado de `b9ae220`.
+- **Incremento 4 (identidad visual, D-014):** implementado según `specs/frontend-chat.md` ("Incremento 4"). Los estilos del asistente están en `src/theme/assistant.scss`. `lint`, `test` (89) y `build` pasan; falta la prueba de Pedro en el navegador, pantalla por pantalla contra los mockups (lista en la spec). Ajuste del 2026-12-18 (D-015): aviso de respuesta sin ver al minimizar, punto blanco solo en ese caso, y hover del cuadrado de Cancelar.
 - **API de chat:** implementada en `backend-flask` según `specs/backend-api-chat.md` (`/api/v1/chat`: enviar, recuperar, cancelar y cerrar), con tests (`pytest`: 58 pasan, incluido el del backoffice). Con `docker compose up` y n8n real se probaron el envío y la segunda consulta en la misma conversación (2026-12-17); el resto de las pruebas (`curl`: validaciones, CORS, cancelar, n8n caído, tiempo agotado) queda para después del frontend.
-- **Documentación:** decisiones D-001 a D-009 en `context/decisiones.md`; referencias (SRS, identidad visual, mockups, trazabilidad) en `context/referencias/`.
+- **Documentación:** decisiones D-001 a D-015 en `context/decisiones.md`; referencias (SRS, identidad visual, mockups, trazabilidad) en `context/referencias/`.
 - **Taiga:** proyecto `TTPS` (ID 1814508, slug `nicolasrodrigocitro-ttps`). Hay 20 historias con etiquetas de capa (D-006). La tabla historia ↔ RF ↔ mockups está en `referencias/trazabilidad.md`.
 
 ## En curso
@@ -30,7 +32,7 @@
 1. PR de `frontend` a `dev` (conservar el `.gitignore` de `frontend`). Comentar en el issue #21 que pasó la prueba (el estado lo cambia Pedro).
 2. `docker-compose.yml`: `OLLAMA_URL` ya usa `http://ollama:11434` por defecto; falta la Base URL de la credencial de n8n en una instalación nueva (ver "Problemas conocidos").
 3. Propuestas de cambio comentadas en Taiga (2026-12-17) en las US #10 (textos del aviso, "siempre visible", aviso breve, pantalla completa) y #15 (texto en móvil, recuperación al cargar la página), según D-010 y D-011: falta que una persona actualice las descripciones. Confirmar en el navegador los ajustes de D-011.
-4. Incremento 3: solo queda la pestaña propia (US #10 esc. 4). Después, el 4 (identidad visual), en el orden de D-003.
+4. Probar en el navegador el incremento 4 (lista "Prueba en el navegador" de la spec). La propuesta de D-013 ya está comentada en la US #10 (2026-12-17): escenario 4, regla 2 y el botón "abrir en pestaña" del escenario 1 quedan fuera del MVP; falta que una persona actualice la descripción.
 5. Con el MVP estable: eliminar `backend-falso/` (D-007) y retomar preguntas frecuentes (D-009).
 
 ## Pendientes fuera del MVP (D-003)

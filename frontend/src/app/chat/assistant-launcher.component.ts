@@ -22,6 +22,25 @@ const IONIC_OVERLAYS = 'ion-alert, ion-modal, ion-popover, ion-action-sheet, ion
 /** Cuánto se ve el aviso del botón flotante en escritorio antes de ocultarse (D-011.1). */
 export const PEEK_MS = 5000;
 
+/** Resultado de una consulta que llegó con el asistente minimizado y todavía no se vio. */
+export type Unread = 'reply' | 'error';
+
+/** Textos del aviso de respuesta sin ver: escritorio (título y acción), móvil (subtítulo) y lector de pantalla. */
+export const UNREAD_TEXTS: Record<Unread, { title: string; action: string; mobile: string; announce: string }> = {
+  reply: {
+    title: 'El asistente te respondió',
+    action: 'Toca para ver la respuesta',
+    mobile: 'Te respondió: toca para ver la respuesta',
+    announce: 'El asistente respondió tu consulta.',
+  },
+  error: {
+    title: 'No pudimos responder tu consulta',
+    action: 'Toca para ver el detalle',
+    mobile: 'No pudo responder: toca para ver el detalle',
+    announce: 'El asistente no pudo responder tu consulta.',
+  },
+};
+
 /**
  * Botón flotante y widget del asistente (specs/frontend-chat.md, incremento 2).
  * En escritorio el widget es una ventana chica; en móvil, el CSS lo lleva a pantalla completa.
@@ -48,8 +67,15 @@ export class AssistantLauncherComponent implements OnInit {
   readonly peek = signal(false);
   /** El chat tapa la página: en móvil o a pantalla completa. */
   readonly modal = computed(() => this.mobile() || this.expanded());
+  /** Una consulta terminó con el asistente minimizado: se avisa y se marca con el punto hasta abrirlo. */
+  readonly unread = signal<Unread | null>(null);
+  readonly unreadTexts = computed(() => {
+    const unread = this.unread();
+    return unread ? UNREAD_TEXTS[unread] : null;
+  });
   /** Hay un ID guardado o mensajes en pantalla (incluida una consulta en curso). */
   readonly inProgress = computed(() => this.store.conversationId() !== null || this.store.items().length > 0);
+  /** No incluye la respuesta sin ver: la anuncia la región `role="status"` (evita leerla dos veces con el foco en el botón). */
   readonly launcherLabel = computed(() =>
     this.inProgress() ? 'Continuar la conversación con el asistente virtual' : 'Abrir asistente virtual',
   );
@@ -71,8 +97,24 @@ export class AssistantLauncherComponent implements OnInit {
     effect(() => {
       const closed = !this.open();
       this.inProgress();
+      this.unread();
       if (closed) {
         untracked(() => this.notify());
+      }
+    });
+
+    // Si la consulta termina (respuesta o error) con el asistente minimizado, queda sin ver hasta abrirlo.
+    let previousPhase = untracked(this.store.phase);
+    effect(() => {
+      const phase = this.store.phase();
+      const finished = previousPhase === 'sending' && phase === 'idle';
+      previousPhase = phase;
+      if (!finished || untracked(this.open)) {
+        return;
+      }
+      const last = untracked(this.store.items).at(-1);
+      if (last?.kind === 'assistant' || last?.kind === 'error') {
+        this.unread.set(last.kind === 'assistant' ? 'reply' : 'error');
       }
     });
 
@@ -102,6 +144,7 @@ export class AssistantLauncherComponent implements OnInit {
   }
 
   show(): void {
+    this.unread.set(null);
     this.mounted.set(true);
     this.open.set(true);
     afterNextRender(

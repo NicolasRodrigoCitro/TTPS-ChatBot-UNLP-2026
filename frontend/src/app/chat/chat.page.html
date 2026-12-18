@@ -39,10 +39,19 @@
 <ion-content class="thread">
   <div class="thread-inner" aria-live="polite">
     @if (store.phase() === 'loading') {
-      <p class="status"><ion-spinner name="dots"></ion-spinner> Recuperando tu conversación…</p>
+      <div class="recovering">
+        <div class="skeleton" aria-hidden="true">
+          <span class="sk user"></span><span class="sk tall"></span><span class="sk user"></span><span class="sk"></span>
+        </div>
+        <span class="ring" aria-hidden="true"></span>
+        <p class="recovering-title">Recuperando tu conversación…</p>
+        <p class="recovering-sub">Esto tomará solo unos segundos</p>
+      </div>
     } @else if (store.items().length === 0) {
       <div class="empty">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
+        <span class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
+        </span>
         <h2>¿En qué puedo ayudarte?</h2>
         <p>Consulta sobre cursadas, finales, cartelera y trámites de la Facultad de Informática.</p>
       </div>
@@ -58,7 +67,13 @@
     }
 
     @if (store.phase() === 'sending') {
-      <p class="status" role="status"><ion-spinner name="dots"></ion-spinner> Procesando tu consulta…</p>
+      <div class="typing" role="status">
+        <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></span>
+        <div class="typing-bubble">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Procesando tu consulta…</span>
+        </div>
+      </div>
     }
   </div>
 </ion-content>
@@ -66,10 +81,11 @@
 <ion-footer class="composer-footer">
   <form class="composer" [class.locked]="inputLocked()" (submit)="$event.preventDefault(); submit()">
     <textarea #composer rows="1" name="query" aria-label="Consulta"
-      [placeholder]="store.phase() === 'sending' ? 'Espera la respuesta para volver a escribir…' : 'Escribe tu consulta…'"
+      [placeholder]="store.phase() === 'sending' ? 'Esperando respuesta…' : 'Escribe tu consulta…'"
       [value]="draft()" [disabled]="inputLocked()" (input)="onInput($event)" (keydown.enter)="onEnter($event)"></textarea>
     @if (store.phase() === 'sending') {
       <button type="button" class="action cancel" (click)="store.cancel()" aria-label="Cancelar consulta" title="Cancelar consulta">
+        <span class="spin" aria-hidden="true"></span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
       </button>
     } @else {

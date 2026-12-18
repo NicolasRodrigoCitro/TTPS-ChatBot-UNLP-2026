@@ -114,6 +114,7 @@
       "mcp__taiga__logout"
     ]
   },
+  "worktree": { "bgIsolation": "none" },
   "hooks": {
     "PreToolUse": [
       {
