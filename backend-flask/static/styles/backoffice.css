@@ -1,0 +1,377 @@
+/*
+ * Estilos del backoffice, alineados con la identidad visual del asistente
+ * (context/referencias/diseno/identidad.md y frontend/src/theme/variables.scss).
+ * Se cargan después de Bootstrap y redefinen sus variables y componentes.
+ */
+
+:root {
+    --bo-red: #9b0a19;
+    --bo-red-dark: #7a0813;
+    --bo-red-soft: #fbeceb;
+    --bo-panel: #f5f5f6;
+    --bo-header: #ebebec;
+    --bo-border: #d9d9dc;
+    --bo-text: #2b2b2e;
+    --bo-muted: #5c5c63;
+    --bo-green: #16713d;
+    --bo-green-soft: #e6f4ec;
+    --bo-sidebar-width: 260px;
+
+    --bs-primary: var(--bo-red);
+    --bs-primary-rgb: 155, 10, 25;
+    --bs-link-color: var(--bo-red);
+    --bs-link-color-rgb: 155, 10, 25;
+    --bs-link-hover-color: var(--bo-red-dark);
+    --bs-link-hover-color-rgb: 122, 8, 19;
+    --bs-body-font-family: "Helvetica Neue", Arial, sans-serif;
+    --bs-body-font-size: 0.875rem; /* 14 px */
+    --bs-body-color: var(--bo-text);
+    --bs-body-bg: var(--bo-panel);
+    --bs-border-color: var(--bo-border);
+    --bs-secondary-color: var(--bo-muted);
+    --bs-border-radius: 0.625rem;
+    --bs-focus-ring-color: rgba(155, 10, 25, 0.2);
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+}
+
+h1, h2, .h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--bo-text);
+}
+
+h4, h5, .card-title {
+    font-weight: 700;
+    color: var(--bo-text);
+}
+
+.text-muted {
+    color: var(--bo-muted) !important;
+}
+
+/* ---------- Barra lateral ---------- */
+
+.sidebar {
+    width: var(--bo-sidebar-width);
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1030;
+    padding: 1.25rem 1rem;
+    overflow-y: auto;
+    color: #fff;
+    background: linear-gradient(180deg, var(--bo-red) 0%, var(--bo-red-dark) 100%);
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.75rem;
+    padding: 0 0.25rem;
+}
+
+.sidebar-avatar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--bo-red);
+    font-size: 1.25rem;
+}
+
+.sidebar-brand-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.sidebar-brand-subtitle {
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+.sidebar a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.sidebar .nav-link {
+    display: flex;
+    align-items: center;
+    padding: 0.65rem 0.9rem;
+    border-radius: 0.6rem;
+    color: rgba(255, 255, 255, 0.88);
+    transition: background-color 0.15s ease;
+}
+
+.sidebar .nav-link i {
+    font-size: 1.05rem;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link:focus-visible {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+
+.sidebar .nav-link.active {
+    background-color: #fff;
+    color: var(--bo-red);
+    font-weight: 700;
+}
+
+/* ---------- Contenido ---------- */
+
+.main-content {
+    margin-left: var(--bo-sidebar-width);
+    padding: 2rem;
+    width: 100%;
+    min-width: 0;
+    background-color: var(--bo-panel);
+}
+
+/* ---------- Tarjetas ---------- */
+
+.card {
+    border: 1px solid var(--bo-border);
+    border-radius: 0.875rem;
+    box-shadow: none !important;
+}
+
+.card-header {
+    background-color: var(--bo-header) !important;
+    border-bottom: 1px solid var(--bo-border);
+}
+
+.card-hover {
+    transition: border-color 0.15s ease;
+}
+
+.card-hover:hover {
+    border-color: var(--bo-red);
+}
+
+/* ---------- Tablas ---------- */
+
+.table {
+    --bs-table-color: var(--bo-text);
+    --bs-table-hover-bg: var(--bo-panel);
+    margin-bottom: 0;
+}
+
+.table > thead th {
+    --bs-table-bg: var(--bo-header);
+    color: var(--bo-text);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--bo-border);
+}
+
+.table > :not(caption) > * > * {
+    border-color: var(--bo-border);
+}
+
+/* ---------- Botones ---------- */
+
+.btn {
+    --bs-btn-border-radius: 999px;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--bo-red);
+    --bs-btn-border-color: var(--bo-red);
+    --bs-btn-hover-bg: var(--bo-red-dark);
+    --bs-btn-hover-border-color: var(--bo-red-dark);
+    --bs-btn-active-bg: var(--bo-red-dark);
+    --bs-btn-active-border-color: var(--bo-red-dark);
+    --bs-btn-disabled-bg: #b9b9be;
+    --bs-btn-disabled-border-color: #b9b9be;
+    --bs-btn-focus-shadow-rgb: 155, 10, 25;
+    font-weight: 700;
+}
+
+.btn-secondary,
+.btn-outline-secondary {
+    --bs-btn-color: var(--bo-text);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--bo-border);
+    --bs-btn-hover-color: var(--bo-text);
+    --bs-btn-hover-bg: var(--bo-header);
+    --bs-btn-hover-border-color: var(--bo-border);
+    --bs-btn-active-color: var(--bo-text);
+    --bs-btn-active-bg: var(--bo-header);
+    --bs-btn-active-border-color: var(--bo-border);
+    --bs-btn-focus-shadow-rgb: 155, 10, 25;
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--bo-red);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--bo-red-soft);
+    --bs-btn-hover-color: var(--bo-red-dark);
+    --bs-btn-hover-bg: var(--bo-red-soft);
+    --bs-btn-hover-border-color: var(--bo-red-soft);
+    --bs-btn-active-color: var(--bo-red-dark);
+    --bs-btn-active-bg: var(--bo-red-soft);
+    --bs-btn-active-border-color: var(--bo-red-soft);
+    --bs-btn-focus-shadow-rgb: 155, 10, 25;
+}
+
+/* Estrella de favorita en rojo institucional (el ícono "Favorito" es del backoffice) */
+.btn-link .bi-star-fill.text-warning {
+    color: var(--bo-red) !important;
+}
+
+/* ---------- Formularios ---------- */
+
+.form-control,
+.form-select,
+.input-group-text {
+    border-color: var(--bo-border);
+}
+
+.input-group-text {
+    background-color: #fff;
+    color: var(--bo-muted);
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--bo-red);
+    box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+}
+
+.form-check-input:checked {
+    background-color: var(--bo-red);
+    border-color: var(--bo-red);
+}
+
+.form-label {
+    font-weight: 600;
+}
+
+/* ---------- Estados (chips) ---------- */
+
+.badge {
+    padding: 0.4em 0.75em;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.badge.bg-success {
+    background-color: var(--bo-green-soft) !important;
+    color: var(--bo-green);
+}
+
+.badge.bg-danger {
+    background-color: var(--bo-red-soft) !important;
+    color: var(--bo-red-dark);
+}
+
+.badge.bg-secondary {
+    background-color: var(--bo-header) !important;
+    color: var(--bo-muted);
+}
+
+.text-success {
+    color: var(--bo-green) !important;
+}
+
+.text-danger {
+    color: var(--bo-red) !important;
+}
+
+/* ---------- Alertas ---------- */
+
+.alert {
+    border-radius: 0.75rem;
+}
+
+.alert-danger,
+.alert-error {
+    background-color: var(--bo-red-soft);
+    border-color: var(--bo-red-soft);
+    color: var(--bo-red-dark);
+    font-weight: 700;
+}
+
+.alert-success {
+    background-color: var(--bo-green-soft);
+    border-color: var(--bo-green-soft);
+    color: var(--bo-green);
+}
+
+/* ---------- Paginación ---------- */
+
+.pagination {
+    --bs-pagination-color: var(--bo-text);
+    --bs-pagination-hover-color: var(--bo-red);
+    --bs-pagination-focus-color: var(--bo-red);
+    --bs-pagination-active-bg: var(--bo-red);
+    --bs-pagination-active-border-color: var(--bo-red);
+    --bs-pagination-border-color: var(--bo-border);
+    --bs-pagination-focus-box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+}
+
+/* ---------- Móvil: barra lateral solo con íconos ---------- */
+
+@media (max-width: 767.98px) {
+    :root {
+        --bo-sidebar-width: 72px;
+    }
+
+    .sidebar {
+        padding: 1rem 0.6rem;
+    }
+
+    .sidebar-brand {
+        justify-content: center;
+        padding: 0;
+    }
+
+    .sidebar-brand-text {
+        display: none;
+    }
+
+    /* El texto se oculta a la vista pero sigue siendo el nombre accesible del enlace */
+    .sidebar .nav-link span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .sidebar .nav-link {
+        justify-content: center;
+        padding: 0.7rem 0;
+    }
+
+    .sidebar .nav-link i {
+        margin: 0 !important;
+        font-size: 1.2rem;
+    }
+
+    .main-content {
+        padding: 1.25rem 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar .nav-link,
+    .card-hover {
+        transition: none;
+    }
+}
