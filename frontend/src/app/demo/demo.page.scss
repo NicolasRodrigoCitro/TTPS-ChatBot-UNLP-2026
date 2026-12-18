@@ -1,0 +1,6 @@
+.demo-toolbar { --background: var(--chat-red); --color: #fff; }
+.demo { --background: var(--chat-panel); }
+main { max-width: 820px; margin: 0 auto; padding: 24px 16px 120px; color: var(--chat-text); }
+h1 { font-size: 22px; }
+h2 { font-size: 16px; margin: 0 0 6px; }
+section { margin-top: 16px; padding: 16px; border: 1px solid var(--chat-border); border-radius: 8px; background: #fff; }

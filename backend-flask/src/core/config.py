@@ -5,8 +5,17 @@ from sqlalchemy.engine import URL
 load_dotenv()
 
 
+def _split_origins(value):
+    return [origen.strip() for origen in value.split(',') if origen.strip()]
+
+
 class Config:
     SECRET_KEY = os.getenv('SECRET_KEY')
+
+    # API de chat (context/specs/backend-api-chat.md)
+    N8N_WEBHOOK_ASK = os.getenv('N8N_WEBHOOK_ASK')
+    N8N_TIMEOUT_SECONDS = float(os.getenv('N8N_TIMEOUT_SECONDS', '90'))
+    CORS_ALLOWED_ORIGINS = _split_origins(os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:4200'))
 
 
 class DevelopmentConfig(Config):
@@ -39,6 +48,15 @@ class DevelopmentConfig(Config):
 
 class TestingConfig(Config):
     TESTING = True
+    # La URL la fija tests/conftest.py antes de importar la app: una base efímera
+    # creada para la sesión de pytest, o la indicada en TEST_DATABASE_URL.
+    SQLALCHEMY_ENGINES = {
+        'default': os.getenv('TEST_DATABASE_URL', 'postgresql://sin-base-de-pruebas.invalid/test')
+    }
+    # Valores fijos: los tests no dependen del .env ni llaman a un n8n real.
+    N8N_WEBHOOK_ASK = 'http://n8n.invalid/webhook/chatbot-unlp'
+    N8N_TIMEOUT_SECONDS = 90.0
+    CORS_ALLOWED_ORIGINS = ['http://localhost:4200']
 
 
 class ProductionConfig(Config):

@@ -1,0 +1,32 @@
+// For information on how to create your own theme, please refer to:
+// https://ionicframework.com/docs/theming/
+
+// Identidad visual (context/referencias/diseno/identidad.md).
+:root {
+  // Paleta de la guía.
+  --chat-red: #9b0a19;
+  --chat-red-dark: #7a0813;
+  --chat-red-soft: #fbeceb;
+  --chat-panel: #f5f5f6;
+  --chat-header: #ebebec;
+  --chat-border: #d9d9dc;
+  --chat-text: #2b2b2e;
+  // Observados en los mockups (no están en la paleta).
+  --chat-muted: #6b6b72;
+  --chat-online: #3ccf6e;
+  --chat-red-line: #f1c7cb;
+  --chat-disabled: #c4c4ca;
+  --chat-strong-muted: #5f5f66; // texto gris sobre --chat-header (aviso, campo bloqueado): 5,3:1
+  --chat-skeleton: #e8e8ea;
+  --chat-skeleton-light: #f1f1f3;
+
+  --ion-font-family: "Helvetica Neue", Arial, sans-serif;
+  --ion-text-color: var(--chat-text);
+  --ion-background-color: #fff;
+  --ion-color-primary: #9b0a19;
+  --ion-color-primary-rgb: 155, 10, 25;
+  --ion-color-primary-contrast: #fff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #7a0813;
+  --ion-color-primary-tint: #a5232f;
+}

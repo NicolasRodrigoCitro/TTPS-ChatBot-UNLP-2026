@@ -1,0 +1,106 @@
+<ion-header>
+  <ion-toolbar class="chat-toolbar">
+    <div class="chat-bar">
+      @if (minimizable()) {
+        <!-- Primero en el DOM; el CSS lo lleva a la derecha en escritorio y lo deja a la izquierda en móvil. -->
+        <button type="button" class="icon-button minimize" (click)="minimize.emit()"
+          aria-label="Minimizar asistente" title="Minimizar asistente">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      }
+      <div class="brand">
+        <span class="brand-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+        </span>
+        <div>
+          <h1 #title id="assistant-title" tabindex="-1">Asistente virtual</h1>
+          <p><span class="online"></span> Facultad de Informática</p>
+        </div>
+      </div>
+      <button type="button" class="icon-button" (click)="confirmNewConversation()"
+        [disabled]="!store.canStartNew()" aria-label="Nueva conversación" title="Nueva conversación">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h8M12 8v8"/></svg>
+      </button>
+      @if (expandable()) {
+        @let expandLabel = expanded() ? 'Reducir a ventana' : 'Pantalla completa';
+        <button type="button" class="icon-button expand" (click)="toggleExpanded.emit()"
+          [attr.aria-label]="expandLabel" [title]="expandLabel">
+          @if (expanded()) {
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+          }
+        </button>
+      }
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="thread">
+  <div class="thread-inner" aria-live="polite">
+    @if (store.phase() === 'loading') {
+      <div class="recovering">
+        <div class="skeleton" aria-hidden="true">
+          <span class="sk user"></span><span class="sk tall"></span><span class="sk user"></span><span class="sk"></span>
+        </div>
+        <span class="ring" aria-hidden="true"></span>
+        <p class="recovering-title">Recuperando tu conversación…</p>
+        <p class="recovering-sub">Esto tomará solo unos segundos</p>
+      </div>
+    } @else if (store.items().length === 0) {
+      <div class="empty">
+        <span class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
+        </span>
+        <h2>¿En qué puedo ayudarte?</h2>
+        <p>Consulta sobre cursadas, finales, cartelera y trámites de la Facultad de Informática.</p>
+      </div>
+    }
+
+    @for (item of store.items(); track item.id) {
+      @if (item.kind === 'notice') {
+        <p class="notice">{{ item.text }}</p>
+      } @else {
+        <app-message [item]="item" [showRetry]="item === store.retryableItem()" (retry)="store.retry()"
+          [dismissible]="item.kind === 'error' && item !== store.retryableItem()" (dismiss)="store.dismiss(item)" />
+      }
+    }
+
+    @if (store.phase() === 'sending') {
+      <div class="typing" role="status">
+        <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></span>
+        <div class="typing-bubble">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Procesando tu consulta…</span>
+        </div>
+      </div>
+    }
+  </div>
+</ion-content>
+
+<ion-footer class="composer-footer">
+  <form class="composer" [class.locked]="inputLocked()" (submit)="$event.preventDefault(); submit()">
+    <textarea #composer rows="1" name="query" aria-label="Consulta"
+      [placeholder]="store.phase() === 'sending' ? 'Esperando respuesta…' : 'Escribe tu consulta…'"
+      [value]="draft()" [disabled]="inputLocked()" (input)="onInput($event)" (keydown.enter)="onEnter($event)"></textarea>
+    @if (store.phase() === 'sending') {
+      <button type="button" class="action cancel" (click)="store.cancel()" aria-label="Cancelar consulta" title="Cancelar consulta">
+        <span class="spin" aria-hidden="true"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+    } @else {
+      <button type="submit" class="action send" [disabled]="!canSend()" aria-label="Enviar" title="Enviar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.64l-19 6.5a.5.5 0 0 0-.03.94l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/></svg>
+      </button>
+    }
+  </form>
+  @if (showCounter()) {
+    <p class="counter" [class.over]="tooLong()">
+      @if (tooLong()) { Máximo {{ maxLength }} caracteres · }{{ length() }}/{{ maxLength }}
+    </p>
+  }
+  <p class="disclaimer">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    Anónimo · La IA puede cometer errores
+  </p>
+</ion-footer>

@@ -2,7 +2,7 @@ services:
   flask:
     build:
       context: ./backend-flask
-      dockerfile: Dockerfile
+      dockerfile: dockerfile
     container_name: flask
     profiles:
       - ""
@@ -10,23 +10,25 @@ services:
       - "5000:5000"
     environment:
       - SECRET_KEY=${SECRET_KEY}
-      
+
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_NAME=${DB_NAME}
       - DB_HOST=postgres
       - DB_PORT=5432
       - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
-      
+
       - QDRANT_URL=http://qdrant:6333
-      
+
       - N8N_HOST=${N8N_HOST}
       - N8N_URL=${N8N_URL}
       - N8N_WEBHOOK_ASK=${N8N_WEBHOOK_ASK}
+      - N8N_TIMEOUT_SECONDS=${N8N_TIMEOUT_SECONDS:-90}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
       - N8N_WEBHOOK_PDF=${N8N_WEBHOOK_PDF}
 
       - HUGGINGFACE_API_TOKEN=${HUGGINGFACE_API_TOKEN}
-      - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434}
+      - OLLAMA_URL=${OLLAMA_URL:-http://ollama:11434}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2:latest}
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -101,6 +103,8 @@ services:
       - ./ollama_data:/root/.ollama
     networks:
       - llm_network
+      # Permite que n8n y flask lo alcancen como http://ollama:11434
+      - backend_network
     environment:
       - OLLAMA_HOST=0.0.0.0
 
@@ -115,26 +119,39 @@ services:
       - llm_network
     environment:
       - OLLAMA_URL=${OLLAMA_URL}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2:latest}
       - OLLAMA_EMBEDDING_MODEL=${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
     command:
       - /bin/sh
       - -c
       - |
+        set -e
         echo 'Esperando a que Ollama responda...'
         until curl -s http://ollama:11434/ > /dev/null; do
           sleep 2
         done
         echo "Descargando modelo de chat $$OLLAMA_MODEL ..."
-        curl -s "http://ollama:11434/api/pull" \
+        curl -sfS "http://ollama:11434/api/pull" \
           -d "{\"name\":\"$$OLLAMA_MODEL\",\"stream\":false}"
         echo "Descargando modelo de embeddings $$OLLAMA_EMBEDDING_MODEL ..."
-        curl -s "http://ollama:11434/api/pull" \
+        curl -sfS "http://ollama:11434/api/pull" \
           -d "{\"name\":\"$$OLLAMA_EMBEDDING_MODEL\",\"stream\":false}"
         echo 'Listo!'
+
+  taiga-mcp:
+    profiles:
+      - mcp
+    build: https://github.com/talhaorak/pytaiga-mcp.git#v2.1.0
+    stdin_open: true
+    environment:
+      - TAIGA_API_URL=${TAIGA_API_URL:-https://api.taiga.io}
+      - TAIGA_USERNAME=${TAIGA_USERNAME}
+      - TAIGA_PASSWORD=${TAIGA_PASSWORD}
+      - TAIGA_TRANSPORT=stdio
 
 networks:
   backend_network:
     driver: bridge
-  
+
   llm_network:
     driver: bridge

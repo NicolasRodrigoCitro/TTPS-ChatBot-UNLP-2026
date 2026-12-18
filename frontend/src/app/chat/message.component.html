@@ -1,0 +1,42 @@
+@let msg = item();
+<div [class]="'row ' + msg.kind">
+  @if (msg.kind !== 'user') {
+    <span class="avatar" aria-hidden="true">
+      @if (msg.kind === 'error') {
+        <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>
+      } @else {
+        <svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>
+      }
+    </span>
+  }
+  <div class="bubble" [class.dismissible]="dismissible()">
+    @if (dismissible()) {
+      <button type="button" class="dismiss" (click)="dismiss.emit()" aria-label="Quitar aviso" title="Quitar aviso">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    }
+    @switch (msg.kind) {
+      @case ('assistant') {
+        <div class="markdown" [innerHTML]="html()"></div>
+      }
+      @case ('error') {
+        <p class="text"><strong>{{ error().title }}</strong></p>
+        @if (error().detail) {
+          <p class="text detail">{{ error().detail }}</p>
+        }
+      }
+      @default {
+        <p class="text">{{ msg.text }}</p>
+      }
+    }
+    <div class="meta">
+      @if (showRetry()) {
+        <button type="button" class="retry" (click)="retry.emit()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+          Reintentar
+        </button>
+      }
+      <time>{{ time() }}</time>
+    </div>
+  </div>
+</div>

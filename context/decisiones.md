@@ -1,0 +1,262 @@
+# Registro de decisiones
+
+<!-- Una entrada por decisión estable. Las vigentes se resumen en una línea en `AGENTS.md` (sección "Decisiones vigentes"). Para cambiar una decisión, no edites su entrada: añade una nueva que la reemplace y marca la anterior como "Reemplazada por D-NNN". -->
+
+## D-001: Acceso del agente a Taiga mediante MCP — política de permisos y credenciales
+
+- **Fecha:** 2026-12-16T00:00-03:00 · **Estado:** vigente
+- **Contexto:** El backlog (historias, tareas, issues, épicas) y parte de la documentación (wiki) viven en Taiga, que es la fuente de verdad de su contenido y estado. El agente necesita leerlo actualizado y, cuando se le pida, crear elementos y dejar comentarios, sin poder alterar ni borrar lo que escribió el equipo o el cliente. El servidor MCP elegido es de la comunidad y ofrece también herramientas de modificación y borrado.
+- **Decisión:**
+  1. El agente accede a Taiga mediante un servidor MCP que corre localmente con docker compose, con la versión de la imagen fijada.
+  2. **Política:** leer, crear y comentar. **Nunca modificar contenido existente ni eliminar nada**, incluidos los comentarios propios.
+  3. **Tres capas de control:**
+     - el rol **"Agente"** en Taiga: ver, añadir y comentar en épicas, historias, tareas e issues; ver y añadir en la wiki; solo ver en los sprints; sin modificar ni eliminar; sin contar para las estimaciones;
+     - `.claude/settings.json` (`allow`/`ask`/`deny`, según la tabla);
+     - las reglas de la sección "Backlog" de `AGENTS.md`.
+  4. **Un usuario de Taiga por persona** (`agente-<nombre>`), todos con el rol "Agente". Las credenciales de cada uno solo existen en su `.env` local, ignorado por git. Nunca van en el repositorio, en la wiki, en `.mcp.json`, en `docker-compose.yml` ni en el chat con el agente.
+- **Alternativas descartadas:**
+  - Script propio de solo lectura contra la API: más simple y auditable, pero no permite crear ni comentar.
+  - Usar la cuenta personal de cada integrante: el agente tendría todos los permisos de la persona, sin límite real.
+  - Un único usuario de agente compartido: no permite saber de quién era el agente que actuó, revocar el acceso a una sola persona exige rotar la clave de todos, y obliga a compartir contraseñas.
+  - Permitir `createMilestone`: crear sprints es una decisión de planificación que corresponde al equipo.
+- **Consecuencias:**
+  - El agente no puede corregir historias ni mover estados. Si algo existente debe cambiar, lo propone en un comentario o se lo dice al usuario, y una persona lo aplica.
+  - El rol de Taiga es la única barrera que no depende del cliente del agente. Queda pendiente comprobar si Taiga permite al autor editar o borrar sus propios comentarios sin el permiso de modificar; si lo permite, para eso solo protege la capa de Claude Code.
+  - `uploadAttachment` puede subir archivos locales a Taiga: el agente solo sube los archivos que el usuario indique, y nunca archivos con secretos (`.env`, credenciales, datos personales del cliente).
+  - Al actualizar la imagen del MCP hay que revisar su lista de herramientas y actualizar esta tabla y `settings.json`.
+  - Cada integrante nuevo debe crear su propio usuario de agente (ver README, "Integración con Taiga (MCP)").
+
+## D-002: El canal WhatsApp queda fuera del desarrollo
+
+- **Fecha:** 2026-12-16T00:00-03:00 · **Estado:** vigente
+- **Contexto:** El sistema heredado respondía por WhatsApp (webhook de Meta en `backend-flask`). El SRS (RNF 01) restringe el canal de este desarrollo a una interfaz web para integrarla en la app de la Facultad.
+- **Decisión:** La integración con WhatsApp se considera deprecada y no se implementa ni se mantiene. El único canal del estudiante es el frontend web (Ionic/Angular).
+- **Alternativas descartadas:** Mantener WhatsApp en paralelo, que no aporta a ningún RF y sumaría credenciales de Meta y otro canal que probar.
+- **Consecuencias:**
+  - El código de WhatsApp que siga en `backend-flask` (`whatsapp_controller.py`, `whatsapp_service.py`, `phone_utils.py`, `tests/test_whatsapp.py`) es heredado. La rama `dev` ya lo elimina; no se le agregan funciones.
+  - Las variables `WHATSAPP_TOKEN` y `PHONE_NUMBER_ID`, y la configuración de Meta y ngrok, dejan de documentarse en el README.
+  - El endpoint de chat para el frontend se define aparte, sin depender del webhook de WhatsApp.
+
+## D-003: Alcance y prioridades del MVP
+
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente (un punto reemplazado por D-009)
+- **Contexto:** La entrega del MVP es el 2026-12-18 por la tarde y se presenta en local, con todo el proyecto levantado en nuestras computadoras. Hubo que ordenar el alcance entre el SRS, las historias de Taiga, los mockups y el código.
+- **Decisión:**
+  1. **Prioridades, en orden:**
+     1. Chat contra la API real: enviar, recibir, errores y cancelar.
+     2. Recuperar la conversación por su ID.
+     3. Botón flotante y widget.
+     4. Expandir o abrir en pestaña propia.
+     5. Identidad visual.
+  2. **Fuera del MVP, salvo que sobre tiempo:**
+     - **Preguntas frecuentes.** Se gestionan desde el backoffice. Muestran la respuesta guardada, sin consultar al modelo. No se guardan en la conversación, salvo que el usuario siga preguntando a partir de esa respuesta. Tienen que estar visibles durante toda la conversación. Ideas para más adelante: un botón para seguir preguntando sobre la respuesta guardada, y que las preguntas frecuentes se detecten y generen solas a partir de las consultas reales, con revisión humana. El diseño del chat no debe complicar sumarlas después.
+     - Ajustes del backoffice.
+     - Detectar el caso "sin información" (escenario 3 de la US #3).
+     - Marcar la conversación como inactiva en el backend.
+  3. **Después del MVP:**
+     - RNF 03 (credenciales y URLs en variables de entorno): importante.
+     - Datos personales escritos por el estudiante en sus consultas. Mientras tanto alcanza con el aviso "Anónimo · La IA puede cometer errores".
+     - Modelos y embeddings locales: se evalúan con el cliente.
+  4. **Ionic 9 / Angular 22** se aceptan para el MVP, aunque el SRS pida Ionic 7 / Angular 14+. Si el cliente lo necesita, se adapta después.
+  5. **Modelos y embeddings:** se usan los que ya están en el repositorio.
+  6. **Funciones heredadas de otro equipo** (documentos, administradores, estado, pausa): quedan como están. Solo se tocan si la integración lo exige.
+- **Consecuencias:** El frontend actual es un punto de partida desactualizado y se rehace según los mockups. Lo que quedó fuera del MVP está en `context/estado.md`.
+
+## D-004: Comportamiento de la interfaz de chat
+
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Contexto:** Los mockups, la guía visual, el SRS y las historias de Taiga describían la interfaz de forma incompleta o contradictoria.
+- **Decisión:**
+  1. **Lo que se entrega es la interfaz conversacional**, en Ionic/Angular, responsiva y multiplataforma. Gestión Docente aparece en los mockups solo como referencia de identidad y de tamaños.
+  2. **Botón flotante:** siempre visible. Al tocarlo abre el widget, una ventana chica en la misma página.
+     - En web y escritorio, el widget se puede expandir a pantalla completa o abrir en una pestaña propia.
+     - En móvil no hay ventana chica: el chat se abre a pantalla completa y se minimiza con la flecha hacia abajo.
+     - Minimizar conserva la sesión.
+     - Para la demo alcanza con una página de prueba simple que muestre el botón flotante.
+  3. **Conversación vacía:** el frontend muestra de forma fija "¿En qué puedo ayudarte?" y el texto de los mockups `*-vacio`. Ese texto no se guarda como mensaje.
+  4. **Respuestas del asistente:** se muestran como Markdown. Las comunicaciones entre servicios no tienen que ser Markdown.
+  5. **Envío:**
+     - El botón de envío está deshabilitado mientras el campo esté vacío.
+     - La consulta admite hasta 1000 caracteres, validados en el frontend y en el backend.
+     - Mientras se procesa una consulta, el campo de texto queda bloqueado y el botón de envío se reemplaza por el de cancelar, que sigue activo.
+  6. **Cancelar:** el backend cancela el pedido a n8n, o ignora la respuesta si ya se estaba generando. El chat muestra el aviso del sistema "Cancelaste la consulta." (como en el mockup, no como burbuja del agente).
+  7. **Errores:** se usan los textos específicos de la US #3, uno por causa, porque le dejan claro al usuario qué pasó y evitan que reintente en vano.
+     - "Reintentar" aparece solo ante errores de conexión, API caída o tiempo agotado, y reenvía la misma consulta sin duplicar el mensaje del usuario.
+     - No aparece ante "sin información" ni después de cancelar.
+  8. **Trato al usuario:** "tú", como en los mockups.
+- **Consecuencias:** El frontend necesita estas piezas: un estado vacío, mostrar Markdown, un estado "procesando" con cancelación, y distinguir entre web/escritorio y móvil.
+
+## D-005: Sesión anónima, API de chat y contexto de la conversación
+
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente (un punto reemplazado por D-009)
+- **Contexto:** No había API de chat para el frontend: el endpoint `POST /api/chat` estaba en el controlador de WhatsApp, que `dev` eliminó. RF 01 pide recuperar la conversación desde el dispositivo, y RF 07 pide registrarla.
+- **Decisión:**
+  1. **Nosotros implementamos** la API de chat y el guardado de la conversación y sus mensajes, usando los modelos de `dev` (`Conversacion`, `Mensaje`, `EstadoRespuesta`). Otro integrante genera el título automático a partir de la charla.
+  2. **ID de la conversación:**
+     - Lo genera el servidor (UUID) con la primera consulta y se lo devuelve al frontend.
+     - El frontend lo guarda en `localStorage`, que funciona en web y dentro de Capacitor sin dependencias nuevas.
+     - Vence a las 24 h sin actividad.
+     - Si hay un ID guardado, el frontend pide al servidor la conversación para mostrarla. Si el servidor responde que no existe, el ID se olvida y la conversación se pierde, lo que no debería pasar en uso normal.
+  3. **"Eliminar la sesión"** (US #4, RF 05) es olvidar el ID en el dispositivo. La conversación sigue guardada para el backoffice. Si además hay que marcarla inactiva en el backend se decide con el equipo (pendiente, no crítico).
+  4. **Tiempos de espera:** Flask espera a n8n hasta 90 s y el frontend hasta 100 s. Así el error de tiempo agotado lo responde el backend con el texto correcto. Ambos valores se configuran por variable de entorno.
+  5. **Consultas canceladas:** se guarda el mensaje del usuario y se descarta la respuesta.
+  6. **Contexto de la conversación:**
+     - **MVP:** la memoria de n8n usa el UUID de la conversación como `sessionId`, con una ventana de unos 10 mensajes. Hoy está en 0.
+     - **Después del MVP (recomendado):** Flask le envía a n8n el historial guardado y n8n no guarda estado. Una sola fuente de verdad, coherente con el backoffice, con cancelar y con "nueva conversación", y que no se pierde si n8n se reinicia.
+     - El equipo todavía lo discute.
+- **Alternativas descartadas:**
+  - ID generado por el cliente: el backoffice necesita un ID creado y validado por el servidor.
+  - Almacenamiento de Ionic/Capacitor: suma una dependencia sin beneficio para el MVP.
+  - Un mismo tiempo de espera en ambos lados: el frontend cortaría antes de recibir el error controlado del backend.
+- **Consecuencias:** El contrato de la API se especifica en `context/specs/` antes de implementarlo. El frontend deja de usar `backend-falso`.
+
+## D-006: Organización del backlog en Taiga
+
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Contexto:** Las historias no indicaban capa ni responsabilidad, había dos etiquetas distintas para lo mismo, y la plantilla de historia estaba cargada como historia (US #1).
+- **Decisión:**
+  - Cada historia lleva una o más etiquetas de capa: `frontend`, `backend`, `backoffice`, `ia`, `infra`. Lo que crea el agente lleva además `agente`.
+  - No se usan épicas por ahora.
+  - La plantilla de historia pasa a la wiki, y la US #10 "Interfaz de Chat" reúne los modos de widget.
+  - Las historias no son verdad absoluta: se actualizan a medida que se desarrolla.
+- **Consecuencias:** El agente no puede etiquetar ni modificar historias existentes (D-001). Propone las etiquetas y los cambios en comentarios, y una persona los aplica. También hace falta una persona para archivar la US #1 y unificar las etiquetas `interfaz chat` e `interfaz del chat`.
+
+## D-007: Convenciones de código, flujo de trabajo y herramientas
+
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Contexto:** Al configurar los agentes hacía falta fijar idioma del código, flujo de ramas, framework de tests del backend y qué hacer con el mock y el código heredado. Los demás integrantes ya terminaron su parte; en esta etapa trabaja solo Pedro Robinet, en el frontend, la API de chat y su contrato.
+- **Decisión:**
+  1. **Idioma:** el código (identificadores, rutas, archivos nuevos) va en inglés. Los comentarios, la documentación y los textos que ve el usuario van en español.
+  2. **Ramas:** se trabaja en ramas que llegan a `dev` por PR, y de `dev` a `main`. El hook `.claude/hooks/bloquear-comandos.sh` bloquea el push directo a `dev` y a `main`. No hay convención para los mensajes de commit.
+  3. **Tests del backend:** se adopta `pytest`, como dependencia de desarrollo de `backend-flask`.
+     - **Base de pruebas (2026-12-17T15:30-03:00):** PostgreSQL efímero por sesión de pytest, creado con los binarios locales en un directorio temporal y escuchando solo en `127.0.0.1`. Cada test corre en una transacción que se revierte.
+     - Opcionalmente, `TEST_DATABASE_URL` apunta a otra base, por ejemplo una `chatbot_test` en el contenedor de docker compose. Su nombre debe contener `test`.
+     - **Motivo:** el sandbox de los agentes no accede al socket de Docker ni a servidores fuera del propio comando, así que un PostgreSQL efímero es la única opción que el agente puede ejecutar solo. Además, no toca los datos de desarrollo.
+     - **Descartado:** SQLite, porque el esquema usa `UUID` de PostgreSQL, `gen_random_uuid()` e `Identity`. Docker como única opción, porque el agente no puede usarlo.
+  4. **WhatsApp:** su código heredado se elimina por completo, porque está deprecado (D-002).
+     - `dev` ya elimina `whatsapp_controller.py` y `whatsapp_service.py`.
+     - Lo que queda se borra después de integrar `dev`: `src/utils/phone_utils.py`, `tests/test_whatsapp.py`, las dependencias `twilio` y `phonenumbers`, y las menciones en `backend-flask/README.md`.
+  5. **`backend-falso/`:** se elimina cuando la API real funcione de forma estable.
+  6. **No se modifican**, salvo que la integración lo exija: `n8n/workflows/` (menos la versión activa), `backend-flask/templates/chat.html`, `data/` y el código heredado de otros integrantes.
+  7. **`context/` se versiona** con el código, para que specs y decisiones se revisen en los PRs y estén disponibles en worktrees.
+  8. **`.agents/` se conserva**, porque el equipo usa otras herramientas además de Claude Code.
+  9. **Sin confirmación:** los comandos de verificación del frontend (`npm test`, `npm run lint`, `npm run build`) se ejecutan sin pedirla.
+- **Alternativas descartadas:**
+  - Eliminar WhatsApp antes de integrar `dev`: generaría conflictos en `src/__init__.py` y `pyproject.toml`, y un borrado parcial rompería el arranque de la app.
+- **Consecuencias:** Los comandos de test del backend quedan "Por definir" en `AGENTS.md` hasta instalar `pytest`.
+
+## D-008: Contrato de la API de chat: fallos, reintentos, ID inexistente y fechas
+
+- **Fecha:** 2026-12-17T17:30-03:00 · **Estado:** vigente
+- **Contexto:** Al escribir la spec de la API de chat (`specs/backend-api-chat.md`, US #16) quedaron cuatro puntos que las historias no definían.
+- **Decisión:**
+  1. **Fallo del agente** (tiempo agotado o n8n caído): además del mensaje del usuario, se guarda un mensaje `BOT` con estado `TIMEOUT` o `ERROR_API` y el texto que vio el usuario. Al recuperar la conversación se devuelve con su estado, y el frontend lo muestra como error, sin Reintentar.
+  2. **Reintentar:** el frontend envía `retry: true`. Si el último mensaje del usuario es el mismo texto y sigue sin respuesta `OK`, el servidor no lo guarda de nuevo.
+  3. **Consulta con un ID de conversación inexistente:** el servidor responde 404. El frontend olvida el ID y reenvía la consulta como primera de una conversación nueva, sin mostrar error.
+  4. **Fechas:** se guardan y se devuelven en UTC (`+00:00`). El servicio las fija desde Python, porque el PostgreSQL efímero de los tests toma la zona del sistema. El frontend muestra la hora local.
+- **Alternativas descartadas:**
+  - Guardar solo el mensaje del usuario cuando falla el agente: el backoffice no vería las fallas.
+  - Guardar de nuevo el mensaje en cada reintento: al recuperar la conversación se vería repetido.
+  - Crear una conversación nueva en silencio ante un ID inexistente: oculta el problema y cambia el ID sin que el frontend lo pida.
+  - Usar la zona horaria de la sesión de PostgreSQL: difiere entre el contenedor y los tests.
+- **Consecuencias:** La spec queda acordada y se puede implementar sin cambios de esquema.
+
+## D-009: Baja lógica al iniciar una nueva conversación y frontend del chat
+
+- **Fecha:** 2026-12-17T21:30-03:00 · **Estado:** vigente
+- **Contexto:** La spec `specs/frontend-chat.md` dejó abiertos el comportamiento de "Nueva conversación" (pendiente en la US #4 y en D-005.3), qué hacer con el frontend heredado y cómo mostrar Markdown.
+- **Decisión:**
+  1. **Baja lógica:** al confirmar "Nueva conversación", el frontend olvida el ID y le pide al backend que marque la conversación con `activa = false`, con `POST /api/v1/chat/conversations/<id>/close`. Reemplaza D-005.3 y el punto "marcar la conversación como inactiva" de D-003.2.
+     - La API pública trata una conversación inactiva como inexistente: `GET` y `POST /messages` responden `404 conversation_not_found`. El backoffice la sigue mostrando, con la insignia "Inactiva".
+     - El endpoint es idempotente. Si la llamada falla, el frontend no reintenta: el ID ya se olvidó en el dispositivo.
+  2. **"Nueva conversación"** está deshabilitado mientras la conversación está vacía, mientras se procesa una consulta y mientras se recupera la conversación.
+  3. **Frontend heredado:** se elimina el código que apunta al mock o que queda fuera del MVP (preguntas frecuentes, `alert-service`, `messages.component`, `tipos_http.ts`, `global-styles.css`). Las preguntas frecuentes y los pendientes extra se retoman cuando el MVP esté estable.
+  4. **Markdown:** `marked` (dependencia nueva) más el sanitizador de Angular (`[innerHTML]`); los enlaces abren en otra pestaña.
+  5. **Detalles:** Enter envía y Shift+Enter hace salto de línea; el vencimiento de 24 h se renueva al enviar; la hora se muestra `HH:mm`, con fecha si no es de hoy; si la recuperación falla, no se puede enviar hasta reintentarla.
+- **Alternativas descartadas:**
+  - Solo olvidar el ID en el dispositivo (D-005.3): el backoffice no distinguiría las conversaciones abandonadas de las vigentes.
+  - Borrar la conversación: se pierde el registro (RF 07).
+  - `ngx-markdown`: suma el módulo y `prismjs` sin beneficio; DOMPurify: el sanitizador de Angular ya cubre el caso.
+- **Consecuencias:** cambio de contrato en `specs/backend-api-chat.md` (endpoint de cierre y `activa` en `GET`/`POST`), sin cambio de esquema.
+
+## D-010: Botón flotante, widget y criterio de móvil
+
+- **Fecha:** 2026-12-17T21:10-03:00 · **Estado:** vigente
+- **Contexto:** El incremento 2 de `specs/frontend-chat.md` (botón flotante y widget, US #10 y #15) necesitaba definir cuándo la interfaz es móvil, cuándo se recupera la conversación y qué muestra el botón flotante. Los mockups y las historias diferían en el texto del aviso en móvil.
+- **Decisión:**
+  1. **Móvil:** ventana de menos de 768 px de ancho (punto `md` de Ionic) o de menos de 560 px de alto (celular en horizontal). Se resuelve con CSS.
+  2. **Aviso en móvil:** la barra del mockup `mobile-minimizado`, con "Asistente virtual · Toca para continuar donde lo dejaste" (elegido por Pedro, aunque las US #10 y #15 dicen "Tienes una conversación en curso · Continuar donde la dejaste", que se usa en escritorio).
+  3. **"Siempre visible"** (D-004.2): en todas las páginas y siempre que el asistente esté cerrado; con el widget abierto, el botón se oculta.
+  4. **Minimizar** oculta la vista sin destruirla: conserva el texto a medio escribir y el desplazamiento, además de la conversación y la consulta en curso.
+  5. **Recuperación al cargar la página** (no al abrir): el aviso de conversación en curso sale del mismo estado y el chat abre ya cargado.
+- **Alternativas descartadas:**
+  - Recuperar al abrir el widget (literal de la US #15 regla 1): el aviso dependería solo de `localStorage` y podría anunciar una conversación ya dada de baja.
+  - Detectar móvil por plataforma (`Platform.is('mobile')`) o por puntero: no reacciona al tamaño de la ventana.
+  - El texto de las historias también en móvil.
+- **Consecuencias:** un `GET` por carga de página para quien tiene un ID guardado. Las US #10 y #15 tienen un texto distinto del implementado en móvil: hay que proponer el cambio en Taiga.
+
+## D-011: Aviso breve, pantalla completa y animaciones del asistente
+
+- **Fecha:** 2026-12-17T21:45-03:00 · **Estado:** vigente
+- **Contexto:** Después de probar el incremento 2, Pedro pidió que el aviso del botón flotante no quede fijo, el botón de pantalla completa en escritorio y animaciones que indiquen qué es interactivo.
+- **Decisión:**
+  1. **Aviso breve en escritorio:** la burbuja del botón flotante se ve 5 s al aparecer el botón (carga, minimizar) o al cambiar el aviso, y luego solo con hover o foco de teclado. En móvil la barra de conversación en curso queda fija (D-010.2).
+  2. **Pantalla completa en escritorio** (adelanta la US #10 esc. 3): botón entre "Nueva conversación" y "Minimizar"; el chat es modal a pantalla completa; minimizar conserva el modo.
+  3. **Animaciones sutiles** en botones, campo de consulta, ventana y mensajes, desactivadas con `prefers-reduced-motion`.
+- **Alternativas descartadas:** volver siempre al tamaño del widget al reabrir (se eligió conservar lo que dejó el usuario); ocultar el aviso para siempre después de verlo una vez (no recordaría la conversación en curso al minimizar).
+- **Consecuencias:** del incremento 3 queda solo la pestaña propia (US #10 esc. 4).
+
+## D-012: Pestaña propia del asistente
+
+- **Fecha:** 2026-12-17T23:10-03:00 · **Estado:** reemplazada por D-013 (la pestaña propia se eliminó)
+- **Contexto:** La US #10 esc. 4 pide abrir el asistente en una pestaña propia con la misma conversación. Sin sincronización, la página original y la pestaña mostrarían dos versiones de la conversación, y una consulta en curso dejaría la respuesta en una sola de ellas.
+- **Decisión:**
+  1. **Página original bloqueada** (pedido de Pedro): mientras la pestaña propia (`/asistente`) está abierta, el widget de la página original queda cerrado y el botón flotante, bloqueado, con el aviso "El asistente está abierto en otra pestaña".
+  2. **Sincronización al cerrar la pestaña:** la página original se desbloquea y vuelve a cargar la conversación guardada (ID de `localStorage` y `GET` al servidor).
+  3. **Sin pestaña durante una consulta:** "Abrir en otra pestaña" se deshabilita mientras se procesa o se recupera una consulta, para que la respuesta no quede en una página bloqueada.
+  4. **Detección con Web Locks + `BroadcastChannel`:** la pestaña propia toma un lock que el navegador libera al cerrarla, incluso si se cierra de golpe. Sin Web Locks (contexto no seguro) la página original no se bloquea.
+  5. Ruta `/asistente` (como el mockup, aunque el código va en inglés), diferida; el widget se minimiza al abrir la pestaña; foco al campo de consulta al terminar la carga; títulos de página propios.
+- **Alternativas descartadas:**
+  - Dejar las dos vistas activas sin sincronizar (la propuesta inicial): confunde al usuario.
+  - Sincronizar en vivo: más complejo y no necesario para el MVP.
+  - Detectar la pestaña con mensajes periódicos o con la referencia de `window.open`: no detecta un cierre abrupto y se pierde al recargar la página original.
+- **Consecuencias:** `AssistantTabService` y `ChatStore.refresh()`. Con el MVP abierto por la IP de la red local, el bloqueo no funciona (la pestaña propia es solo de escritorio y la demo es en `localhost`).
+
+## D-013: Sin pestaña propia del asistente
+
+- **Fecha:** 2026-12-17T23:40-03:00 · **Estado:** vigente
+- **Contexto:** La pestaña propia (US #10 esc. 4) se implementó según D-012 (commit `67056c6`). Tenía limitaciones: dos pestañas `/asistente` no se sincronizan entre sí, el bloqueo no funciona fuera de `localhost` o HTTPS, y al sincronizar se pierden los avisos locales.
+- **Decisión:** Pedro decidió quitar la funcionalidad. El asistente se usa en el widget, a pantalla completa en escritorio y a pantalla completa en móvil. Reemplaza a D-012 y a la parte de D-004.2 que menciona "abrir en una pestaña propia".
+- **Alternativas descartadas:** conservarla con las limitaciones documentadas.
+- **Consecuencias:**
+  - Se revierte el código de `67056c6`: el botón, la ruta `/asistente`, `AssistantTabService`, `ChatStore.refresh()` y los títulos por ruta.
+  - La US #10 esc. 4 y la fila "Abrir en otra pestaña" de `identidad.md` quedan fuera del MVP. Hay que proponer el cambio en Taiga.
+  - El incremento 3 queda cerrado solo con la pantalla completa (D-011.2).
+
+
+## D-014: Identidad visual del asistente (incremento 4)
+
+- **Fecha:** 2026-12-18T00:10-03:00 · **Estado:** vigente
+- **Contexto:** El incremento 4 de `specs/frontend-chat.md` lleva la interfaz a `referencias/diseno/identidad.md` y a los mockups (US #10 regla 5). Los mockups y el código diferían en algunos detalles, y había que decidir cuáles seguir.
+- **Decisión** (Pedro, sobre la propuesta del agente):
+  1. **Error:** la primera oración del texto en negrita y el resto aparte, como el mockup. Los textos siguen siendo los de la US #3: no se agrega el "Por favor, intente nuevamente más tarde." del mockup.
+  2. **Recuperación:** burbujas de relleno grises, un anillo que gira, "Recuperando tu conversación…" y "Esto tomará solo unos segundos" (texto del mockup).
+  3. **Cancelar:** un arco que gira alrededor del botón mientras se procesa la consulta.
+  4. **Confirmación de "Nueva conversación":** la alerta de Ionic con estilos propios (ícono, botones apilados con el primario arriba), no un diálogo nuevo dentro del widget. Conserva el foco, el Escape y los tests.
+  5. **Burbujas** con esquinas redondeadas parejas, sin la esquina en punta.
+  6. **Campo bloqueado:** gris claro con "Esperando respuesta…", como el mockup. Reemplaza al gris oscuro con "Espera la respuesta para volver a escribir…" que Pedro había pedido el 2026-12-17.
+  7. **Estilos** del asistente en `src/theme/assistant.scss`, incluido desde `angular.json`, por el presupuesto de 2 kB por componente.
+  8. **Íconos del encabezado** sin círculo de fondo en reposo; aparece con el puntero o el foco.
+- **Alternativas descartadas:** el error todo en negrita; solo el texto al recuperar; Cancelar fijo; un diálogo propio dentro del widget (más trabajo y riesgo con el foco); la esquina en punta; conservar el campo gris oscuro; seguir agregando estilos a `global.scss`.
+- **Consecuencias:** cambia un test existente (el texto del campo bloqueado). Quedan fuera del incremento lo que está fuera del MVP en los mockups: preguntas frecuentes, "Abrir en otra pestaña" (D-013) y la bienvenida como burbuja (D-004.3).
+
+## D-015: Aviso de respuesta sin ver y punto del botón flotante
+
+- **Fecha:** 2026-12-18T00:45-03:00 · **Estado:** vigente
+- **Contexto:** Después del incremento 4, Pedro pidió un aviso cuando la respuesta llega con el widget minimizado. También pidió que el punto blanco del botón flotante no esté siempre que haya una conversación en curso, porque confunde.
+- **Decisión:**
+  1. Si una consulta termina con el asistente minimizado, queda "sin ver" hasta abrirlo. El botón flotante lo avisa con el aviso breve de D-011.1, con su propio texto, y lo anuncia a los lectores de pantalla.
+  2. Un error que llega minimizado (por ejemplo, los 100 s agotados) también avisa, con otro texto. Es una interpretación del agente: el usuario está esperando el resultado.
+  3. El punto blanco solo marca una respuesta sin ver. El aviso de conversación en curso (D-010, US #10 esc. 5) se mantiene, sin el punto.
+- **Alternativas descartadas:** avisar solo de las respuestas y no de los errores; un toast de Ionic aparte (duplicaría el aviso que ya tiene el botón flotante).
+- **Consecuencias:** cambia un test del incremento 2 (el punto con una conversación recuperada).
