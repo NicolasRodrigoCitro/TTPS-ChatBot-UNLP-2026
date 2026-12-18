@@ -29,7 +29,7 @@
 
 1. PR de `frontend` a `dev` (conservar el `.gitignore` de `frontend`). Comentar en el issue #21 que pasó la prueba (el estado lo cambia Pedro).
 2. `docker-compose.yml`: `OLLAMA_URL` ya usa `http://ollama:11434` por defecto; falta la Base URL de la credencial de n8n en una instalación nueva (ver "Problemas conocidos").
-3. Comentar en Taiga las propuestas de cambio de las US #10 (textos del aviso, "siempre visible", aviso breve, pantalla completa) y #15 (texto en móvil, recuperación al cargar la página), según D-010 y D-011: no se publicaron porque venció la sesión del MCP (2026-12-17). Confirmar en el navegador los ajustes de D-011.
+3. Propuestas de cambio comentadas en Taiga (2026-12-17) en las US #10 (textos del aviso, "siempre visible", aviso breve, pantalla completa) y #15 (texto en móvil, recuperación al cargar la página), según D-010 y D-011: falta que una persona actualice las descripciones. Confirmar en el navegador los ajustes de D-011.
 4. Incremento 3: solo queda la pestaña propia (US #10 esc. 4). Después, el 4 (identidad visual), en el orden de D-003.
 5. Con el MVP estable: eliminar `backend-falso/` (D-007) y retomar preguntas frecuentes (D-009).
 
