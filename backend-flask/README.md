@@ -41,3 +41,23 @@ TEST_DATABASE_URL="postgresql+psycopg2://USUARIO:CLAVE@localhost:5432/chatbot_te
 ```
 
 El nombre de la base tiene que contener `test`, porque los tests borran y recrean sus tablas. No se usa SQLite: el esquema depende de tipos y funciones propios de PostgreSQL.
+
+## Documentos en Qdrant
+
+`reset-db` borra la tabla de documentos pero no la colección `docs` de Qdrant. Los fragmentos que quedan sin documento ("huérfanos") siguen apareciendo en las búsquedas del agente, y un documento nuevo puede recibir el mismo `document_id`.
+
+Para listarlos (solo lee; también marca los `document_id` cuyo título indexado no coincide con el de la base, que suelen ser chunks anteriores a un reinicio de la base con un id reutilizado):
+
+```bash
+docker compose exec flask flask --app app.py qdrant-orphans
+```
+
+Borrar los fragmentos de un `document_id` es destructivo y lo ejecuta una persona, después de revisar el listado:
+
+```bash
+curl -X POST "http://localhost:6333/collections/docs/points/delete?wait=true" \
+  -H "Content-Type: application/json" \
+  -d '{"filter": {"must": [{"key": "metadata.document_id", "match": {"value": ID}}]}}'
+```
+
+Al subir un documento, el backoffice rechaza el contenido que ya está indexado (huella del texto en `metadata.content_fingerprint` y comparación de los fragmentos más largos), y la búsqueda descarta los fragmentos con el mismo texto (`src/utils/document_dedup.py`). Una versión nueva muy parecida a la anterior (por ejemplo, la propuesta del año siguiente con las mismas secciones largas) también se rechaza: hay que eliminar antes la anterior.

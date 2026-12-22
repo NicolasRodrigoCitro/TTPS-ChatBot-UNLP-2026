@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-18T01:00-03:00
+- **Actualizado:** 2026-12-19T21:00-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -25,6 +25,8 @@
 
 ## En curso
 
+- **Agente de n8n y documentos (D-018, 2026-12-19):** herramientas compactas, `consultar_materia` con detección de ambigüedad, prompt más corto, `numPredict`/`keepAlive`, memoria de 4; en Flask, búsqueda limitada y sin repetidos, prefijos de embeddings de nomic y rechazo de contenido repetido al subir. Aplicado en `chatbot_unlp_v9.2.json` y en el backend (`pytest`: 70 pasan; herramientas probadas contra las APIs reales). **Falta:** publicar el workflow en n8n (el MCP de n8n no respondía), probar con el sistema levantado, volver a cargar los documentos y revisar huérfanos con `qdrant-orphans`. Análisis: `reportes/2026-12-19-agente-contexto-y-tokens.md`. Sin commit (cambios en `dev` junto con los de otras sesiones).
+
 - **Backlog de Taiga coordinado (2026-12-17):** hay comentarios con cambios propuestos en las US #2 a #13, historias nuevas #14 a #20 y la plantilla en la wiki (`plantilla-historia-de-usuario`). Ya se aplicaron a las descripciones de las US #3, #4 y #5 (con la etiqueta `backend` en la #5), salvo los textos corregidos de los escenarios 2 y 4 de la US #3. Falta revisar el resto, archivar la US #1 y decidir si se unifican las US #12 y #13.
 
 ## Siguiente paso
@@ -46,11 +48,11 @@
 
 ## Problemas conocidos
 
-- **El agente exponía detalles internos** (capa `ia`, issue #21 en Taiga): ajustados el prompt, `numCtx` 4096 (antes 2048, se truncaba el contexto), `temperature` 0.2 y los errores de tres herramientas, en n8n (publicado por MCP) y en `chatbot_unlp_v9.2.json`. Pedro lo probó el 2026-12-17 y funciona. Limitante conocida: `llama3.2` (3B) por el hardware; los ajustes reducen el problema pero no lo eliminan. Si una consulta supera los 90 s, bajar `numCtx` a 4096.
+- **El agente exponía detalles internos** (capa `ia`, issue #21 en Taiga): ajustados el prompt, `numCtx` 4096 (antes 2048, se truncaba el contexto), `temperature` 0.2 y los errores de tres herramientas, en n8n (publicado por MCP) y en `chatbot_unlp_v9.2.json`. Pedro lo probó el 2026-12-17 y funciona. Limitante conocida: `llama3.2` (3B) por el hardware; los ajustes reducen el problema pero no lo eliminan. Las causas de las demoras (contexto, tokens y modelo descargado) y lo aplicado están en D-018.
 - **Ollama con el perfil `llm`:** n8n no llegaba a `host.docker.internal:11434` (tiempo de conexión agotado, probablemente el firewall del host). Se resolvió cambiando la Base URL de la credencial "Ollama account" de n8n a `http://ollama:11434`, y `OLLAMA_URL` en el `.env` (lo usa Flask para embeddings). `docker-compose.yml` ya usa `http://ollama:11434` por defecto para Flask; la credencial de n8n se configura a mano en una instalación nueva.
 - **Backoffice, estado de los mensajes:** corregido en `frontend` (`conversation/view.html` mostraba siempre "OK" porque leía `conversacion.estado`, que no existe; ahora usa el estado de cada mensaje).
 - **Bug en `dev`:** `conversation_controller.view` lee `conversacion.mensajes` antes de comprobar si la conversación existe, así que con un UUID inexistente devuelve un error 500 (US #11).
-- **Workflow n8n (v9.2, antes v9.1):** tiene una URL de ngrok vieja (en la rama del chat de n8n, no en el webhook que usa Flask). La memoria ya está en `contextWindowLength: 10` en el archivo, pero hay que reimportarlo en n8n.
+- **Workflow n8n (v9.2, antes v9.1):** tiene una URL de ngrok vieja (en la rama del chat de n8n, no en el webhook que usa Flask). La memoria pasó a `contextWindowLength: 4` (D-018).
 - **npm en el sandbox del agente:** la caché `~/.npm` es de solo lectura; usar `npm_config_cache=$TMPDIR/npm-cache`.
 - **`.agents/`, `.claude/` y `context/` ignorados en `dev`:** el `.gitignore` de `dev` los excluye. En `frontend` ya está corregido (D-007); llega a `dev` con el PR de `frontend`. Al resolver ese PR, conservar el `.gitignore` de `frontend`.
 - **Permisos del rol "AGENT" en Taiga:** puede editar páginas de la wiki y borrar enlaces, lo que D-001 no permite. Un administrador tiene que quitar esos permisos.

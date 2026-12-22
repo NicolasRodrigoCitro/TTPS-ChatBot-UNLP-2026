@@ -134,18 +134,20 @@ El workflow activo es `n8n/workflows/chatbot_unlp_v9.2.json` (en n8n se llama "I
 2. Crear la credencial **"Ollama account"** con Base URL `http://ollama:11434` (el servicio del perfil `llm`) y asignarla al nodo "Ollama Chat Model" (también la usa "Embeddings Ollama", que no está conectado). No usar `host.docker.internal`: desde el contenedor de n8n puede no llegar (firewall del host).
 3. Comprobar lo que ya trae el archivo:
    - Webhook `POST /webhook/chatbot-unlp`, que es el que llama Flask (`N8N_WEBHOOK_ASK`).
-   - "Ollama Chat Model": `llama3.2:latest`, `temperature` 0.2 y `numCtx` 4096. Con más contexto responde mejor, pero puede superar los 90 s que espera Flask.
-   - "Simple Memory": 10 mensajes por conversación, con la clave `sessionId` que envía Flask (el ID de la conversación).
+   - "Ollama Chat Model": `llama3.2:latest`, `temperature` 0.2, `numCtx` 4096, `numPredict` 512 (tope de la respuesta) y `keepAlive` 24h. Con más contexto responde mejor, pero puede superar los 6 minutos que espera Flask. El porqué de estos valores está en `context/reportes/2026-12-19-agente-contexto-y-tokens.md`.
+   - "Simple Memory": los últimos 4 intercambios de la conversación, con la clave `sessionId` que envía Flask (el ID de la conversación).
    - Herramientas que consultan los documentos: `buscar_en_documentos` → `http://flask:5000/document/api/search` y `consultar_documentos_disponibles` → `http://flask:5000/document/api/list`. Dentro de Docker se usan nombres de servicio, no `localhost`.
-4. Las otras ramas del workflow no las usa la API de chat: el disparador de chat de n8n ("When chat message received") va a un nodo "HTTP Request" con una URL de ngrok vieja, y la ingesta de PDF por formulario o webhook usa embeddings de Gemini. Se pueden dejar como están.
+4. Las otras ramas del workflow no las usa la API de chat: el disparador de chat de n8n ("When chat message received") va a un nodo "HTTP Request" con una URL de ngrok vieja, y la ingesta de PDF por formulario o webhook (desactivada) usa embeddings de Gemini y la colección `backup`, que nadie lee: no sirve como respaldo de la carga del backoffice. Se pueden dejar como están.
 5. Activar (publicar) el workflow.
 6. Para usar Groq o Gemini en lugar de Ollama: cargar su credencial y conectar su nodo como modelo del agente ("AI Agent1"), en lugar de "Ollama Chat Model".
 
-Herramientas del agente: `consultar_materias`, `consultar_detalle_materia`, `consultar_horarios_aulas`, `consultar_cartelera_materia`, `consultar_calendario`, `consultar_planes`, `consultar_novedades_general`, `consultar_ocupacion_aula`, `consultar_aulas`, `buscar_en_documentos` y `consultar_documentos_disponibles`.
+Herramientas del agente: `consultar_materia` (cartelera, horarios, inicio y programa de una materia, buscada por el nombre que escribe el estudiante; si hay varias, responde con sus diferencias), `consultar_materias`, `consultar_calendario`, `consultar_planes`, `consultar_novedades_general`, `consultar_ocupacion_aula`, `consultar_aulas`, `buscar_en_documentos` y `consultar_documentos_disponibles`. Devuelven textos cortos a propósito: el contexto del modelo es chico.
 
 ### Cargar documentos
 
-En el backoffice, **Documentos → Nuevo documento**. Los PDF se dividen por secciones y se generan embeddings con el prefijo `passage: ` (las consultas usan `query: `), que se indexan en la colección `docs` de Qdrant. Si cambia el modelo de embeddings, hay que borrar los documentos y volver a subirlos: los vectores viejos son incompatibles.
+En el backoffice, **Documentos → Nuevo documento**. Los PDF se dividen por secciones, se generan embeddings con el prefijo que espera el modelo (`search_document: ` y `search_query: ` para `nomic-embed-text`; `passage: ` y `query: ` para e5) y se indexan en la colección `docs` de Qdrant. Si cambia el modelo o el prefijo de embeddings, hay que borrar los documentos y volver a subirlos: los vectores viejos son incompatibles (los cargados antes del 2026-12-19 usan el prefijo de e5).
+
+No se puede cargar dos veces el mismo contenido, aunque cambien el título o el nombre del archivo: se compara una huella del texto y, si no coincide, los fragmentos más largos contra los ya indexados. Ver `backend-flask/README.md` para los fragmentos huérfanos en Qdrant.
 
 ### Probar el chat contra el backend real
 

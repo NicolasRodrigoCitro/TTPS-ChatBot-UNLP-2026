@@ -52,7 +52,30 @@ def create_app(env='development', static_folder=None):
     def reset_db_command():
         reset_db()
 
-    
+    @app.cli.command('qdrant-orphans')
+    def qdrant_orphans_command():
+        """Lista los document_id de Qdrant sin documento en la base, o con otro título.
+
+        reset-db borra la tabla de documentos pero no Qdrant: esos chunks siguen apareciendo
+        en las búsquedas del agente, y un documento nuevo puede recibir el mismo id (por eso
+        también se compara el título). Solo lee; para borrarlos, ver backend-flask/README.md.
+        """
+        from src.utils.qdrant_service import QdrantService
+
+        summary = QdrantService().summarize_documents()
+        titles = {doc.id: doc.title for doc in db.session.query(Document).all()}
+        found = False
+        for doc_id, entry in sorted(summary.items(), key=lambda item: str(item[0])):
+            indexed = ", ".join(sorted(str(t) for t in entry['titles']))
+            if doc_id not in titles:
+                print(f"document_id={doc_id}: {entry['chunks']} chunks sin documento en la base (título indexado: {indexed})")
+                found = True
+            elif titles[doc_id] not in entry['titles']:
+                print(f"document_id={doc_id}: {entry['chunks']} chunks con otro título (indexado: {indexed}; "
+                      f"en la base: {titles[doc_id]}). Probablemente son de un documento anterior a reset-db.")
+                found = True
+        if not found:
+            print("No hay chunks huérfanos en Qdrant.")
 
     return app
 
