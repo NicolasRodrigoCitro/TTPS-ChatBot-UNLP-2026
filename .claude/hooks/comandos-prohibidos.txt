@@ -2,9 +2,9 @@
 # Las líneas vacías y las que empiezan con # se ignoran.
 
 # --- Genéricos ---
-git[[:space:]]+push([[:space:]].*)?[[:space:]](--force|-f)([[:space:]]|$)
-git[[:space:]]+reset[[:space:]]+--hard
-git[[:space:]]+clean[[:space:]]+-[a-z]*f
+# Descartar cambios fuera de un worktree. Se permite con "git -C .claude/worktrees/<tema> ...".
+git([[:space:]]+-c[[:space:]]+([^.[:space:]][^[:space:]]*|\.([^c[:space:]][^[:space:]]*)?|[^[:space:]]*\.\.[^[:space:]]*)|[[:space:]]+-[^c[:space:]][^[:space:]]*)*[[:space:]]+reset[[:space:]]+(.*[[:space:]])?--hard
+git([[:space:]]+-c[[:space:]]+([^.[:space:]][^[:space:]]*|\.([^c[:space:]][^[:space:]]*)?|[^[:space:]]*\.\.[^[:space:]]*)|[[:space:]]+-[^c[:space:]][^[:space:]]*)*[[:space:]]+clean[[:space:]]+(.*[[:space:]])?(-[a-z]*f|--force)
 rm[[:space:]]+-[a-z]*r[a-z]*[[:space:]]+(/|~|\$HOME)([[:space:]]|$)
 drop[[:space:]]+(database|schema)
 truncate[[:space:]]+(table[[:space:]]+)?[a-z_"]
@@ -20,5 +20,13 @@ docker[[:space:]]+volume[[:space:]]+(rm|prune)
 # Borrado de colecciones de Qdrant por API.
 curl[[:space:]].*(-x|--request)[[:space:]]*delete.*collections
 curl[[:space:]].*collections.*(-x|--request)[[:space:]]*delete
-# Push directo a las ramas protegidas dev y main (D-007).
-git[[:space:]]+push([[:space:]].*)?[[:space:]]([^[:space:]]*:)?(refs/heads/)?(main|dev)([[:space:]]|$)
+# Push y PR: los hace siempre el usuario, a cualquier rama y con cualquier opción de git.
+git([[:space:]]+-c[[:space:]]+[^[:space:]]+|[[:space:]]+-[^c[:space:]][^[:space:]]*)*[[:space:]]+push([[:space:]]|$)
+gh[[:space:]]+pr[[:space:]]+(create|merge)([[:space:]]|$)
+# Integrar trabajo en la carpeta principal (suele estar en dev). Se permite, con permiso del
+# usuario, dentro de un worktree: "git -C .claude/worktrees/<tema> merge ...".
+git([[:space:]]+-c[[:space:]]+([^.[:space:]][^[:space:]]*|\.([^c[:space:]][^[:space:]]*)?|[^[:space:]]*\.\.[^[:space:]]*)|[[:space:]]+-[^c[:space:]][^[:space:]]*)*[[:space:]]+(merge|pull|rebase|cherry-pick|am)([[:space:]]|$)
+# Mover, forzar, recrear o borrar dev y main (crear otra rama a partir de dev sí se permite).
+git([[:space:]]+-c[[:space:]]+[^[:space:]]+|[[:space:]]+-[^c[:space:]][^[:space:]]*)*[[:space:]]+branch[[:space:]]+(.*[[:space:]])?(-[dmcf]|--force|--delete|--move|--copy)[[:space:]]+(.*[[:space:]])?(dev|main)([[:space:]]|$)
+git([[:space:]]+-c[[:space:]]+[^[:space:]]+|[[:space:]]+-[^c[:space:]][^[:space:]]*)*[[:space:]]+(switch|checkout|worktree[[:space:]]+add)[[:space:]]+(.*[[:space:]])?(-[bc]|--force-create)[[:space:]]+(dev|main)([[:space:]]|$)
+git([[:space:]]+-c[[:space:]]+[^[:space:]]+|[[:space:]]+-[^c[:space:]][^[:space:]]*)*[[:space:]]+(fetch[[:space:]].*:|update-ref[[:space:]].*)(refs/heads/)?(dev|main)([[:space:]]|$)

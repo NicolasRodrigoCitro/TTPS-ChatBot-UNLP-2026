@@ -88,7 +88,7 @@
 
 ## D-005: Sesión anónima, API de chat y contexto de la conversación
 
-- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente (un punto reemplazado por D-009)
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente (un punto reemplazado por D-009 y los tiempos de espera por D-019)
 - **Contexto:** No había API de chat para el frontend: el endpoint `POST /api/chat` estaba en el controlador de WhatsApp, que `dev` eliminó. RF 01 pide recuperar la conversación desde el dispositivo, y RF 07 pide registrarla.
 - **Decisión:**
   1. **Nosotros implementamos** la API de chat y el guardado de la conversación y sus mensajes, usando los modelos de `dev` (`Conversacion`, `Mensaje`, `EstadoRespuesta`). Otro integrante genera el título automático a partir de la charla.
@@ -260,3 +260,79 @@
   3. El punto blanco solo marca una respuesta sin ver. El aviso de conversación en curso (D-010, US #10 esc. 5) se mantiene, sin el punto.
 - **Alternativas descartadas:** avisar solo de las respuestas y no de los errores; un toast de Ionic aparte (duplicaría el aviso que ya tiene el botón flotante).
 - **Consecuencias:** cambia un test del incremento 2 (el punto con una conversación recuperada).
+
+## D-016: Preguntas frecuentes como propuesta, registradas en la conversación
+
+- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente
+- **Contexto:** Con el MVP estable se retoman las preguntas frecuentes (D-003, D-009). La gestión desde el backoffice no estaba definida, y Pedro propuso que un agente arme las preguntas a partir de las consultas reales. Spec: `specs/faq.md`.
+- **Decisión:**
+  1. **Dos etapas, como propuesta para el cliente** (no hay RF en el SRS), en la rama `feature/faq`. Primero, la carga manual en el backoffice (US #18, #19). Después, las sugerencias a partir de las consultas reales (US #22).
+  2. **Modelo:** cada pregunta frecuente tiene estado (`BORRADOR`, `PUBLICADA`, `INACTIVA`), origen (`MANUAL`, `SUGERIDA`) y orden numérico. No se borra: se desactiva. El chat muestra como mucho 6 publicadas, y el backoffice no deja publicar una séptima.
+  3. **Elegir una pregunta frecuente se registra en la conversación**, como un par pregunta y respuesta marcado, sin consultar al modelo. Si la última respuesta es de una pregunta frecuente, Flask agrega en la consulta siguiente, solo en lo que envía a n8n, el contexto de esa pregunta y su respuesta, porque la memoria de n8n no lee la base de Flask. Reemplaza la regla 3 de la US #18 y lo que decía D-003.2 ("no se guardan en la conversación").
+  4. **Bienvenida:** burbuja fija del asistente al inicio, que no se guarda. Reemplaza lo que D-004.3 dejaba fuera.
+  5. **Sugerencias:**
+     - Hay un interruptor en la página de pausa, visible en el estado del sistema y apagado por defecto. Se generan solo a pedido de un administrador.
+     - Las consultas se agrupan por similitud de embeddings, sin modelo de lenguaje, con filtros fijos: datos personales detectables, malas palabras, consultas cortas y consultas que vienen de una pregunta frecuente. Un grupo es frecuente si reúne al menos 3 conversaciones distintas.
+     - La respuesta propuesta la redacta el agente actual, por grupo y a pedido.
+     - Todo queda en borrador hasta que un administrador lo revise, lo edite y lo publique.
+  6. **Sin Alembic por ahora (D-017):** la marca de pregunta frecuente va en una tabla aparte (`faq_consulta`), que se crea sin tocar las tablas existentes.
+- **Alternativas descartadas:**
+  - Que el modelo lea todas las consultas y escriba las preguntas: no alcanza con `llama3.2` 3B, y el texto de los estudiantes entraría al prompt del generador.
+  - No registrar la pregunta elegida: se pierden la estadística y el contexto para seguir preguntando.
+  - Que la validez dependa de mencionar una materia: no hay un catálogo de materias en el sistema.
+- **Consecuencias:**
+  - Se crea la US #22. Hay propuestas comentadas en las US #18 y #19.
+  - El temporizador de las sugerencias, el bloqueo de datos personales en el chat y una API de estadísticas quedan para después.
+
+## D-017: Orden de las integraciones futuras: Alembic y despliegue unificado
+
+- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación; cada paso se detalla al empezarlo)
+- **Contexto:** Pedro trabaja en paralelo en `feature/faq` y `fix/llm-gpu-cuda`, que salen de `dev`. Hoy no hay migraciones: `reset-db` borra todo, y para usar el sistema hay que levantar Docker Compose con perfiles y aparte, en desarrollo, el frontend con `npm start`.
+- **Decisión:** en este orden.
+  1. **Integrar `feature/faq` y `fix/llm-gpu-cuda` en `dev`**, por PR. Hasta entonces, ninguna de las dos adopta Alembic: `feature/faq` usa la tabla `faq_consulta` (D-016.6).
+  2. **Alembic**, en la rama `fix/migracion-alembic` (sin tilde en el nombre: los nombres de rama con tilde dan problemas en algunas terminales y herramientas), creada desde `dev` después del paso 1, con PR a `dev`:
+     - Alembic directo, porque Flask-Migrate necesita Flask-SQLAlchemy y el proyecto usa `flask-sqlalchemy-lite`. Usa `Base.metadata` y la URL de la base de la configuración de Flask.
+     - Una revisión base con el esquema de `dev` en ese momento, incluidas las tablas de preguntas frecuentes.
+     - Las bases que ya existen se marcan con `alembic stamp head`, sin recrearlas. Cada integrante lo hace en la suya, así que hay que avisar al equipo.
+     - La imagen de Flask aplica `alembic upgrade head` al arrancar.
+     - `reset-db` se conserva (borra, recrea y siembra) y deja la base marcada en la última revisión.
+     - Opcional: pasar la marca de `faq_consulta` a una columna `mensaje.faq_id`, con una migración.
+  3. **Despliegue unificado**, en una rama nueva desde `dev` después del paso 2 (nombre a definir, por ejemplo `infra/compose-unificado`):
+     - Un solo `docker compose up` levanta todo: Flask, PostgreSQL, n8n, Qdrant, Ollama con la descarga de modelos (`ollama-init`) y el frontend con nginx. Los perfiles dejan de ser necesarios para el sistema; el de `mcp` (Taiga) es una herramienta del agente y puede quedar aparte.
+     - Ni el despliegue ni la guía de uso piden npm. `npm start` queda, si se quiere, solo para desarrollar el frontend.
+- **Puntos a resolver en el paso 3:**
+  - GPU opcional: depende de lo que deje `fix/llm-gpu-cuda`. Una reserva de GPU falla en una máquina sin NVIDIA, así que hace falta una variante o un archivo de override.
+  - Que n8n arranque configurado: importar el workflow v9.2 y la credencial de Ollama (`http://ollama:11434`), hoy manuales.
+  - Las migraciones al arrancar (paso 2), `healthcheck` y `depends_on` para el orden de arranque.
+  - La URL de la API en el build del frontend.
+  - La primera descarga de los modelos, que es lenta.
+- **Alternativas descartadas:** adoptar Alembic dentro de `feature/faq`: lo ataría a una funcionalidad que el cliente todavía puede rechazar, y chocaría con la otra rama en curso.
+- **Consecuencias:** hasta el paso 2, los cambios de esquema se limitan a tablas nuevas, que se crean sin borrar datos.
+
+## D-018: Herramientas del agente compactas y deterministas, y contenido repetido en los documentos
+
+- **Fecha:** 2026-12-19T21:00-03:00 · **Estado:** vigente (pendiente de probar con el sistema levantado)
+- **Contexto:** con `llama3.2` (3B) en CPU y `numCtx` 4096, las herramientas devolvían textos que no entraban en el contexto (búsqueda en documentos con 20 fragmentos, calendario de ~20.000 caracteres). El modelo perdía instrucciones, copiaba listas (280 s en una consulta), mostraba datos técnicos, inventaba slugs y una fecha de final. Además, un mismo contenido cargado dos veces (o huérfano en Qdrant tras `reset-db`) aparecía duplicado. Análisis completo en `context/reportes/2026-12-19-agente-contexto-y-tokens.md`.
+- **Decisión:**
+  1. Lo que el modelo hacía mal se hace en código: `consultar_materia` busca la materia por el nombre que escribe el estudiante (reemplaza a `consultar_cartelera_materia`, `consultar_detalle_materia` y `consultar_horarios_aulas`). Si coincide con varias, responde `AMBIGUA` con lo que las diferencia (año, semestre, correlativas) y el asistente pregunta.
+  2. Cada herramienta devuelve un texto corto, sin datos técnicos, con respuestas homogéneas `SIN_RESULTADOS`, `NO_DISPONIBLE` o `AMBIGUA`. Presupuesto orientativo: hasta ~2.500 caracteres por herramienta.
+  3. Ollama con `numPredict` 512 y `keepAlive` 24h (y `OLLAMA_KEEP_ALIVE` en Compose); agente con `maxIterations` 5; memoria de 4 intercambios.
+  4. Contenido repetido: huella del texto en los metadatos de Qdrant y comparación de los fragmentos más largos al subir; la búsqueda descarta textos repetidos y devuelve como máximo 5 fragmentos. Sin cambios de esquema.
+  5. Prefijos de embeddings según el modelo (`search_document:`/`search_query:` para nomic).
+  6. No se agrega un segundo agente con el hardware actual: duplicaría las llamadas al modelo. Con más hardware, primero un modelo mejor y más contexto; después, si hace falta, un clasificador previo, y recién luego sub-agentes (reporte, sección 9).
+- **Alternativas descartadas:** subir `numCtx` (más memoria y prefill en CPU, y no evita que el modelo copie listas); una columna de huella en `documents` (exige `reset-db`, D-017); un orquestador con sub-agentes ahora.
+- **Consecuencias:**
+  - Los documentos ya cargados deben volver a subirse (prefijo nuevo y huella).
+  - El workflow se edita por MCP y en `chatbot_unlp_v9.2.json`; las herramientas repiten sus utilidades comunes porque los nodos Code no comparten código.
+  - Comando de solo lectura `flask --app app.py qdrant-orphans` para los fragmentos huérfanos.
+
+## D-019: Tiempos de espera de 6 minutos y documentos sin versionar
+
+- **Fecha:** 2026-12-22T11:00-03:00 · **Estado:** vigente
+- **Contexto:** con el modelo local, algunas respuestas superan los 90 s que esperaba Flask (D-018). Además, los PDF de ejemplo de `data/` estaban versionados, pero esa carpeta es donde el backoffice guarda y borra los documentos.
+- **Decisión:**
+  1. Flask espera a n8n hasta 360 s por defecto (`N8N_TIMEOUT_SECONDS`), y el frontend espera como máximo 360 s. Reemplaza los valores de D-005.4.
+  2. El contenido de `data/` no se versiona, salvo su `README.md`. Se quitan del repositorio los dos PDF de ejemplo y sus archivos de depuración.
+- **Consecuencias:**
+  - Con el mismo tiempo en ambos lados, si se agota, el frontend puede cortar antes de recibir el error del backend y mostrar el de conexión. D-005 lo evitaba con un margen de 10 s.
+  - Los PDF siguen en el historial de git. Al actualizar `dev`, git borra las copias versionadas en las demás computadoras.

@@ -46,6 +46,9 @@ logs/
 
 # Local data (SQLite DB and artifacts)
 data/docs.sqlite
+# Documentos cargados desde el backoffice
+data/*
+!data/README.md
 
 n8n/data
 n8n/.env
@@ -74,3 +77,4 @@ ollama_data/
 n8n/data/
 *.sqlite
 .claude/settings.local.json
+.claude/worktrees/

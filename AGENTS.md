@@ -12,7 +12,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 - `frontend/`: interfaz de chat (Ionic/Angular). Es el componente principal de este trabajo.
 - `backend-flask/`: API y backoffice (Flask). Aquí va la API de chat (US #16). El resto es heredado y no se modifica salvo que la integración lo exija (D-003).
 - `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp_v9.2.json` (en n8n: "Ingesta Universal PDFs - Optimizado"; se edita por MCP y el archivo se mantiene igual); las otras versiones no se modifican.
-- `data/`: PDF de ejemplo. No se modifica.
+- `data/`: documentos cargados desde el backoffice. No se versiona, salvo su `README.md` (D-019).
 - `backend-flask/templates/chat.html`: página de chat heredada. No se modifica.
 - `docker-compose.yml`: servicios del sistema completo, más los perfiles `frontend` (interfaz de chat compilada y servida con nginx en :4200), `llm` (Ollama) y `mcp` (Taiga).
 - `.claude/` y `.agents/`: configuración de agentes. Las skills y el subagente `reviewer` son genéricos: no se les agrega contexto del proyecto.
@@ -71,7 +71,7 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - WhatsApp está fuera del desarrollo; su código heredado se elimina (D-002, D-007).
 - Alcance y prioridades del MVP, versiones aceptadas y lo que queda fuera (D-003).
 - Comportamiento de la interfaz: botón flotante, widget, pantalla completa, móvil a pantalla completa, envío, cancelación y errores (D-004; la pestaña propia se descartó en D-013).
-- Sesión anónima: el servidor genera el UUID, el frontend lo guarda en `localStorage` con vencimiento de 24 h, y los tiempos de espera son 90 s en Flask y 100 s en el frontend (D-005).
+- Sesión anónima: el servidor genera el UUID, el frontend lo guarda en `localStorage` con vencimiento de 24 h, y los tiempos de espera son de 6 minutos en Flask y en el frontend (D-005, D-019).
 - Backlog: etiquetas por capa (`frontend`, `backend`, `backoffice`, `ia`, `infra`), sin épicas (D-006).
 - Flujo de trabajo: código en inglés y documentación en español; `pytest` para el backend; flujo de ramas con PR a `dev` y luego a `main`; `context/` versionado (D-007).
 - "Nueva conversación" da de baja la conversación (`activa = false`, la API pública la trata como inexistente); frontend del mock eliminado; Markdown con `marked` + sanitizador de Angular (D-009).
@@ -80,6 +80,9 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Sin pestaña propia: la US #10 esc. 4 queda fuera del MVP; el asistente se usa en el widget o a pantalla completa (D-013, reemplaza a D-012).
 - Identidad visual: error con la primera oración en negrita, recuperación con esqueleto, arco que gira en Cancelar, alerta de Ionic con estilos propios, campo bloqueado gris claro "Esperando respuesta…", estilos en `theme/assistant.scss` (D-014).
 - Respuesta que llega minimizado: aviso breve en el botón flotante y anuncio para lectores de pantalla; el punto blanco solo marca una respuesta sin ver (D-015).
+- Preguntas frecuentes (propuesta, rama `feature/faq`): carga manual primero y sugerencias a partir de las consultas después, siempre con aprobación; la pregunta elegida se registra en la conversación y da contexto a la consulta siguiente; hasta 6 publicadas; bienvenida fija (D-016).
+- Orden de integraciones futuras: `feature/faq` y `fix/llm-gpu-cuda` a `dev`, después Alembic (`fix/migracion-alembic`) y después un único `docker compose up` con todo, incluido el frontend y el LLM. Hasta Alembic, solo tablas nuevas (D-017).
+- Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `numPredict` 512, `keepAlive` 24h, memoria de 4 intercambios; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
 
 ## Equipo
 
@@ -111,7 +114,7 @@ Si falta una decisión de negocio, permisos, contrato o persistencia, pregunta y
 ### Git
 
 - Se trabaja en ramas de trabajo que llegan a `dev` por PR, y de `dev` a `main` (D-007).
-- Push directo a `dev` o `main`: bloqueado por el hook.
+- El agente no hace push ni PR, ni integra trabajo en `dev` o `main`: lo hace el usuario (bloqueado por el hook).
 
 ### Verificación
 
