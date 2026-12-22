@@ -24,7 +24,7 @@ El estudiante usa el chat contra `backend-flask` (sin el mock): envía consultas
 
 ### Configuración (`src/environments/`)
 
-- `environment.ts` y `environment.prod.ts`: `chatApiUrl: 'http://localhost:5000/api/v1/chat'` y `chatRequestTimeoutMs: 100_000`. En prod el mismo valor, porque la demo es local (D-003).
+- `environment.ts` y `environment.prod.ts`: `chatApiUrl: 'http://localhost:5000/api/v1/chat'` y `chatRequestTimeoutMs: 360_000`. En prod el mismo valor, porque la demo es local (D-003).
 - Ninguna URL fuera de `environments/` (RNF 03).
 
 ### Envío (US #2)
@@ -41,7 +41,7 @@ El estudiante usa el chat contra `backend-flask` (sin el mock): envía consultas
 |---|---|---|
 | `agent_timeout` | "No pudimos procesar tu consulta en este momento." | Sí |
 | `agent_unavailable`, `internal_error`, otro `5xx` | "Servicio de la Facultad fuera de servicio. No pudimos procesar tu consulta en este momento: haz otra consulta o inténtalo más tarde." | Sí |
-| Sin respuesta (status 0, CORS) o 100 s agotados | "No pudimos conectarnos con el asistente. Revisa tu conexión e inténtalo de nuevo." | Sí |
+| Sin respuesta (status 0, CORS) o 6 minutos agotados | "No pudimos conectarnos con el asistente. Revisa tu conexión e inténtalo de nuevo." | Sí |
 | `invalid_request`, `invalid_message`, otro `4xx` | "No pudimos procesar tu consulta en este momento." | No |
 | `request_cancelled` (409) | Ninguno (ya se mostró "Cancelaste la consulta.") | — |
 | `conversation_not_found` en `POST` | Ninguno: se olvida el ID y se reenvía una vez sin `conversation_id` ni `retry` (D-008.3) | — |
@@ -51,7 +51,7 @@ El estudiante usa el chat contra `backend-flask` (sin el mock): envía consultas
 - Solo la última burbuja de error tiene Reintentar, y solo si no hay otra consulta después.
 - **Quitar advertencias** (pedido de Pedro, 2026-12-17): una burbuja de error que no ofrece Reintentar (la conversación siguió, o no es recuperable) tiene una cruz en la esquina que la quita de la pantalla. Es solo visual: no cambia lo guardado en el servidor.
 - Al recuperar la conversación, una falla guardada seguida de una respuesta del asistente (un Reintentar que funcionó) no se muestra, igual que en la sesión en vivo. Las demás fallas se muestran con la cruz; al recargar vuelven a aparecer.
-- A los 100 s el frontend aborta y además llama a cancelar (spec de la API): si devuelve `conversation_id`, se guarda.
+- A los 6 minutos el frontend aborta y además llama a cancelar (spec de la API): si devuelve `conversation_id`, se guarda.
 
 ### Cancelar (US #14, D-004.6)
 
@@ -89,10 +89,10 @@ Incremento 1 (prioridades 1 y 2 de D-003):
 - [x] **Dado** que no hay ID guardado, **cuando** envío una consulta y la API responde `200`, **entonces** se hace `POST {chatApiUrl}/messages` con `conversation_id: null`, `retry: false` y un `request_id` UUID; veo mi mensaje y la respuesta en Markdown, y `localStorage['chat.conversation'].id` es el `conversation_id` devuelto.
 - [x] Mientras se procesa: indicador visible, campo bloqueado y Cancelar en lugar de Enviar.
 - [x] La segunda consulta lleva el `conversation_id` guardado y actualiza `lastActivity`.
-- [x] `504 agent_timeout`, `502 agent_unavailable`, `500 internal_error`, sin conexión y 100 s agotados muestran su texto de la tabla con Reintentar; `400` muestra su texto sin Reintentar.
+- [x] `504 agent_timeout`, `502 agent_unavailable`, `500 internal_error`, sin conexión y 6 minutos agotados muestran su texto de la tabla con Reintentar; `400` muestra su texto sin Reintentar.
 - [x] Un error con `conversation_id` (primera consulta) deja ese ID guardado.
 - [x] Reintentar reenvía el mismo texto con `retry: true`, el `conversation_id` conocido y un `request_id` nuevo; en pantalla el mensaje del usuario aparece una sola vez y la burbuja de error se reemplaza por el resultado.
-- [x] Al vencer los 100 s se aborta la petición y se llama a cancelar con su `request_id`.
+- [x] Al vencer los 6 minutos se aborta la petición y se llama a cancelar con su `request_id`.
 - [x] Cancelar aborta la petición, llama a `POST /requests/<request_id>/cancel`, muestra "Cancelaste la consulta." sin Reintentar y desbloquea el campo; si la respuesta del cancel trae `conversation_id`, se guarda.
 - [x] `404 conversation_not_found` en `POST` → se borra el ID y se reenvía una vez sin `conversation_id`; no se muestra error.
 - [x] Al abrir con un ID vigente se hace `GET /conversations/<id>` y se muestran los mensajes en orden con su hora local; los de `status` `timeout`/`agent_error` se ven como error sin Reintentar.

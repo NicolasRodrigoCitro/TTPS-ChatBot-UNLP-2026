@@ -23,7 +23,7 @@ services:
       - N8N_HOST=${N8N_HOST}
       - N8N_URL=${N8N_URL}
       - N8N_WEBHOOK_ASK=${N8N_WEBHOOK_ASK}
-      - N8N_TIMEOUT_SECONDS=${N8N_TIMEOUT_SECONDS:-90}
+      - N8N_TIMEOUT_SECONDS=${N8N_TIMEOUT_SECONDS:-360}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
       - N8N_WEBHOOK_PDF=${N8N_WEBHOOK_PDF}
 
@@ -107,6 +107,9 @@ services:
       - backend_network
     environment:
       - OLLAMA_HOST=0.0.0.0
+      # Mantiene los modelos cargados en memoria: por defecto Ollama los descarga tras 5 min
+      # sin uso, y la primera consulta siguiente tarda casi un minuto más en recargarlos.
+      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-24h}
 
   ollama-init:
     image: curlimages/curl

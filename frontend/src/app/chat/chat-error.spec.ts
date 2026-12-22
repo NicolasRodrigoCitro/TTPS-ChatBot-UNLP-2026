@@ -37,7 +37,7 @@ describe('describeFailure (tabla de errores de la US #3)', () => {
     expect(failure).toEqual({ kind: 'error', text: TEXT_NO_CONNECTION, retryable: true, clientTimeout: false });
   });
 
-  it('los 100 s del frontend agotados → error de conexión y aviso al backend', () => {
+  it('los 6 minutos del frontend agotados → error de conexión y aviso al backend', () => {
     expect(describeFailure(new TimeoutError())).toEqual({
       kind: 'error', text: TEXT_NO_CONNECTION, retryable: true, clientTimeout: true,
     });
