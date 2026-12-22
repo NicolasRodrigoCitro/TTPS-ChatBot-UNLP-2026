@@ -331,8 +331,7 @@
 - **Fecha:** 2026-12-22T11:00-03:00 · **Estado:** vigente
 - **Contexto:** con el modelo local, algunas respuestas superan los 90 s que esperaba Flask (D-018). Además, los PDF de ejemplo de `data/` estaban versionados, pero esa carpeta es donde el backoffice guarda y borra los documentos.
 - **Decisión:**
-  1. Flask espera a n8n hasta 360 s por defecto (`N8N_TIMEOUT_SECONDS`), y el frontend espera como máximo 360 s. Reemplaza los valores de D-005.4.
+  1. Flask espera a n8n hasta 350 s por defecto (`N8N_TIMEOUT_SECONDS`), y el frontend espera como máximo 360 s. Reemplaza los valores de D-005.4 y conserva su margen de 10 s, para que el error de tiempo agotado lo responda el backend.
   2. El contenido de `data/` no se versiona, salvo su `README.md`. Se quitan del repositorio los dos PDF de ejemplo y sus archivos de depuración.
 - **Consecuencias:**
-  - Con el mismo tiempo en ambos lados, si se agota, el frontend puede cortar antes de recibir el error del backend y mostrar el de conexión. D-005 lo evitaba con un margen de 10 s.
   - Los PDF siguen en el historial de git. Al actualizar `dev`, git borra las copias versionadas en las demás computadoras.

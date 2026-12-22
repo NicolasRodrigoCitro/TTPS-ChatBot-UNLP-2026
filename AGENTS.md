@@ -71,7 +71,7 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - WhatsApp está fuera del desarrollo; su código heredado se elimina (D-002, D-007).
 - Alcance y prioridades del MVP, versiones aceptadas y lo que queda fuera (D-003).
 - Comportamiento de la interfaz: botón flotante, widget, pantalla completa, móvil a pantalla completa, envío, cancelación y errores (D-004; la pestaña propia se descartó en D-013).
-- Sesión anónima: el servidor genera el UUID, el frontend lo guarda en `localStorage` con vencimiento de 24 h, y los tiempos de espera son de 6 minutos en Flask y en el frontend (D-005, D-019).
+- Sesión anónima: el servidor genera el UUID, el frontend lo guarda en `localStorage` con vencimiento de 24 h, y los tiempos de espera son 350 s en Flask y 360 s en el frontend (D-005, D-019).
 - Backlog: etiquetas por capa (`frontend`, `backend`, `backoffice`, `ia`, `infra`), sin épicas (D-006).
 - Flujo de trabajo: código en inglés y documentación en español; `pytest` para el backend; flujo de ramas con PR a `dev` y luego a `main`; `context/` versionado (D-007).
 - "Nueva conversación" da de baja la conversación (`activa = false`, la API pública la trata como inexistente); frontend del mock eliminado; Markdown con `marked` + sanitizador de Angular (D-009).
