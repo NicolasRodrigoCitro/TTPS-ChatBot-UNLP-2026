@@ -1,0 +1,25 @@
+# Acelera Ollama con una GPU NVIDIA. Es opcional: solo funciona en equipos
+# con GPU NVIDIA y su driver (en Windows, Docker Desktop con WSL2 ya incluye
+# el soporte). Se combina con el compose principal:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile llm up
+#
+# Para comprobar que la usa: `docker exec ollama ollama ps` debe mostrar
+# "100% GPU" en la columna PROCESSOR después de una consulta.
+
+# Otros comandos utiles
+
+# listar modelos cargados por ollama
+# docker exec ollama ollama list 
+
+# Mostrar procesos activos de ollama
+# docker exec ollama ollama ps
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

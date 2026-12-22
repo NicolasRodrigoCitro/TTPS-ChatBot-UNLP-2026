@@ -39,16 +39,6 @@ Esta carpeta contiene la configuración de **n8n** para ejecutar:
    ```bash
    docker-compose up -d
    ```
-2. Ollama corre en un stack separado (`docker-compose.ollama.yml` en la raíz).
-   Asegurate de tenerlo corriendo y accesible antes de usar los workflows:
-   ```bash
-   # Desde la raíz del repo
-   docker compose -f docker-compose.ollama.yml up -d
-   ```
-   En n8n, actualizá la credencial "Ollama account" para apuntar a la URL
-   configurada en tu `.env` (ej: `http://host.docker.internal:11434`).
-
-3. Por defecto se instala el modelo llama3.2:latest para inferencia y nomic-embed-text:latest para Embedding
 
 ## 🔌 Configuración de n8n
 Entra a n8n en: http://localhost:5678
@@ -61,9 +51,9 @@ En n8n, crea un nuevo workflow y selecciona Import from File. Importa tanto el d
 
 Credenciales:
 
-Deberás configurar tus propias API Keys de Groq en el nodo correspondiente.
-
 Para Qdrant, asegúrate de que la URL apunte a http://qdrant:6333.
+
+Hay que configurar las referencias a los servicios LLM que se vayan a utilizar (En la version actual se usa Ollama, que es lo que levanta el servicio de inferencia local opcional).
 
 📂 Cómo cargar documentos (Ingesta)
 Abre el workflow de RAG Ingestion Process.
