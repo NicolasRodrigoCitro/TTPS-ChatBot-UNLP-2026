@@ -53,7 +53,7 @@ El estado detallado, el siguiente paso y los problemas conocidos están en [`con
 ## Requisitos
 
 - Docker y Docker Compose.
-- Node.js (LTS reciente) y npm, para el frontend.
+- Node.js (LTS reciente) y npm, para el frontend (fuera de docker).
 - Python 3.12 o superior y [Poetry](https://python-poetry.org/), para correr `backend-flask` o sus tests fuera de Docker.
 - Para el modelo de IA: Ollama con el perfil `llm` de Docker Compose (es el que usa el workflow activo). Opcional: una API key de [Groq](https://console.groq.com/) o [Google Gemini](https://aistudio.google.com/api-keys) si se conecta uno de esos modelos en lugar de Ollama.
 - Opcional: un token de [HuggingFace](https://huggingface.co/) para generar embeddings más rápido (sin token se generan en local, más lento).
@@ -120,6 +120,14 @@ Los servicios base (flask, postgres, n8n, qdrant) tienen el perfil vacío `""`: 
 docker compose --profile "" --profile llm --profile frontend up --build
 ```
 
+Con una GPU NVIDIA, Ollama puede usarla si se agrega `docker-compose.gpu.yml` (es opcional: en un equipo sin GPU NVIDIA el contenedor no arranca):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile llm up --build
+```
+
+Para comprobarlo, después de una consulta, `docker exec ollama ollama ps` debe mostrar `100% GPU` en la columna `PROCESSOR`.
+
 | Servicio           | URL                             | Acceso                                                 |
 | ------------------ | ------------------------------- | ------------------------------------------------------ |
 | Backoffice (Flask) | http://localhost:5000           | `admin@gmail.com` / `admin123` (creado por `reset-db`) |
@@ -134,12 +142,12 @@ El workflow activo es `n8n/workflows/chatbot_unlp_v9.2.json` (en n8n se llama "I
 2. Crear la credencial **"Ollama account"** con Base URL `http://ollama:11434` (el servicio del perfil `llm`) y asignarla al nodo "Ollama Chat Model" (también la usa "Embeddings Ollama", que no está conectado). No usar `host.docker.internal`: desde el contenedor de n8n puede no llegar (firewall del host).
 3. Comprobar lo que ya trae el archivo:
    - Webhook `POST /webhook/chatbot-unlp`, que es el que llama Flask (`N8N_WEBHOOK_ASK`).
-   - "Ollama Chat Model": `llama3.2:latest`, `temperature` 0.2 y `numCtx` 4096. Con más contexto responde mejor, pero puede superar los 90 s que espera Flask.
+   - "Ollama Chat Model": `qwen3:4b`, `temperature` 0.2 y `numCtx` 4096. Con más contexto responde mejor, pero puede superar los 90 s que espera Flask.
    - "Simple Memory": 10 mensajes por conversación, con la clave `sessionId` que envía Flask (el ID de la conversación).
    - Herramientas que consultan los documentos: `buscar_en_documentos` → `http://flask:5000/document/api/search` y `consultar_documentos_disponibles` → `http://flask:5000/document/api/list`. Dentro de Docker se usan nombres de servicio, no `localhost`.
 4. Las otras ramas del workflow no las usa la API de chat: el disparador de chat de n8n ("When chat message received") va a un nodo "HTTP Request" con una URL de ngrok vieja, y la ingesta de PDF por formulario o webhook usa embeddings de Gemini. Se pueden dejar como están.
 5. Activar (publicar) el workflow.
-6. Para usar Groq o Gemini en lugar de Ollama: cargar su credencial y conectar su nodo como modelo del agente ("AI Agent1"), en lugar de "Ollama Chat Model".
+6. Para usar otro servicio de inferencia (local o externo) en lugar de Ollama: cargar su credencial y conectar su nodo como modelo del agente ("AI Agent1"), en lugar de "Ollama Chat Model". 
 
 Herramientas del agente: `consultar_materias`, `consultar_detalle_materia`, `consultar_horarios_aulas`, `consultar_cartelera_materia`, `consultar_calendario`, `consultar_planes`, `consultar_novedades_general`, `consultar_ocupacion_aula`, `consultar_aulas`, `buscar_en_documentos` y `consultar_documentos_disponibles`.
 

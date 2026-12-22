@@ -509,7 +509,7 @@
     },
     {
       "parameters": {
-        "model": "llama3.2:latest",
+        "model": "qwen3:4b",
         "options": {
           "temperature": 0.2,
           "numCtx": 4096
