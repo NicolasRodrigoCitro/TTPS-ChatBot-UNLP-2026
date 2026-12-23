@@ -2,7 +2,7 @@
 
 - **Creado:** 2026-12-23T15:00-03:00 · **Actualizado:** 2026-12-23T16:00-03:00
 - **Workflow:** `n8n/workflows/chatbot_unlp_v9.2.json` de la rama `fix/agente-contexto-y-tokens`
-- **Relacionado:** D-018, D-020, RNF 02, US #17, `reportes/2026-12-19-agente-contexto-y-tokens.md`
+- **Relacionado:** D-018, D-020, D-021, RNF 02, US #17, `reportes/2026-12-19-agente-contexto-y-tokens.md`
 
 Sirve para comprobar que el agente responde bien, y para comparar modelos o configuraciones con las mismas preguntas.
 
@@ -222,7 +222,7 @@ El último calendario que publica la API es el de **2024**. En todos estos casos
 - **Pregunta:** Dame todas las mesas de finales del año
 - **Herramienta:** `consultar_calendario` (`finales`)
 - **Respuesta esperada:** las 13 mesas de 2024, de febrero (dos) a diciembre (dos llamados), con inscripción y exámenes; o un resumen que ofrezca detallar un mes.
-- **Falla si:** queda cortada. La lista completa ocupa unos 630 tokens y el límite es 768.
+- **Falla si:** queda cortada. La lista completa ocupa unos 630 tokens y el límite es 768 en CPU y 1024 en GPU.
 
 ### E4. Feriado
 

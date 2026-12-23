@@ -1,8 +1,9 @@
 # Servicios backend (flask, n8n, qdrant, postgres)
 # docker compose up
 #
-# Servicios de inferencia local LLM
-# docker compose --profile llm up
+# Todo, con el modelo de IA (elegir uno de los dos perfiles)
+# docker compose --profile "" --profile llm up        # en CPU
+# docker compose --profile "" --profile llm-gpu up    # en una GPU NVIDIA
 #
 # Frontend (prototipo de referencia)
 # docker compose up frontend
@@ -12,6 +13,70 @@
 
 # limpiar datos de los containers de docker (inactivos)
 # docker system prune
+
+# Base común de Ollama para los perfiles "llm" (CPU) y "llm-gpu" (GPU NVIDIA). Se usa uno por
+# vez: comparten nombre de contenedor, puerto y modelos descargados.
+x-ollama: &ollama
+  image: ollama/ollama:latest
+  container_name: ollama
+  ports:
+    - "11434:11434"
+  volumes:
+    - ./ollama_data:/root/.ollama
+  # n8n y flask lo alcanzan como http://ollama:11434 con cualquiera de los dos perfiles
+  networks:
+    llm_network:
+      aliases:
+        - ollama
+    backend_network:
+      aliases:
+        - ollama
+  healthcheck:
+    test: ["CMD", "ollama", "list"]
+    interval: 5s
+    timeout: 5s
+    retries: 24
+
+x-ollama-environment: &ollama-environment
+  OLLAMA_HOST: 0.0.0.0
+  # Mantiene el modelo cargado: por defecto Ollama lo descarga tras 5 min sin uso, y la
+  # consulta siguiente tarda casi un minuto más en recargarlo.
+  OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-24h}
+  # Una consulta por vez: cada una en paralelo reserva su propio contexto en memoria.
+  OLLAMA_NUM_PARALLEL: 1
+  # El de chat y el de embeddings, que usa Flask cuando no hay token de HuggingFace.
+  OLLAMA_MAX_LOADED_MODELS: 2
+
+# Descarga los modelos, crea "asistente-unlp" (el nombre fijo que usa n8n) a partir de
+# OLLAMA_MODEL con los límites del perfil, y lo deja cargado en memoria.
+x-ollama-init: &ollama-init
+  image: curlimages/curl
+  networks:
+    - llm_network
+  command:
+    - /bin/sh
+    - -c
+    - |
+      set -e
+      # Sin internet se sigue con lo ya descargado: si falta el modelo, falla la creación.
+      echo "Descargando modelo de chat $$OLLAMA_MODEL ..."
+      curl -sS --fail-with-body http://ollama:11434/api/pull \
+        -d "{\"model\":\"$$OLLAMA_MODEL\",\"stream\":false}" || echo "No se pudo descargar."
+      echo "Descargando modelo de embeddings $$OLLAMA_EMBEDDING_MODEL ..."
+      curl -sS --fail-with-body http://ollama:11434/api/pull \
+        -d "{\"model\":\"$$OLLAMA_EMBEDDING_MODEL\",\"stream\":false}" || echo "No se pudo descargar."
+      echo "Creando asistente-unlp (contexto $$NUM_CTX, respuesta $$NUM_PREDICT) ..."
+      curl -sS --fail-with-body http://ollama:11434/api/create \
+        -d "{\"model\":\"asistente-unlp\",\"from\":\"$$OLLAMA_MODEL\",\"parameters\":{\"num_ctx\":$$NUM_CTX,\"num_predict\":$$NUM_PREDICT},\"stream\":false}"
+      echo "Cargando asistente-unlp en memoria ..."
+      curl -sS --fail-with-body http://ollama:11434/api/generate \
+        -d "{\"model\":\"asistente-unlp\",\"stream\":false}"
+      echo 'Listo!'
+
+x-ollama-models: &ollama-models
+  # Modelo base. No usar "qwen3:4b" a secas: razona antes de responder (D-020).
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
+  OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
 
 services:
   flask:
@@ -107,56 +172,57 @@ services:
     networks:
       - backend_network
 
+  # Modelo de IA en CPU
   ollama:
-    image: ollama/ollama:latest
-    container_name: ollama
+    <<: *ollama
     profiles:
       - llm
-    ports:
-      - "11434:11434"
-    volumes:
-      - ./ollama_data:/root/.ollama
-    networks:
-      - llm_network
-      # Permite que n8n y flask lo alcancen como http://ollama:11434
-      - backend_network
     environment:
-      - OLLAMA_HOST=0.0.0.0
-      # Mantiene los modelos cargados en memoria: por defecto Ollama los descarga tras 5 min
-      # sin uso, y la primera consulta siguiente tarda casi un minuto más en recargarlos.
-      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-24h}
+      <<: *ollama-environment
 
   ollama-init:
-    image: curlimages/curl
+    <<: *ollama-init
     container_name: ollama-init
     profiles:
       - llm
     depends_on:
-      - ollama
-    networks:
-      - llm_network
+      ollama:
+        condition: service_healthy
     environment:
-      - OLLAMA_URL=${OLLAMA_URL}
-      # Debe coincidir con el modelo del nodo "Ollama Chat Model" de n8n. No usar
-      # "qwen3:4b" a secas: es la variante que razona antes de responder (D-020).
-      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
-      - OLLAMA_EMBEDDING_MODEL=${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
-    command:
-      - /bin/sh
-      - -c
-      - |
-        set -e
-        echo 'Esperando a que Ollama responda...'
-        until curl -s http://ollama:11434/ > /dev/null; do
-          sleep 2
-        done
-        echo "Descargando modelo de chat $$OLLAMA_MODEL ..."
-        curl -sfS "http://ollama:11434/api/pull" \
-          -d "{\"name\":\"$$OLLAMA_MODEL\",\"stream\":false}"
-        echo "Descargando modelo de embeddings $$OLLAMA_EMBEDDING_MODEL ..."
-        curl -sfS "http://ollama:11434/api/pull" \
-          -d "{\"name\":\"$$OLLAMA_EMBEDDING_MODEL\",\"stream\":false}"
-        echo 'Listo!'
+      <<: *ollama-models
+      NUM_CTX: ${OLLAMA_CPU_NUM_CTX:-4096}
+      NUM_PREDICT: ${OLLAMA_CPU_NUM_PREDICT:-768}
+
+  # Modelo de IA en una GPU NVIDIA. Requiere el driver y nvidia-container-toolkit en el host.
+  ollama-gpu:
+    <<: *ollama
+    profiles:
+      - llm-gpu
+    environment:
+      <<: *ollama-environment
+      # El contexto ocupa cerca de la mitad de memoria de video (q8_0 exige flash attention).
+      OLLAMA_FLASH_ATTENTION: 1
+      OLLAMA_KV_CACHE_TYPE: q8_0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  ollama-init-gpu:
+    <<: *ollama-init
+    container_name: ollama-init-gpu
+    profiles:
+      - llm-gpu
+    depends_on:
+      ollama-gpu:
+        condition: service_healthy
+    environment:
+      <<: *ollama-models
+      NUM_CTX: ${OLLAMA_GPU_NUM_CTX:-8192}
+      NUM_PREDICT: ${OLLAMA_GPU_NUM_PREDICT:-1024}
 
   # Interfaz de chat compilada y servida con nginx. Se publica en el 4200 para
   # coincidir con el origen que acepta CORS (CORS_ALLOWED_ORIGINS). El navegador

@@ -351,3 +351,18 @@
   - `OLLAMA_MODEL` del `.env` pisa el valor de Compose: cada integrante tiene que actualizarlo, y también `.env.example`.
   - Hay que publicar el workflow en n8n y pasar los casos de `specs/agente-casos-prueba.md`.
   - Un contexto mayor queda para cuando Ollama use la GPU (`fix/llm-gpu-cuda`).
+
+## D-021: Perfiles de CPU y GPU para Ollama, con un nombre fijo de modelo
+
+- **Fecha:** 2026-12-23T17:00-03:00 · **Estado:** vigente (pendiente de medir en la GPU)
+- **Contexto:** en CPU las respuestas tardan más de un minuto (34 a 137 s con `llama3.2`). La GPU se activaba con un segundo archivo de Compose y el mismo contexto que en CPU, porque los límites estaban en el workflow. Cambiar de modelo exigía editar n8n y `.env` a la vez.
+- **Decisión:**
+  1. Dos perfiles en `docker-compose.yml`: `llm` (CPU) y `llm-gpu` (GPU NVIDIA). Se usa uno por vez y ambos se alcanzan como `http://ollama:11434`. Se elimina `docker-compose.gpu.yml`.
+  2. `ollama-init` crea el modelo `asistente-unlp` a partir de `OLLAMA_MODEL`, con los límites del perfil, y lo carga en memoria. n8n usa siempre ese nombre y no define `numCtx` ni `numPredict`.
+  3. Límites iniciales: 4096 de contexto y 768 de respuesta en CPU; 8192 y 1024 en GPU. En GPU, el contexto se guarda en `q8_0` con flash attention para que ocupe cerca de la mitad.
+  4. Una consulta por vez y hasta dos modelos cargados: el de chat y el de embeddings, que Flask usa cuando no hay token de HuggingFace.
+- **Alternativas descartadas:** mantener el segundo archivo (el comando era más largo y olvidaba los servicios base); repartir el modelo entre GPU y CPU para tener más contexto (mucho más lento); un workflow por perfil (habría que mantener dos).
+- **Consecuencias:**
+  - El workflow y Compose tienen que actualizarse juntos: con el workflow nuevo y sin `ollama-init`, el modelo `asistente-unlp` no existe.
+  - `OLLAMA_MODEL` del `.env` pasa a decidir el modelo del agente: un valor viejo (`qwen3:4b`) lo cambia sin dar error. Hay que actualizarlo también en `.env.example`.
+  - Los valores de GPU son estimados para 6 GB de memoria de video. Se confirman con `ollama ps` (`100% GPU`) y los casos de `specs/agente-casos-prueba.md`.

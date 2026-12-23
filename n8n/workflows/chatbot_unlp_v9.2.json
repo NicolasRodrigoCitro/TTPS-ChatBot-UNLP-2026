@@ -479,11 +479,9 @@
     },
     {
       "parameters": {
-        "model": "qwen3:4b-instruct-2507-q4_K_M",
+        "model": "asistente-unlp",
         "options": {
           "temperature": 0.2,
-          "numCtx": 4096,
-          "numPredict": 768,
           "keepAlive": "24h"
         }
       },

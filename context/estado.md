@@ -13,14 +13,14 @@
 
 ## Estado actual
 
-- **Ramas:** `dev` ya incluye el trabajo de `frontend` y el soporte de GPU del compose. `fix/agente-contexto-y-tokens` tiene D-018 a D-020 y falta su PR a `dev`. `feature/faq` solo tiene la spec. `fix/llm-gpu-cuda` está sin empezar (perfiles de CPU y GPU, precarga del modelo). El código de WhatsApp está eliminado. `pytest` corre sobre un PostgreSQL efímero (`backend-flask/tests/conftest.py`, D-007).
+- **Ramas:** `dev` ya incluye el trabajo de `frontend` y el soporte de GPU del compose. `fix/agente-contexto-y-tokens` tiene D-018 a D-020 y falta su PR a `dev`. `feature/faq` solo tiene la spec. `fix/llm-gpu-cuda`: perfiles `llm` y `llm-gpu` (D-021), hechos a partir de `fix/agente-contexto-y-tokens`; falta probarlos en la GPU. El código de WhatsApp está eliminado. `pytest` corre sobre un PostgreSQL efímero (`backend-flask/tests/conftest.py`, D-007).
 - **Frontend** (Angular 22 + Ionic 9, sin `zone.js`): rehecho contra la API real según `specs/frontend-chat.md`, incremento 1 (enviar, procesando, cancelar, errores con Reintentar, recuperación por ID en `localStorage` con 24 h, nueva conversación con baja lógica, Markdown con `marked`). `lint`, `test` (65) y `build` pasan. Pedro lo probó en el navegador contra `docker compose --profile llm up` (2026-12-17): envío, cancelar, recarga con recuperación, nueva conversación, n8n caído con Reintentar, cruz para quitar advertencias y campo gris durante la consulta. **Incremento 1 terminado.** Se eliminó el código del mock y de preguntas frecuentes (D-009).
 - **Incremento 2 (botón flotante y widget, D-010):** terminado y probado por Pedro en el navegador (2026-12-17): página de prueba en `''`, `AssistantLauncherComponent` en `AppComponent`, widget en escritorio y pantalla completa en móvil (ancho < 768 o alto < 560), minimizar, aviso de conversación en curso, recuperación al cargar. `lint`, `test` (76) y `build` pasan; revisado con `reviewer`.
 - **Ajustes (D-011), commit `a6ee1f8`:** aviso breve del botón flotante, pantalla completa en escritorio y animaciones sutiles. `lint`, `test` (80) y `build` pasan; falta confirmar la prueba en el navegador (lista en la spec, "Ajustes del incremento 2").
 - **Incremento 3:** cerrado solo con la pantalla completa. La pestaña propia se implementó (`67056c6`, D-012) y se eliminó por sus limitaciones (D-013): el código volvió al estado de `b9ae220`.
 - **Incremento 4 (identidad visual, D-014):** implementado según `specs/frontend-chat.md` ("Incremento 4"). Los estilos del asistente están en `src/theme/assistant.scss`. `lint`, `test` (89) y `build` pasan; falta la prueba de Pedro en el navegador, pantalla por pantalla contra los mockups (lista en la spec). Ajuste del 2026-12-18 (D-015): aviso de respuesta sin ver al minimizar, punto blanco solo en ese caso, y hover del cuadrado de Cancelar.
 - **API de chat:** implementada en `backend-flask` según `specs/backend-api-chat.md` (`/api/v1/chat`: enviar, recuperar, cancelar y cerrar), con tests (`pytest`: 58 pasan, incluido el del backoffice). Con `docker compose up` y n8n real se probaron el envío y la segunda consulta en la misma conversación (2026-12-17); el resto de las pruebas (`curl`: validaciones, CORS, cancelar, n8n caído, tiempo agotado) queda para después del frontend.
-- **Documentación:** decisiones D-001 a D-020 en `context/decisiones.md`; referencias (SRS, identidad visual, mockups, trazabilidad) en `context/referencias/`.
+- **Documentación:** decisiones D-001 a D-021 en `context/decisiones.md`; referencias (SRS, identidad visual, mockups, trazabilidad) en `context/referencias/`.
 - **Taiga:** proyecto `TTPS` (ID 1814508, slug `nicolasrodrigocitro-ttps`). Hay 20 historias con etiquetas de capa (D-006). La tabla historia ↔ RF ↔ mockups está en `referencias/trazabilidad.md`.
 
 ## En curso
@@ -31,7 +31,7 @@
 
 ## Siguiente paso
 
-1. Cerrar `fix/agente-contexto-y-tokens` (lo que falta está en "En curso") y hacer su PR a `dev`. Después, retomar `fix/llm-gpu-cuda` desde ese `dev`. Comentar en el issue #21 que pasó la prueba (el estado lo cambia Pedro).
+1. Cerrar `fix/agente-contexto-y-tokens` (lo que falta está en "En curso") y hacer su PR a `dev`. Después, probar `llm-gpu` en la RTX 2060 (`ollama ps`, tiempos y casos de prueba), ajustar los límites y hacer el PR de `fix/llm-gpu-cuda`. Comentar en el issue #21 que pasó la prueba (el estado lo cambia Pedro).
 2. `docker-compose.yml`: `OLLAMA_URL` ya usa `http://ollama:11434` por defecto; falta la Base URL de la credencial de n8n en una instalación nueva (ver "Problemas conocidos").
 3. Propuestas de cambio comentadas en Taiga (2026-12-17) en las US #10 (textos del aviso, "siempre visible", aviso breve, pantalla completa) y #15 (texto en móvil, recuperación al cargar la página), según D-010 y D-011: falta que una persona actualice las descripciones. Confirmar en el navegador los ajustes de D-011.
 4. Probar en el navegador el incremento 4 (lista "Prueba en el navegador" de la spec). La propuesta de D-013 ya está comentada en la US #10 (2026-12-17): escenario 4, regla 2 y el botón "abrir en pestaña" del escenario 1 quedan fuera del MVP; falta que una persona actualice la descripción.
