@@ -82,7 +82,8 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Respuesta que llega minimizado: aviso breve en el botón flotante y anuncio para lectores de pantalla; el punto blanco solo marca una respuesta sin ver (D-015).
 - Preguntas frecuentes (propuesta, rama `feature/faq`): carga manual primero y sugerencias a partir de las consultas después, siempre con aprobación; la pregunta elegida se registra en la conversación y da contexto a la consulta siguiente; hasta 6 publicadas; bienvenida fija (D-016).
 - Orden de integraciones futuras: `feature/faq` y `fix/llm-gpu-cuda` a `dev`, después Alembic (`fix/migracion-alembic`) y después un único `docker compose up` con todo, incluido el frontend y el LLM. Hasta Alembic, solo tablas nuevas (D-017).
-- Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `numPredict` 512, `keepAlive` 24h, memoria de 4 intercambios; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
+- Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `keepAlive` 24h, memoria de 4 intercambios; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
+- Modelo del agente: `qwen3:4b-instruct-2507-q4_K_M` (no `qwen3:4b`, que razona antes de responder), `numPredict` 768 y fecha actual en las instrucciones. Casos de prueba en `context/specs/agente-casos-prueba.md` (D-020).
 
 ## Equipo
 

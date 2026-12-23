@@ -316,7 +316,7 @@
 - **Decisión:**
   1. Lo que el modelo hacía mal se hace en código: `consultar_materia` busca la materia por el nombre que escribe el estudiante (reemplaza a `consultar_cartelera_materia`, `consultar_detalle_materia` y `consultar_horarios_aulas`). Si coincide con varias, responde `AMBIGUA` con lo que las diferencia (año, semestre, correlativas) y el asistente pregunta.
   2. Cada herramienta devuelve un texto corto, sin datos técnicos, con respuestas homogéneas `SIN_RESULTADOS`, `NO_DISPONIBLE` o `AMBIGUA`. Presupuesto orientativo: hasta ~2.500 caracteres por herramienta.
-  3. Ollama con `numPredict` 512 y `keepAlive` 24h (y `OLLAMA_KEEP_ALIVE` en Compose); agente con `maxIterations` 5; memoria de 4 intercambios.
+  3. Ollama con `numPredict` 512 (768 desde D-020) y `keepAlive` 24h (y `OLLAMA_KEEP_ALIVE` en Compose); agente con `maxIterations` 5; memoria de 4 intercambios.
   4. Contenido repetido: huella del texto en los metadatos de Qdrant y comparación de los fragmentos más largos al subir; la búsqueda descarta textos repetidos y devuelve como máximo 5 fragmentos. Sin cambios de esquema.
   5. Prefijos de embeddings según el modelo (`search_document:`/`search_query:` para nomic).
   6. No se agrega un segundo agente con el hardware actual: duplicaría las llamadas al modelo. Con más hardware, primero un modelo mejor y más contexto; después, si hace falta, un clasificador previo, y recién luego sub-agentes (reporte, sección 9).
@@ -335,3 +335,19 @@
   2. El contenido de `data/` no se versiona, salvo su `README.md`. Se quitan del repositorio los dos PDF de ejemplo y sus archivos de depuración.
 - **Consecuencias:**
   - Los PDF siguen en el historial de git. Al actualizar `dev`, git borra las copias versionadas en las demás computadoras.
+
+## D-020: Modelo sin razonamiento, límite de respuesta y fecha en el agente
+
+- **Fecha:** 2026-12-23T16:00-03:00 · **Estado:** vigente (pendiente de probar con el sistema levantado)
+- **Contexto:** `dev` cambió `llama3.2` por `qwen3:4b`, que en Ollama es la variante que razona antes de responder. El nodo de n8n no permite desactivarlo, y ese texto cuenta dentro de `numPredict`: con 512 podía dejar respuestas cortadas o vacías. Además, al ejecutar las herramientas con datos reales aparecieron errores propios.
+- **Decisión:**
+  1. Modelo `qwen3:4b-instruct-2507-q4_K_M`: mismo tamaño (2,5 GB), sin razonamiento previo.
+  2. `numPredict` 768. La respuesta correcta más larga que se midió (todas las mesas del año) ocupa unos 630 tokens. Con más, una respuesta en CPU puede acercarse a los 350 s de Flask, y con `numCtx` 4096 queda poco lugar para las herramientas.
+  3. Las instrucciones incluyen la fecha del día, para no presentar como próxima una fecha que ya pasó.
+  4. `consultar_planes` lee los planes 2021, respeta la carrera y el año pedidos y, sin año, usa el plan más nuevo de cada carrera.
+  5. `consultar_materia` acepta el semestre para distinguir materias con el mismo nombre o llegar al redictado, y ya no toma "matemática" como Matemática A.
+- **Alternativas descartadas:** volver a `llama3.2` (se saltó pasos e inventó fechas); mantener `qwen3:4b` con un límite mayor (más lento y sin garantía de que la respuesta entre).
+- **Consecuencias:**
+  - `OLLAMA_MODEL` del `.env` pisa el valor de Compose: cada integrante tiene que actualizarlo, y también `.env.example`.
+  - Hay que publicar el workflow en n8n y pasar los casos de `specs/agente-casos-prueba.md`.
+  - Un contexto mayor queda para cuando Ollama use la GPU (`fix/llm-gpu-cuda`).

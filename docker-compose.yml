@@ -44,7 +44,7 @@ services:
 
       - HUGGINGFACE_API_TOKEN=${HUGGINGFACE_API_TOKEN}
       - OLLAMA_URL=${OLLAMA_URL:-http://ollama:11434}
-      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.2:latest}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -137,7 +137,9 @@ services:
       - llm_network
     environment:
       - OLLAMA_URL=${OLLAMA_URL}
-      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3:4b}
+      # Debe coincidir con el modelo del nodo "Ollama Chat Model" de n8n. No usar
+      # "qwen3:4b" a secas: es la variante que razona antes de responder (D-020).
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
       - OLLAMA_EMBEDDING_MODEL=${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
     command:
       - /bin/sh

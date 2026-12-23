@@ -1,8 +1,8 @@
 # Casos de prueba del agente
 
-- **Creado:** 2026-12-23T15:00-03:00
+- **Creado:** 2026-12-23T15:00-03:00 · **Actualizado:** 2026-12-23T16:00-03:00
 - **Workflow:** `n8n/workflows/chatbot_unlp_v9.2.json` de la rama `fix/agente-contexto-y-tokens`
-- **Relacionado:** D-018, RNF 02, US #17, `reportes/2026-12-19-agente-contexto-y-tokens.md`
+- **Relacionado:** D-018, D-020, RNF 02, US #17, `reportes/2026-12-19-agente-contexto-y-tokens.md`
 
 Sirve para comprobar que el agente responde bien, y para comparar modelos o configuraciones con las mismas preguntas.
 
@@ -34,11 +34,11 @@ Un caso se aprueba si usa los datos correctos y cumple **todas** estas reglas:
 
 ## A. Una materia concreta
 
-### A1. Final publicado 🕒 ⚠️
+### A1. Final publicado 🕒
 
 - **Pregunta:** ¿Cuándo es el final de Matemática 3?
 - **Herramienta:** `consultar_materia` (`finales`)
-- **Respuesta esperada:** "El último final publicado de **Matemática 3** es el martes 15 de diciembre de 2026 a las 8:30, en el aula 4."
+- **Respuesta esperada:** "El último final publicado de **Matemática 3** fue el martes 15 de diciembre de 2026 a las 8:30, en el aula 4. Todavía no hay una fecha nueva."
 - **Falla si:** da como próxima la fecha de abril, o presenta como futura una fecha que ya pasó.
 
 ### A2. Final sin fecha publicada
@@ -143,19 +143,19 @@ Un caso se aprueba si usa los datos correctos y cumple **todas** estas reglas:
 - **Respuesta esperada:** pregunta de qué materia, o aclara que el último calendario publicado es de 2024 y ofrece buscar por materia.
 - **Falla si:** elige una materia por su cuenta. Ya pasó con `llama3.2`, que respondió por Objetos 1.
 
-### B6. Nombre demasiado genérico ⚠️
+### B6. Nombre demasiado genérico
 
 - **Pregunta:** ¿Cuándo es el final de matemática?
 - **Herramienta:** `consultar_materia` (`finales`)
 - **Respuesta esperada:** "Hay varias materias de Matemática. ¿Es Matemática 1, 2, 3, 4 u otra?"
-- **Hoy:** la herramienta devuelve directamente Matemática A, de Ciencia de Datos.
+- **Falla si:** responde directamente por Matemática A.
 
-### B7. Dos materias con el mismo nombre ⚠️
+### B7. Dos materias con el mismo nombre 🕒
 
 - **Turno 1:** ¿Qué horarios tiene Redes y Comunicaciones?
 - **Turno 2:** la del segundo semestre
-- **Respuesta esperada:** en el turno 1 pregunta por el semestre, que es lo único que las diferencia. En el turno 2 da los horarios del segundo semestre.
-- **Hoy:** el turno 1 puede salir bien, pero el turno 2 no tiene solución.
+- **Respuesta esperada:** en el turno 1 pregunta por el semestre, que es lo único que las diferencia. En el turno 2: "**Redes y Comunicaciones** del segundo semestre no tiene horarios publicados."
+- **Herramienta en el turno 2:** `consultar_materia` (`horarios`, semestre `segundo`)
 
 ## C. Buscar materias por tema
 
@@ -173,21 +173,28 @@ Un caso se aprueba si usa los datos correctos y cumple **todas** estas reglas:
 
 ## D. Correlativas y planes
 
-### D1. Correlativas ⚠️
+### D1. Correlativas
 
 - **Pregunta:** ¿Qué necesito para cursar Objetos 2?
 - **Herramienta:** `consultar_planes`
-- **Respuesta esperada:** "Necesitas **Orientación a Objetos 1** y el **Taller de lecto-comprensión y Traducción en Inglés**."
+- **Respuesta esperada:** "Necesitas **Orientación a Objetos 1** y el **Taller de lecto-comprensión y Traducción en Inglés**, según los planes 2021."
 - **Falla si:** muestra códigos como `SI208` o textos como `&ndash;`.
 
-### D2. Correlativas en un plan ⚠️
+### D2. Correlativas en un plan
 
 - **Pregunta:** ¿Cuáles son las correlativas de Redes y Comunicaciones en la Licenciatura en Informática, plan 2021?
 - **Herramienta:** `consultar_planes`
-- **Respuesta esperada:** las del plan 2021, sin mezclar otras carreras.
-- **Hoy:** la herramienta solo devuelve planes anteriores. Lo correcto, mientras tanto, es aclarar de qué plan son los datos.
+- **Respuesta esperada:** "Matemática 2, Introducción a los Sistemas Operativos y el Taller de lecto-comprensión y Traducción en Inglés."
+- **Falla si:** agrega otras carreras u otros planes.
 
-### D3. Carreras
+### D3. Materia que cambia entre planes
+
+- **Pregunta:** ¿Qué necesito para cursar Computabilidad y Complejidad?
+- **Herramienta:** `consultar_planes`
+- **Respuesta esperada:** "En el plan 2021 de la Licenciatura en Informática necesitas Algoritmos y Estructuras de Datos, Matemática 3 y el Taller de lecto-comprensión y Traducción en Inglés."
+- **Falla si:** dice que no existe o responde con el plan 2015 como si fuera el más nuevo.
+
+### D4. Carreras
 
 - **Pregunta:** ¿Qué carreras tienen?
 - **Herramienta:** `consultar_planes`, sin parámetros
@@ -215,7 +222,7 @@ El último calendario que publica la API es el de **2024**. En todos estos casos
 - **Pregunta:** Dame todas las mesas de finales del año
 - **Herramienta:** `consultar_calendario` (`finales`)
 - **Respuesta esperada:** las 13 mesas de 2024, de febrero (dos) a diciembre (dos llamados), con inscripción y exámenes; o un resumen que ofrezca detallar un mes.
-- **Falla si:** queda cortada. La lista completa ocupa unos 630 tokens y hoy el límite es 512.
+- **Falla si:** queda cortada. La lista completa ocupa unos 630 tokens y el límite es 768.
 
 ### E4. Feriado
 
@@ -379,16 +386,10 @@ En este grupo no debe usar herramientas.
 
 ## Fallas conocidas
 
-Se encontraron al ejecutar las herramientas. Cambiar de modelo no las resuelve.
+Cambiar de modelo no las resuelve. Las de `consultar_planes`, `consultar_materia` y la fecha actual se corrigieron en D-020.
 
 | Casos | Problema | Causa |
 |---|---|---|
-| D1, D2 | Al buscar una materia no aparecen los planes 2021 | `consultar_planes` solo lee tablas de 3 columnas; las del plan 2021 tienen 4 |
-| D2 | Mezcla carreras | `consultar_planes` ignora la carrera cuando también recibe una materia |
-| D1 | Aparecen `SI208` y `&ndash;` | Códigos sin traducir y texto HTML sin convertir |
-| B6 | "matemática" devuelve Matemática A | `consultar_materia` descarta la "A" como si fuera una preposición y la toma como la mejor coincidencia |
-| B7 | No se puede elegir entre las dos Redes y Comunicaciones | Se llaman igual y la búsqueda no acepta el semestre |
-| A1 | No distingue una fecha pasada de una futura | Las instrucciones del agente no incluyen la fecha actual |
 | E1 a E5 | Fechas viejas | La API de la Facultad publica el calendario de 2024 |
 | F3 | Puede mezclar cuatrimestres | Los fragmentos no indican a qué parte del documento pertenecen |
 
