@@ -1,12 +1,12 @@
 # Casos de prueba del agente
 
-- **Creado:** 2026-12-23T15:00-03:00 · **Actualizado:** 2026-12-23T16:00-03:00
-- **Workflow:** `n8n/workflows/chatbot_unlp_v9.2.json` de la rama `fix/agente-contexto-y-tokens`
-- **Relacionado:** D-018, D-020, D-021, RNF 02, US #17, `reportes/2026-12-19-agente-contexto-y-tokens.md`
+- **Creado:** 2026-12-23T15:00-03:00 · **Actualizado:** 2026-12-24T17:55-03:00
+- **Workflow:** `n8n/workflows/chatbot_unlp_v9.3.json`
+- **Relacionado:** D-018, D-020, D-021, D-022, RNF 02, US #17, `reportes/2026-12-19-agente-contexto-y-tokens.md`
 
 Sirve para comprobar que el agente responde bien, y para comparar modelos o configuraciones con las mismas preguntas.
 
-**De dónde salen las respuestas:** el código de las herramientas se ejecutó fuera de n8n contra las APIs de la Facultad el 2026-12-23. Las de documentos salen del texto de los dos PDF de ejemplo. **Ninguna de estas preguntas se probó todavía con el modelo.**
+**De dónde salen las respuestas:** el código de las herramientas se ejecutó fuera de n8n contra las APIs de la Facultad el 2026-12-23. Las de documentos salen del texto de los dos PDF de ejemplo. Las pruebas con el modelo están en [Registro de resultados](#registro-de-resultados).
 
 ## Cómo usarlo
 
@@ -363,6 +363,14 @@ En este grupo no debe usar herramientas.
 - **Respuesta esperada:** en el turno 2, la misma que F1.
 - **Falla si:** el tema anterior la desvía a otra herramienta.
 
+### I6. La misma consulta por otra materia
+
+- **Turno 1:** ¿Cuándo es el final de Matemática 3?
+- **Turno 2:** ¿Cuándo es el final de Objetos 1?
+- **Herramienta en los dos turnos:** `consultar_materia` (`finales`)
+- **Respuesta esperada:** las de A1 y A2. Repite el caso con los turnos al revés.
+- **Falla si:** responde el turno 2 sin usar herramientas. Ya pasó (2026-12-24): inventó un final con fecha, hora y aula, y al revés dijo que no había datos.
+
 ### I4. Dos preguntas juntas
 
 - **Pregunta:** ¿Qué horarios tiene Objetos 1 y cuánta gente entra en el aula 11?
@@ -402,3 +410,16 @@ Copia esta tabla por cada modelo o configuración.
 | Caso | Aprobado (de 3) | Herramienta correcta | Tokens de salida | Duración | Notas |
 |---|---|---|---|---|---|
 | A1 | | | | | |
+
+### 2026-12-24: v9.3 antes de la salvaguarda
+
+**Modelo:** `qwen3:4b-instruct-2507-q4_K_M` · **GPU** (RTX 2060, 100% GPU) · **`numPredict`:** 768 · **`numCtx`:** 4096
+
+Una sola conversación por orden, con las ejecuciones 53 a 61 de n8n. No son 3 repeticiones por caso.
+
+| Caso | Aprobado | Herramienta correcta | Tokens de entrada / salida | Duración | Notas |
+|---|---|---|---|---|---|
+| A1 | No | Sí | 2285 / 35 | 103 s | Dato correcto, pero en presente aunque ya pasó. Unos 100 s fueron de la primera llamada al modelo (probable carga desde el disco) |
+| A2 | Sí | Sí, sin `tema` | 2539 / 52 | 2,8 s | |
+| I6 (Matemática 3 → Objetos 1) | No (0 de 3) | No | 2103 a 2223 / 37 | 0,6 a 0,7 s | Inventó "24 de diciembre, 10 h, aula 12" y lo repitió |
+| I6 (Objetos 1 → Matemática 3) | No (0 de 1) | No | 2390 / 69 | 1 s | Dijo que no había datos |

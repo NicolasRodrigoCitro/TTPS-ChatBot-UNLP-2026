@@ -360,9 +360,27 @@
   1. Dos perfiles en `docker-compose.yml`: `llm` (CPU) y `llm-gpu` (GPU NVIDIA). Se usa uno por vez y ambos se alcanzan como `http://ollama:11434`. Se elimina `docker-compose.gpu.yml`.
   2. `ollama-init` crea el modelo `asistente-unlp` a partir de `OLLAMA_MODEL`, con los límites del perfil, y lo carga en memoria. n8n usa siempre ese nombre y no define `numCtx` ni `numPredict`.
   3. Límites iniciales: 4096 de contexto y 768 de respuesta en CPU; 8192 y 1024 en GPU. En GPU, el contexto se guarda en `q8_0` con flash attention para que ocupe cerca de la mitad.
-  4. Una consulta por vez y hasta dos modelos cargados: el de chat y el de embeddings, que Flask usa cuando no hay token de HuggingFace.
+  4. Una consulta por vez y hasta dos modelos cargados: el de chat y el de embeddings, que usa Flask para los documentos.
 - **Alternativas descartadas:** mantener el segundo archivo (el comando era más largo y olvidaba los servicios base); repartir el modelo entre GPU y CPU para tener más contexto (mucho más lento); un workflow por perfil (habría que mantener dos).
 - **Consecuencias:**
   - El workflow y Compose tienen que actualizarse juntos: con el workflow nuevo y sin `ollama-init`, el modelo `asistente-unlp` no existe.
   - `OLLAMA_MODEL` del `.env` pasa a decidir el modelo del agente: un valor viejo (`qwen3:4b`) lo cambia sin dar error. Hay que actualizarlo también en `.env.example`.
   - Los valores de GPU son estimados para 6 GB de memoria de video. Se confirman con `ollama ps` (`100% GPU`) y los casos de `specs/agente-casos-prueba.md`.
+
+## D-022: Salvaguarda contra datos inventados y embeddings solo con Ollama
+
+- **Fecha:** 2026-12-24T17:55-03:00 · **Estado:** vigente (pendiente de probar en n8n)
+- **Contexto:** en 9 consultas reales del 2026-12-24, el agente usó herramientas en la primera de cada conversación y en ninguna de las 7 siguientes: inventó un final o dijo que no había datos. No fue falta de contexto (máximo 2.539 de 4.096 tokens). La memoria del agente 1.6 guarda la pregunta y la respuesta, pero no las llamadas a herramientas, y el modelo imita ese patrón. Además, la respuesta falsa quedaba en la memoria y se repetía.
+- **Decisión:**
+  1. El workflow activo pasa a ser `chatbot_unlp_v9.3.json`, sin los nodos que no se usaban y con `asistente-unlp` (D-021), que esa versión había perdido.
+  2. Cada pregunta lleva una nota interna que pide consultar una herramienta.
+  3. **Salvaguarda en el workflow:** si la respuesta trae fechas, horas, aulas, correlativas o enlaces, o dice que no hay datos, y no se usó ninguna herramienta, se borra de la memoria y se reintenta una vez. En el reintento, los 2 intercambios anteriores van como texto. Si vuelve a fallar, se responde un mensaje fijo, que no se guarda en la memoria.
+  4. `consultar_materia` exige el tema y marca los finales que ya pasaron.
+  5. Se elimina la opción de embeddings con un servicio externo: generaba vectores de 1.024 dimensiones y la colección es de 768. También la variable del webhook de PDF, sin uso.
+  6. `OLLAMA_NUM_PARALLEL` se puede cambiar desde `.env` (1 por defecto).
+- **Alternativas descartadas:** subir el contexto (no era la causa); enviar las instrucciones una sola vez (el modelo no recuerda nada entre llamadas); obligar siempre a usar una herramienta (afecta a los saludos y a lo que está fuera de tema, y no se confirmó que Ollama lo admita).
+- **Consecuencias:**
+  - Un reintento suma otra consulta al modelo: cerca de 1 a 3 s en GPU, y puede duplicar la espera en CPU.
+  - La detección usa patrones de texto: puede dejar pasar un dato inventado sin fecha, hora ni aula, o reintentar de más.
+  - La función de detección está repetida en dos nodos y hay que mantenerla igual.
+  - Si hay muchos reintentos, evaluar el agente 3.1, que guarda en la memoria las llamadas a herramientas, a cambio de más tokens de historial.

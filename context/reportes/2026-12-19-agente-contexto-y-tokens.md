@@ -124,7 +124,7 @@ Presupuesto estimado tras los cambios: ~1.400 tokens fijos (9 herramientas e ins
 | Entrada | Formulario de n8n o webhook `pdf-ingestion` | Formulario del backoffice |
 | Extracción | Texto plano del PDF (Default Data Loader) | `pymupdf4llm` a Markdown, conserva títulos y tablas |
 | Fragmentos | Cada 1.500 caracteres con 250 de solapamiento, sin mirar secciones | Por secciones (títulos), partidas en párrafos si pasan de 1.500 |
-| Embeddings | Google Gemini (servicio externo, requiere clave) | HuggingFace e5 si hay `HUGGINGFACE_API_TOKEN`; si no, Ollama `nomic-embed-text` (local) |
+| Embeddings | Google Gemini (servicio externo, requiere clave) | Ollama `nomic-embed-text` (local) |
 | Colección de Qdrant | `backup` | `docs` |
 | Metadatos | Solo el nombre del archivo | `document_id`, título, sección, jerarquía, huella del contenido |
 | Quién la lee | **Nadie** | `buscar_en_documentos` → `/document/api/search` |
@@ -133,7 +133,7 @@ La nota del workflow la presenta como respaldo "en caso de error en la generaci�
 
 Dos limitaciones del backend que quedan documentadas:
 
-- La colección `docs` se crea con 768 dimensiones (las de nomic). Si se configura `HUGGINGFACE_API_TOKEN`, e5-large genera vectores de 1.024 y la carga falla. Usar e5 implica una colección nueva y volver a cargar todo.
+- La colección `docs` se crea con 768 dimensiones (las de nomic). Usar otro modelo de embeddings con otra dimensión implica una colección nueva y volver a cargar todo.
 - Los fragmentos no llevan el contexto de la parte del documento a la que pertenecen. El PDF de ejemplo de Matemática 3 contiene **dos versiones casi iguales** (1.er y 2.º cuatrimestre); sus "Evaluación" o "Cronograma" llegan al modelo sin saber de cuál son. Mejora posible: que el fragmentador agregue al texto el título principal del documento o de la parte.
 
 ## 8. Documentos con el mismo contenido

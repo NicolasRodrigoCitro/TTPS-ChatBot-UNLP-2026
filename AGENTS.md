@@ -11,7 +11,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 
 - `frontend/`: interfaz de chat (Ionic/Angular). Es el componente principal de este trabajo.
 - `backend-flask/`: API y backoffice (Flask). Aquí va la API de chat (US #16). El resto es heredado y no se modifica salvo que la integración lo exija (D-003).
-- `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp_v9.2.json` (en n8n: "Ingesta Universal PDFs - Optimizado"; se edita por MCP y el archivo se mantiene igual); las otras versiones no se modifican.
+- `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp_v9.3.json` (en n8n: "Ingesta Universal PDFs - Optimizado"; se edita por MCP y el archivo se mantiene igual); las otras versiones no se modifican.
 - `data/`: documentos cargados desde el backoffice. No se versiona, salvo su `README.md` (D-019).
 - `backend-flask/templates/chat.html`: página de chat heredada. No se modifica.
 - `docker-compose.yml`: servicios del sistema completo, más los perfiles `frontend` (interfaz de chat compilada y servida con nginx en :4200), `llm` (Ollama en CPU) o `llm-gpu` (Ollama en GPU NVIDIA) y `mcp` (Taiga).
@@ -85,6 +85,7 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `keepAlive` 24h, memoria de 4 intercambios; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
 - Modelo del agente: `qwen3:4b-instruct-2507-q4_K_M` (no `qwen3:4b`, que razona antes de responder), tope de respuesta de 768 tokens en CPU y fecha actual en las instrucciones. Casos de prueba en `context/specs/agente-casos-prueba.md` (D-020).
 - Perfiles `llm` (CPU, contexto 4096, respuesta 768) y `llm-gpu` (8192 y 1024): `ollama-init` crea el modelo `asistente-unlp` a partir de `OLLAMA_MODEL` con esos límites. n8n usa ese nombre y no define `numCtx` ni `numPredict` (D-021).
+- Salvaguarda del agente en n8n: una respuesta con datos y sin herramientas se borra de la memoria y se reintenta una vez sin historial; si vuelve a fallar, mensaje fijo. Embeddings solo con Ollama (D-022).
 
 ## Equipo
 
