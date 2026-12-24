@@ -8,13 +8,13 @@
         "responseMode": "lastNode",
         "options": {}
       },
-      "id": "f12734e6-6870-47ae-bc8b-e5e64e98fa2f",
+      "id": "ac0725a5-59de-4659-88eb-06ec0b0a1534",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1.1,
       "position": [
-        1456,
-        400
+        240,
+        96
       ],
       "webhookId": "chatbot-unlp"
     },
@@ -28,13 +28,13 @@
           "returnIntermediateSteps": true
         }
       },
-      "id": "c9f3ebbc-47c3-4b07-8309-1124a39e0c5d",
+      "id": "b13ed800-59f7-40ce-a6df-4ea0e28cc0fe",
       "name": "AI Agent1",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.6,
       "position": [
-        1712,
-        400
+        496,
+        96
       ]
     },
     {
@@ -54,26 +54,26 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2512,
-        304
+        1296,
+        0
       ],
-      "id": "7f4ecab9-6da7-4155-b920-02a9139dbc84",
+      "id": "37a8f095-79d2-408e-8333-876d37f74bbf",
       "name": "Edit Fields"
     },
     {
       "parameters": {
         "content": "## Agente del chat\n\nSi el agente responde con datos sin haber usado una herramienta, la salvaguarda (¿Verificada?) borra esa respuesta de la memoria y reintenta una vez sin historial. Si vuelve a fallar, responde un mensaje fijo (D-022).",
-        "height": 1280,
-        "width": 3400,
+        "height": 1344,
+        "width": 3144,
         "color": 4
       },
       "type": "n8n-nodes-base.stickyNote",
       "position": [
-        1216,
-        320
+        144,
+        -48
       ],
       "typeVersion": 1,
-      "id": "b9165946-793a-4978-9664-bc318196dd6a",
+      "id": "a1e40929-2d8b-43a3-8b28-3864d217ea2c",
       "name": "Sticky Note"
     },
     {
@@ -87,10 +87,10 @@
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.3,
       "position": [
-        2064,
-        608
+        1216,
+        976
       ],
-      "id": "7ebcaab0-8f30-4e7f-aa17-46e629f7492d",
+      "id": "25612dd7-5631-49eb-b666-ec182a1d1d4e",
       "name": "consultar_calendario"
     },
     {
@@ -104,10 +104,10 @@
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.3,
       "position": [
-        2256,
-        1056
+        1552,
+        976
       ],
-      "id": "033442d1-f447-4eee-b537-c037b5b256fc",
+      "id": "d0d26d6f-9d04-4e86-9a40-3c2b5828563d",
       "name": "consultar_materias"
     },
     {
@@ -121,10 +121,10 @@
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.3,
       "position": [
-        2064,
-        752
+        1216,
+        1136
       ],
-      "id": "75f92dce-1ef5-4992-83fc-faa0d531252b",
+      "id": "12315acb-0735-4148-9a55-61e3423037ca",
       "name": "consultar_planes"
     },
     {
@@ -135,10 +135,10 @@
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.3,
       "position": [
-        2256,
-        608
+        1552,
+        800
       ],
-      "id": "81f190fb-9988-4055-9671-52196a31c38a",
+      "id": "5954d92d-eca8-4056-a977-c6c1f4723622",
       "name": "consultar_novedades_general"
     },
     {
@@ -152,10 +152,10 @@
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.3,
       "position": [
-        2256,
-        752
+        1392,
+        976
       ],
-      "id": "fb01bbf2-efd5-43ce-8cb7-80d86f6b8c70",
+      "id": "99e2c8e0-5ecf-4115-9fff-bee563f1cfc4",
       "name": "consultar_materia"
     },
     {
@@ -169,28 +169,11 @@
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.3,
       "position": [
-        2064,
-        1056
+        1392,
+        1136
       ],
-      "id": "046d7925-d785-4ae1-8f27-111af7844af6",
+      "id": "9950a3d3-4b2b-4cd9-b263-ad6dd4d4f5d4",
       "name": "consultar_ocupacion_aula"
-    },
-    {
-      "parameters": {
-        "modelName": "models/gemini-2.5-flash-preview-tts",
-        "options": {
-          "temperature": 0.4
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1,
-      "position": [
-        1296,
-        608
-      ],
-      "id": "159cd4b1-fe42-4d39-9dab-68f5ac4dd875",
-      "name": "Google Gemini Chat Model",
-      "disabled": true
     },
     {
       "parameters": {
@@ -201,10 +184,10 @@
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        1568,
-        752
+        1424,
+        400
       ],
-      "id": "fe10946a-b615-4867-a363-05f73fb259bb",
+      "id": "b2988495-52cf-4e43-8c16-6d77c1b61820",
       "name": "Simple Memory"
     },
     {
@@ -218,10 +201,10 @@
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.3,
       "position": [
-        1872,
-        768
+        1392,
+        800
       ],
-      "id": "c118a521-00b7-4afc-926d-9a90ffbc0fa4",
+      "id": "1c455e70-9d89-4739-97cc-f853646dd2ea",
       "name": "buscar_en_documentos"
     },
     {
@@ -235,10 +218,10 @@
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.3,
       "position": [
-        1712,
-        768
+        1216,
+        800
       ],
-      "id": "89adcbbe-03b0-4688-853a-a66863a1a333",
+      "id": "4e9f64d3-04bf-4d20-b43e-5fcee21d3489",
       "name": "consultar_documentos_disponibles"
     },
     {
@@ -252,10 +235,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
       "typeVersion": 1,
       "position": [
-        1424,
-        720
+        1408,
+        560
       ],
-      "id": "5a84fa58-d033-4ab6-867b-e8dfca2cc4cb",
+      "id": "0382954d-ff38-4068-9f7f-34c16ae79d5a",
       "name": "Ollama Chat Model",
       "credentials": {
         "ollamaApi": {
@@ -275,10 +258,10 @@
       "type": "@n8n/n8n-nodes-langchain.toolCode",
       "typeVersion": 1.3,
       "position": [
-        2064,
-        1216
+        1552,
+        1136
       ],
-      "id": "e86a4e10-b869-43bf-9029-9ca86dd8599b",
+      "id": "50a90b03-d0c7-4c60-8ec1-6568df0241b1",
       "name": "consultar_aulas"
     },
     {
@@ -288,10 +271,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2064,
-        400
+        848,
+        96
       ],
-      "id": "d03fa52a-c01e-53cb-8122-3d187fef8a8b",
+      "id": "c12210d6-c069-4279-9649-d05b80e5d915",
       "name": "Revisar respuesta"
     },
     {
@@ -322,39 +305,36 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2272,
-        400
+        1056,
+        96
       ],
-      "id": "83343115-eea6-5617-b175-1d8eb6fae4b0",
+      "id": "a50372e7-a0c1-4ea5-a86d-593a4ceec82a",
       "name": "¿Verificada?"
     },
     {
       "parameters": {
-        "mode": "delete",
-        "lastMessagesCount": 2
+        "mode": "delete"
       },
       "type": "@n8n/n8n-nodes-langchain.memoryManager",
       "typeVersion": 1.1,
       "position": [
-        2512,
-        480
+        1232,
+        176
       ],
-      "id": "ef757e6b-d722-5029-a809-874594f84387",
+      "id": "ea061e4d-d01f-4e01-bd80-7a96b3bb7cfb",
       "name": "Borrar intercambio"
     },
     {
       "parameters": {
-        "mode": "load",
-        "simplifyOutput": true,
         "options": {}
       },
       "type": "@n8n/n8n-nodes-langchain.memoryManager",
       "typeVersion": 1.1,
       "position": [
-        2720,
-        480
+        1536,
+        176
       ],
-      "id": "0e81b495-76cb-5633-af04-9e1607c346b6",
+      "id": "29405742-7e96-4c29-a8ee-8fbef1d6d181",
       "name": "Leer historial"
     },
     {
@@ -364,10 +344,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3040,
-        480
+        1872,
+        176
       ],
-      "id": "50862468-a53b-5322-9bba-55f7f595489c",
+      "id": "4caf98b2-ac49-461e-ab1b-6b753e057d0e",
       "name": "Preparar reintento"
     },
     {
@@ -383,10 +363,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.6,
       "position": [
-        3248,
-        480
+        2048,
+        176
       ],
-      "id": "04ea83a0-d8a2-5362-a5ed-1fc9a6abc0ae",
+      "id": "0d54d788-86e5-4a61-95d8-d8209a0350f6",
       "name": "AI Agent reintento"
     },
     {
@@ -396,10 +376,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3600,
-        480
+        2352,
+        176
       ],
-      "id": "839dc00b-e992-5ab7-965a-12ecde60f3e5",
+      "id": "5340fce6-cde0-4f0f-ac81-c0c7bc176e8d",
       "name": "Revisar reintento"
     },
     {
@@ -430,10 +410,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3808,
-        480
+        2592,
+        176
       ],
-      "id": "a51185cc-210e-5620-a63e-7682d2684426",
+      "id": "b78e80af-c09b-46b2-8a15-e0ae75b1fd5f",
       "name": "¿Reintento verificado?"
     },
     {
@@ -455,10 +435,10 @@
       "type": "@n8n/n8n-nodes-langchain.memoryManager",
       "typeVersion": 1.1,
       "position": [
-        4048,
-        384
+        2752,
+        96
       ],
-      "id": "5ab5801c-712a-5827-8a5f-fc92955d80f3",
+      "id": "900c2dc9-05d8-4c6b-bf7f-9e85ab660fdd",
       "name": "Guardar en memoria"
     },
     {
@@ -478,10 +458,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        4384,
-        480
+        3040,
+        192
       ],
-      "id": "93315357-3ac1-536a-8da9-6b95e4b5b671",
+      "id": "e16f724b-ea70-4fbd-80a4-ace446c805cf",
       "name": "Respuesta del reintento"
     }
   ],
@@ -683,12 +663,12 @@
       "ai_tool": [
         [
           {
-            "node": "AI Agent1",
+            "node": "AI Agent reintento",
             "type": "ai_tool",
             "index": 0
           },
           {
-            "node": "AI Agent reintento",
+            "node": "AI Agent1",
             "type": "ai_tool",
             "index": 0
           }
@@ -809,20 +789,17 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "40f83547-514b-42d4-ac48-45bb9b8cdea9",
+  "versionId": "0b4abaff-dde0-4a8b-89cf-039da50a61d2",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "aiBuilderAssisted": true,
-    "builderVariant": "mcp",
     "instanceId": "2885127768685e8f788162390754470dad72706bd53ab11a3f0cf16720676615"
   },
   "nodeGroups": [],
-  "id": "MDbaiWEHVYSZ88rS",
+  "id": "cIr8RONJMmJCRLGf",
   "tags": []
 }
