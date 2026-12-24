@@ -423,3 +423,25 @@ Una sola conversación por orden, con las ejecuciones 53 a 61 de n8n. No son 3 r
 | A2 | Sí | Sí, sin `tema` | 2539 / 52 | 2,8 s | |
 | I6 (Matemática 3 → Objetos 1) | No (0 de 3) | No | 2103 a 2223 / 37 | 0,6 a 0,7 s | Inventó "24 de diciembre, 10 h, aula 12" y lo repitió |
 | I6 (Objetos 1 → Matemática 3) | No (0 de 1) | No | 2390 / 69 | 1 s | Dijo que no había datos |
+
+### 2026-12-24: v9.3 con la salvaguarda
+
+**Modelo:** `asistente-unlp` · **GPU** (RTX 2060, 100% GPU, 3816 de 6144 MiB en uso) · **`numPredict`:** 1024 · **`numCtx`:** 8192
+
+Ejecuciones 71 y 72 de n8n, una sola conversación. No son 3 repeticiones por caso.
+
+| Caso | Aprobado | Herramienta correcta | Tokens de entrada / salida | Duración | Notas |
+|---|---|---|---|---|---|
+| A1 | No | Sí | 2392 / 69 | 41 s | Dio el final de abril en lugar del de diciembre: tomó el último de la lista. 37 s fueron de cargar el modelo. Corregido en `consultar_materia`; repetido abajo |
+| I6 (Matemática 3 → Objetos 1) | Sí (1 de 1) | Sí, en el reintento | 2390 / 46 | 4,1 s | El primer intento inventó un final (22 de abril, 10 h, aula 10-B) sin usar herramientas; la salvaguarda lo descartó |
+
+### 2026-12-24: v9.3 con el final más reciente elegido por código
+
+Misma configuración. Ejecuciones 73 a 77 de n8n, lanzadas por MCP con el modelo cargado.
+
+| Caso | Aprobado | Herramienta correcta | Duración | Notas |
+|---|---|---|---|---|
+| A1 | Sí (2 de 2) | Sí | 3 a 4 s | Final del 15 de diciembre, en pasado |
+| A2 | Sí (1 de 1) | Sí | 4 s | |
+| I6 (Matemática 3 → Objetos 1) | Sí (1 de 1) | Sí, en el reintento | 4,5 s | El primer intento inventó "23 de diciembre, 10 h, aula 10-B" |
+| I6 (Objetos 1 → Matemática 3) | Sí (1 de 1) | Sí, en el reintento | 5 s | El primer intento dijo que no había fechas |

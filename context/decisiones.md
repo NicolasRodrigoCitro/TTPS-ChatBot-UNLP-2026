@@ -369,13 +369,13 @@
 
 ## D-022: Salvaguarda contra datos inventados y embeddings solo con Ollama
 
-- **Fecha:** 2026-12-24T17:55-03:00 · **Estado:** vigente (pendiente de probar en n8n)
+- **Fecha:** 2026-12-24T17:55-03:00 · **Estado:** vigente (primera prueba en n8n correcta; faltan casos)
 - **Contexto:** en 9 consultas reales del 2026-12-24, el agente usó herramientas en la primera de cada conversación y en ninguna de las 7 siguientes: inventó un final o dijo que no había datos. No fue falta de contexto (máximo 2.539 de 4.096 tokens). La memoria del agente 1.6 guarda la pregunta y la respuesta, pero no las llamadas a herramientas, y el modelo imita ese patrón. Además, la respuesta falsa quedaba en la memoria y se repetía.
 - **Decisión:**
   1. El workflow activo pasa a ser `chatbot_unlp_v9.3.json`, sin los nodos que no se usaban y con `asistente-unlp` (D-021), que esa versión había perdido.
   2. Cada pregunta lleva una nota interna que pide consultar una herramienta.
   3. **Salvaguarda en el workflow:** si la respuesta trae fechas, horas, aulas, correlativas o enlaces, o dice que no hay datos, y no se usó ninguna herramienta, se borra de la memoria y se reintenta una vez. En el reintento, los 2 intercambios anteriores van como texto. Si vuelve a fallar, se responde un mensaje fijo, que no se guarda en la memoria.
-  4. `consultar_materia` pide indicar siempre el tema (sin hacerlo obligatorio: si falta, la llamada podría fallar) y marca los finales que ya pasaron.
+  4. `consultar_materia` pide indicar siempre el tema (sin hacerlo obligatorio: si falta, la llamada podría fallar) y marca los finales que ya pasaron. Si pasaron todos, entrega solo el de fecha más reciente: con la lista completa y la indicación "di cuándo FUE el último", el modelo tomó el último de la lista (abril en lugar de diciembre).
   5. Se elimina la opción de embeddings con un servicio externo: generaba vectores de 1.024 dimensiones y la colección es de 768. También la variable del webhook de PDF, sin uso.
   6. `OLLAMA_NUM_PARALLEL` se puede cambiar desde `.env` (1 por defecto).
 - **Alternativas descartadas:** subir el contexto (no era la causa); enviar las instrucciones una sola vez (el modelo no recuerda nada entre llamadas); obligar siempre a usar una herramienta (afecta a los saludos y a lo que está fuera de tema, y no se confirmó que Ollama lo admita).
