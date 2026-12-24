@@ -375,12 +375,12 @@
   1. El workflow activo pasa a ser `chatbot_unlp_v9.3.json`, sin los nodos que no se usaban y con `asistente-unlp` (D-021), que esa versión había perdido.
   2. Cada pregunta lleva una nota interna que pide consultar una herramienta.
   3. **Salvaguarda en el workflow:** si la respuesta trae fechas, horas, aulas, correlativas o enlaces, o dice que no hay datos, y no se usó ninguna herramienta, se borra de la memoria y se reintenta una vez. En el reintento, los 2 intercambios anteriores van como texto. Si vuelve a fallar, se responde un mensaje fijo, que no se guarda en la memoria.
-  4. `consultar_materia` exige el tema y marca los finales que ya pasaron.
+  4. `consultar_materia` pide indicar siempre el tema (sin hacerlo obligatorio: si falta, la llamada podría fallar) y marca los finales que ya pasaron.
   5. Se elimina la opción de embeddings con un servicio externo: generaba vectores de 1.024 dimensiones y la colección es de 768. También la variable del webhook de PDF, sin uso.
   6. `OLLAMA_NUM_PARALLEL` se puede cambiar desde `.env` (1 por defecto).
 - **Alternativas descartadas:** subir el contexto (no era la causa); enviar las instrucciones una sola vez (el modelo no recuerda nada entre llamadas); obligar siempre a usar una herramienta (afecta a los saludos y a lo que está fuera de tema, y no se confirmó que Ollama lo admita).
 - **Consecuencias:**
   - Un reintento suma otra consulta al modelo: cerca de 1 a 3 s en GPU, y puede duplicar la espera en CPU.
-  - La detección usa patrones de texto: puede dejar pasar un dato inventado sin fecha, hora ni aula, o reintentar de más.
+  - La detección usa patrones de texto: puede dejar pasar un dato inventado con otra redacción, o reintentar de más.
   - La función de detección está repetida en dos nodos y hay que mantenerla igual.
   - Si hay muchos reintentos, evaluar el agente 3.1, que guarda en la memoria las llamadas a herramientas, a cambio de más tokens de historial.
