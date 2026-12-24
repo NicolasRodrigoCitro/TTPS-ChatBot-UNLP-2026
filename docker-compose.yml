@@ -5,7 +5,7 @@
 # docker compose --profile "" --profile llm up        # en CPU
 # docker compose --profile "" --profile llm-gpu up    # en una GPU NVIDIA
 #
-# Frontend (prototipo de referencia)
+# Frontend (interfaz de chat compilada)
 # docker compose up frontend
 
 # '--build' para descargar e instalar paquetes
@@ -42,9 +42,10 @@ x-ollama-environment: &ollama-environment
   # Mantiene el modelo cargado: por defecto Ollama lo descarga tras 5 min sin uso, y la
   # consulta siguiente tarda casi un minuto más en recargarlo.
   OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-24h}
-  # Una consulta por vez: cada una en paralelo reserva su propio contexto en memoria.
-  OLLAMA_NUM_PARALLEL: 1
-  # El de chat y el de embeddings, que usa Flask cuando no hay token de HuggingFace.
+  # Consultas que atiende a la vez cada modelo; las demás esperan. Cada una reserva su propio
+  # contexto en memoria: subirlo solo si sobra (con 6 GB de video, dejarlo en 1).
+  OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
+  # El de chat y el de embeddings, que usa Flask para los documentos.
   OLLAMA_MAX_LOADED_MODELS: 2
 
 # Descarga los modelos, crea "asistente-unlp" (el nombre fijo que usa n8n) a partir de
@@ -105,9 +106,7 @@ services:
       - N8N_WEBHOOK_ASK=${N8N_WEBHOOK_ASK}
       - N8N_TIMEOUT_SECONDS=${N8N_TIMEOUT_SECONDS:-350}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
-      - N8N_WEBHOOK_PDF=${N8N_WEBHOOK_PDF}
 
-      - HUGGINGFACE_API_TOKEN=${HUGGINGFACE_API_TOKEN}
       - OLLAMA_URL=${OLLAMA_URL:-http://ollama:11434}
       - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3:4b-instruct-2507-q4_K_M}
     extra_hosts:
