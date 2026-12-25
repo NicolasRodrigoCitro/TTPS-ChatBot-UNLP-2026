@@ -351,3 +351,55 @@
   - `OLLAMA_MODEL` del `.env` pisa el valor de Compose: cada integrante tiene que actualizarlo, y también `.env.example`.
   - Hay que publicar el workflow en n8n y pasar los casos de `specs/agente-casos-prueba.md`.
   - Un contexto mayor queda para cuando Ollama use la GPU (`fix/llm-gpu-cuda`).
+
+## D-021: Perfiles de CPU y GPU para Ollama, con un nombre fijo de modelo
+
+- **Fecha:** 2026-12-23T17:00-03:00 · **Estado:** vigente (pendiente de medir en la GPU)
+- **Contexto:** en CPU las respuestas tardan más de un minuto (34 a 137 s con `llama3.2`). La GPU se activaba con un segundo archivo de Compose y el mismo contexto que en CPU, porque los límites estaban en el workflow. Cambiar de modelo exigía editar n8n y `.env` a la vez.
+- **Decisión:**
+  1. Dos perfiles en `docker-compose.yml`: `llm` (CPU) y `llm-gpu` (GPU NVIDIA). Se usa uno por vez y ambos se alcanzan como `http://ollama:11434`. Se elimina `docker-compose.gpu.yml`.
+  2. `ollama-init` crea el modelo `asistente-unlp` a partir de `OLLAMA_MODEL`, con los límites del perfil, y lo carga en memoria. n8n usa siempre ese nombre y no define `numCtx` ni `numPredict`.
+  3. Límites iniciales: 4096 de contexto y 768 de respuesta en CPU; 8192 y 1024 en GPU. En GPU, el contexto se guarda en `q8_0` con flash attention para que ocupe cerca de la mitad.
+  4. Una consulta por vez y hasta dos modelos cargados: el de chat y el de embeddings, que usa Flask para los documentos.
+- **Alternativas descartadas:** mantener el segundo archivo (el comando era más largo y olvidaba los servicios base); repartir el modelo entre GPU y CPU para tener más contexto (mucho más lento); un workflow por perfil (habría que mantener dos).
+- **Consecuencias:**
+  - El workflow y Compose tienen que actualizarse juntos: con el workflow nuevo y sin `ollama-init`, el modelo `asistente-unlp` no existe.
+  - `OLLAMA_MODEL` del `.env` pasa a decidir el modelo del agente: un valor viejo (`qwen3:4b`) lo cambia sin dar error. Hay que actualizarlo también en `.env.example`.
+  - Los valores de GPU son estimados para 6 GB de memoria de video. Se confirman con `ollama ps` (`100% GPU`) y los casos de `specs/agente-casos-prueba.md`.
+
+## D-022: Salvaguarda contra datos inventados y embeddings solo con Ollama
+
+- **Fecha:** 2026-12-24T17:55-03:00 · **Estado:** vigente (primera prueba en n8n correcta; faltan casos)
+- **Contexto:** en 9 consultas reales del 2026-12-24, el agente usó herramientas en la primera de cada conversación y en ninguna de las 7 siguientes: inventó un final o dijo que no había datos. No fue falta de contexto (máximo 2.539 de 4.096 tokens). La memoria del agente 1.6 guarda la pregunta y la respuesta, pero no las llamadas a herramientas, y el modelo imita ese patrón. Además, la respuesta falsa quedaba en la memoria y se repetía.
+- **Decisión:**
+  1. El workflow activo pasa a ser `chatbot_unlp_v9.3.json`, sin los nodos que no se usaban y con `asistente-unlp` (D-021), que esa versión había perdido.
+  2. Cada pregunta lleva una nota interna que pide consultar una herramienta.
+  3. **Salvaguarda en el workflow:** si la respuesta trae fechas, horas, aulas, correlativas o enlaces, o dice que no hay datos, y no se usó ninguna herramienta, se borra de la memoria y se reintenta una vez. En el reintento, los 2 intercambios anteriores van como texto. Si vuelve a fallar, se responde un mensaje fijo, que no se guarda en la memoria.
+     `consultar_documentos_disponibles` no cuenta como respaldo: solo da títulos, y con ella el modelo inventó cómo se evaluaba una materia.
+  4. `consultar_materia` pide indicar siempre el tema (sin hacerlo obligatorio: si falta, la llamada podría fallar) y marca los finales que ya pasaron. Si pasaron todos, entrega solo el de fecha más reciente: con la lista completa y la indicación "di cuándo FUE el último", el modelo tomó el último de la lista (abril en lugar de diciembre).
+  5. Se elimina la opción de embeddings con un servicio externo: generaba vectores de 1.024 dimensiones y la colección es de 768. También la variable del webhook de PDF, sin uso.
+  6. `OLLAMA_NUM_PARALLEL` se puede cambiar desde `.env` (1 por defecto).
+- **Alternativas descartadas:** subir el contexto (no era la causa); enviar las instrucciones una sola vez (el modelo no recuerda nada entre llamadas); obligar siempre a usar una herramienta (afecta a los saludos y a lo que está fuera de tema, y no se confirmó que Ollama lo admita).
+- **Consecuencias:**
+  - Un reintento suma otra consulta al modelo: cerca de 1 a 3 s en GPU, y puede duplicar la espera en CPU.
+  - La detección usa patrones de texto: puede dejar pasar un dato inventado con otra redacción, o reintentar de más.
+  - La función de detección está repetida en dos nodos y hay que mantenerla igual.
+  - Si hay muchos reintentos, evaluar el agente 3.1, que guarda en la memoria las llamadas a herramientas, a cambio de más tokens de historial. Se adoptó en D-023.
+
+## D-023: Agente 3.1 de n8n, con historial limitado por tokens
+
+- **Fecha:** 2026-12-25T13:30-03:00 · **Estado:** vigente (probado en GPU; falta en CPU)
+- **Contexto:** con la salvaguarda de D-022 ya no llegaban datos inventados, pero muchas preguntas de seguimiento necesitaban el reintento o terminaban en el mensaje fijo. La causa seguía ahí: el nodo AI Agent 1.6 no guarda en la memoria las llamadas a herramientas. El 3.1 sí las guarda.
+- **Decisión:**
+  1. "AI Agent1" y "AI Agent reintento" pasan a la versión 3.1. La salvaguarda se mantiene.
+  2. Memoria con ventana de 6 (hasta 3 turnos con herramientas) y como máximo 1500 tokens de historial (`maxTokensFromMemory`), para los dos perfiles. Con 900 se perdía el turno anterior si había consultado documentos. Reemplaza los 4 intercambios de D-018.
+  3. La salvaguarda se adapta a esa memoria: borra los mensajes que guardó ese turno (2, o más si usó herramientas) y rearma los turnos para el reintento.
+  4. También descarta respuestas vacías y las que copian las instrucciones; en ese caso responde que solo puede ayudar con temas de la Facultad. Si la respuesta tiene respaldo pero nombra una herramienta, quita esa oración o, si trae datos, solo el nombre.
+  5. `buscar_en_documentos` ya no recibe `document_id`: el modelo inventaba el número y la búsqueda quedaba vacía. El listado de documentos tampoco lo muestra.
+  6. Las instrucciones dicen de forma directa que la evaluación y la bibliografía se buscan en los documentos, sin pedir permiso.
+- **Alternativas descartadas:** repetir la búsqueda sin filtro cuando no hay resultados (si el número inventado existe, respondería con otro documento); `forceToolCallOnFirstIteration` (afecta a los saludos, y no se confirmó que Ollama lo admita).
+- **Consecuencias:**
+  - No se puede limitar la búsqueda a un documento concreto; se orienta con el título en la pregunta.
+  - Las instrucciones y las herramientas ocupan unos 1.900 tokens. En CPU (4096), con el historial lleno, el resultado de una herramienta y la respuesta se supera el límite, y Ollama descarta lo más antiguo. Si al probar el perfil `llm` se nota, bajar el historial.
+  - El intercambio que se corrige con el reintento se guarda sin la llamada a la herramienta, porque el nodo de memoria de n8n no permite agregarla.
+  - El modelo sigue revelando sus instrucciones si se le piden: lo frena la salvaguarda, por patrones de texto (US #17).

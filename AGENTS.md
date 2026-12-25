@@ -11,10 +11,10 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 
 - `frontend/`: interfaz de chat (Ionic/Angular). Es el componente principal de este trabajo.
 - `backend-flask/`: API y backoffice (Flask). Aquí va la API de chat (US #16). El resto es heredado y no se modifica salvo que la integración lo exija (D-003).
-- `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp_v9.2.json` (en n8n: "Ingesta Universal PDFs - Optimizado"; se edita por MCP y el archivo se mantiene igual); las otras versiones no se modifican.
+- `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp_v9.3.json` (en n8n: "Ingesta Universal PDFs - Optimizado"; se edita por MCP y el archivo se mantiene igual); las otras versiones no se modifican.
 - `data/`: documentos cargados desde el backoffice. No se versiona, salvo su `README.md` (D-019).
 - `backend-flask/templates/chat.html`: página de chat heredada. No se modifica.
-- `docker-compose.yml`: servicios del sistema completo, más los perfiles `frontend` (interfaz de chat compilada y servida con nginx en :4200), `llm` (Ollama) y `mcp` (Taiga).
+- `docker-compose.yml`: servicios del sistema completo, más los perfiles `frontend` (interfaz de chat compilada y servida con nginx en :4200), `llm` (Ollama en CPU) o `llm-gpu` (Ollama en GPU NVIDIA) y `mcp` (Taiga).
 - `.claude/` y `.agents/`: configuración de agentes. Las skills y el subagente `reviewer` son genéricos: no se les agrega contexto del proyecto.
 - `context/`: documentación de trabajo (estado, decisiones, specs, referencias). Ver "Documentación".
 
@@ -82,8 +82,11 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Respuesta que llega minimizado: aviso breve en el botón flotante y anuncio para lectores de pantalla; el punto blanco solo marca una respuesta sin ver (D-015).
 - Preguntas frecuentes (propuesta, rama `feature/faq`): carga manual primero y sugerencias a partir de las consultas después, siempre con aprobación; la pregunta elegida se registra en la conversación y da contexto a la consulta siguiente; hasta 6 publicadas; bienvenida fija (D-016).
 - Orden de integraciones futuras: `feature/faq` y `fix/llm-gpu-cuda` a `dev`, después Alembic (`fix/migracion-alembic`) y después un único `docker compose up` con todo, incluido el frontend y el LLM. Hasta Alembic, solo tablas nuevas (D-017).
-- Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `keepAlive` 24h, memoria de 4 intercambios; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
-- Modelo del agente: `qwen3:4b-instruct-2507-q4_K_M` (no `qwen3:4b`, que razona antes de responder), `numPredict` 768 y fecha actual en las instrucciones. Casos de prueba en `context/specs/agente-casos-prueba.md` (D-020).
+- Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `keepAlive` 24h; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
+- Modelo del agente: `qwen3:4b-instruct-2507-q4_K_M` (no `qwen3:4b`, que razona antes de responder), tope de respuesta de 768 tokens en CPU y fecha actual en las instrucciones. Casos de prueba en `context/specs/agente-casos-prueba.md` (D-020).
+- Perfiles `llm` (CPU, contexto 4096, respuesta 768) y `llm-gpu` (8192 y 1024): `ollama-init` crea el modelo `asistente-unlp` a partir de `OLLAMA_MODEL` con esos límites. n8n usa ese nombre y no define `numCtx` ni `numPredict` (D-021).
+- Salvaguarda del agente en n8n: una respuesta con datos y sin herramientas se borra de la memoria y se reintenta una vez sin historial; si vuelve a fallar, mensaje fijo. Embeddings solo con Ollama (D-022).
+- Nodo AI Agent 3.1 en n8n (guarda en la memoria las llamadas a herramientas), con ventana de 6 y hasta 1500 tokens de historial; `buscar_en_documentos` sin `document_id`; la salvaguarda también frena las respuestas que copian las instrucciones o nombran herramientas (D-023).
 
 ## Equipo
 

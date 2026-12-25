@@ -25,7 +25,7 @@ class QdrantService:
                 self.client.create_collection(
                     collection_name=self.collection_name,
                     vectors_config=VectorParams(
-                        size=768,  # multilingual-e5-large tiene dimensión 768
+                        size=768,  # dimensión de nomic-embed-text
                         distance=Distance.COSINE
                     )
                 )
