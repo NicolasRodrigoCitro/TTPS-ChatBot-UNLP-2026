@@ -394,12 +394,12 @@
   1. "AI Agent1" y "AI Agent reintento" pasan a la versión 3.1. La salvaguarda se mantiene.
   2. Memoria con ventana de 6 (hasta 3 turnos con herramientas) y como máximo 1500 tokens de historial (`maxTokensFromMemory`), para los dos perfiles. Con 900 se perdía el turno anterior si había consultado documentos. Reemplaza los 4 intercambios de D-018.
   3. La salvaguarda se adapta a esa memoria: borra los mensajes que guardó ese turno (2, o más si usó herramientas) y rearma los turnos para el reintento.
-  4. También descarta respuestas vacías y las que copian las instrucciones; en ese caso responde que solo puede ayudar con temas de la Facultad. Si la respuesta tiene respaldo pero nombra una herramienta, quita solo esa oración.
+  4. También descarta respuestas vacías y las que copian las instrucciones; en ese caso responde que solo puede ayudar con temas de la Facultad. Si la respuesta tiene respaldo pero nombra una herramienta, quita esa oración o, si trae datos, solo el nombre.
   5. `buscar_en_documentos` ya no recibe `document_id`: el modelo inventaba el número y la búsqueda quedaba vacía. El listado de documentos tampoco lo muestra.
   6. Las instrucciones dicen de forma directa que la evaluación y la bibliografía se buscan en los documentos, sin pedir permiso.
 - **Alternativas descartadas:** repetir la búsqueda sin filtro cuando no hay resultados (si el número inventado existe, respondería con otro documento); `forceToolCallOnFirstIteration` (afecta a los saludos, y no se confirmó que Ollama lo admita).
 - **Consecuencias:**
   - No se puede limitar la búsqueda a un documento concreto; se orienta con el título en la pregunta.
-  - Las instrucciones y las herramientas ocupan unos 1.900 tokens. En CPU (4096), una charla con varias consultas a documentos queda cerca del límite, y Ollama descarta lo más antiguo.
+  - Las instrucciones y las herramientas ocupan unos 1.900 tokens. En CPU (4096), con el historial lleno, el resultado de una herramienta y la respuesta se supera el límite, y Ollama descarta lo más antiguo. Si al probar el perfil `llm` se nota, bajar el historial.
   - El intercambio que se corrige con el reintento se guarda sin la llamada a la herramienta, porque el nodo de memoria de n8n no permite agregarla.
   - El modelo sigue revelando sus instrucciones si se le piden: lo frena la salvaguarda, por patrones de texto (US #17).
