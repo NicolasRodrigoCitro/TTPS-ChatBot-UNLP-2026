@@ -33,12 +33,13 @@
 
 ## Pendientes
 
-- **Taiga** (los aplica una persona, D-001): en la US #10 siguen la pestaña propia (regla 2, escenario 1 y escenario 4; D-013) y el texto del aviso en móvil, que también está en la US #15 (D-010); en la US #3, la regla 2 dice 90 y 100 s, y hoy son 350 y 360 (D-019).
+- **Taiga** (los aplica una persona, D-001): en la US #10 siguen la pestaña propia (regla 2, escenario 1 y escenario 4; D-013) y el texto del aviso en móvil, que también está en la US #15 (D-010); en la US #3, la regla 2 dice 90 y 100 s, y hoy son 350 y 360 (D-019). Releer las US #2, #4 y #11: las notas de `referencias/trazabilidad.md` son del 2026-12-17.
 - **Fuera del MVP (D-003):** ajustes del backoffice; caso "sin información" (US #3 esc. 3, necesita que n8n devuelva `{estado, respuesta}`); datos personales escritos por el estudiante; pasar a Flask el contexto de la conversación (D-005).
-- **RNF 03 (US #20):** `admin123` sigue escrita en `core/database.py` y `docker-compose.yml`.
+- **RNF 03 (US #20):** `admin123` sigue escrita en `core/database.py` y `docker-compose.yml`; también hay URLs fijas en las herramientas de n8n y en `utils/embeddings.py`, y el webhook de n8n no pide autenticación.
 
 ## Problemas conocidos
 
+- **Cancelar una consulta lenta (US #14):** la cancelación vence a los 300 s (`RequestRegistry` en `chat_service.py`), pero Flask espera a n8n hasta 350 (D-019). Una respuesta que llega en ese margen se guarda como si no se hubiera cancelado. Se arregla con un vencimiento mayor que `N8N_TIMEOUT_SECONDS`.
 - **Backoffice:** `conversation_controller.view` lee `conversacion.mensajes` antes de comprobar si la conversación existe: con un UUID inexistente devuelve un error 500 (US #11).
 - **Modelo de embeddings:** Flask lee `OLLAMA_EMBED_MODEL`, pero Compose y `.env.example` definen `OLLAMA_EMBEDDING_MODEL`. Cambiar esa variable no cambia el modelo que usa Flask.
 - **Herramientas del agente:** el calendario de la API es de 2024 y le falta parte de la sección de ingreso; los fragmentos de un documento pueden mezclar cuatrimestres; "posgrado" no encuentra "Postgrado"; "java" solo devuelve JavaScript; las novedades muestran `&ordf;`.

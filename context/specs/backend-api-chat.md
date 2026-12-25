@@ -39,7 +39,7 @@ Request:
 - `message` (obligatorio): string. Se recorta (`strip`); debe quedar entre 1 y 1000 caracteres. Se guarda recortado.
 - `conversation_id` (opcional): ausente o `null` → conversación nueva. Si viene, debe ser un UUID válido.
 - `request_id` (obligatorio): UUID que genera el frontend para cada envío (también para cada reintento). Sirve solo para cancelar; no se persiste.
-- `retry` (opcional, por defecto `false`): `true` en los reintentos. Si el último mensaje `USUARIO` de la conversación tiene el mismo texto y no hay un `BOT` con estado `OK` después, no se guarda de nuevo y la respuesta lo devuelve como `user_message` (D-008.2).
+- `retry` (opcional, por defecto `false`): `true` en los reintentos. Solo evita el duplicado si viene `conversation_id`. Si el último mensaje `USUARIO` de la conversación tiene el mismo texto y no hay un `BOT` con estado `OK` después, no se guarda de nuevo y la respuesta lo devuelve como `user_message` (D-008.2).
 
 Respuesta `200`:
 ```json
@@ -144,6 +144,8 @@ Se definen en `docker-compose.yml` (servicio `flask`).
 - **Fechas:** se fijan desde Python en UTC, no con `server_default`, porque el PostgreSQL de los tests toma la zona del sistema (D-008.4).
 - **Estados:** `EstadoRespuesta` (`OK`, `TIMEOUT`, `SIN_INFO`, `ERROR_API`) se busca por `nombre`, no por id.
 - **Descartado:** `flask-cors` (el manejo manual son ~15 líneas); detectar que el cliente cortó la conexión (el servidor de Flask no lo expone de forma confiable); crear la conversación con un `POST` previo (la US #4 regla 5 pide crearla con la primera consulta); respuesta en streaming (n8n responde todo al final).
+
+**Error conocido:** las cancelaciones vencen a los 300 s, pero Flask espera a n8n hasta 350 (D-019). Si la respuesta llega después de vencer la cancelación, se guarda igual.
 
 **Limitación conocida:** la memoria de n8n guarda también la respuesta de una consulta cancelada o que Flask dio por vencida. Se resuelve si Flask le envía el historial (D-005, después del MVP).
 

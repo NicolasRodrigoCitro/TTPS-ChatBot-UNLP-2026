@@ -36,7 +36,7 @@ El estudiante abre el asistente desde un botón flotante, envía consultas a `ba
 | `conversation_not_found` en `POST` | Ninguno: se olvida el ID y se reenvía una vez sin `conversation_id` ni `retry` (D-008.3) | — |
 
 - Si el error trae `conversation_id`, se guarda, aunque fuera la primera consulta.
-- **Reintentar** quita la burbuja de error y reenvía el mismo texto con `retry: true` y el `conversation_id` conocido, sin duplicar el mensaje del usuario. Solo lo ofrece la última burbuja de error, si no hay otra consulta después.
+- **Reintentar** quita la burbuja de error y reenvía el mismo texto con `retry: true` y el `conversation_id` conocido, sin duplicar el mensaje del usuario. Si no hay ID (falló la conexión en la primera consulta), va con `retry: false`, porque el servidor no puede saber a qué conversación pertenece. Solo lo ofrece la última burbuja de error, si no hay otra consulta después.
 - Una burbuja de error sin Reintentar tiene una cruz que la quita de la pantalla. Es solo visual: al recargar vuelve a aparecer.
 - A los 6 minutos el frontend aborta y además llama a cancelar.
 
@@ -52,7 +52,8 @@ El estudiante abre el asistente desde un botón flotante, envía consultas a `ba
 - Con un ID vigente, `GET /conversations/<id>`:
   - `200`: mensajes en orden. Los `timeout` y `agent_error` se ven como error sin Reintentar, salvo que después haya una respuesta: en ese caso no se muestran.
   - `404`: se olvida el ID, sin error.
-  - Otro error: se conserva el ID y se muestra el texto que corresponde, con Reintentar, que repite la recuperación. Mientras tanto no se puede enviar.
+  - Otro `4xx`: igual que `404`.
+  - Error reintentable (`5xx`, sin conexión o tiempo agotado): se conserva el ID y se muestra el texto que corresponde, con Reintentar, que repite la recuperación. Mientras tanto no se puede enviar.
 - Una consulta cancelada se recupera como mensaje del usuario sin respuesta ni aviso (aceptado).
 
 ### Conversación vacía y "Nueva conversación" (US #4, D-009)
