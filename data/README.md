@@ -1,7 +1,1 @@
-# 📁 Data Folder 
-
-Carpeta persistente para documentos y logs. 
-
-data/
-├ docs/ # PDFs cargados
-└ logs/ # Registro de actividad del bot
+Documentos cargados desde el backoffice. No se versionan, salvo este archivo (D-019).

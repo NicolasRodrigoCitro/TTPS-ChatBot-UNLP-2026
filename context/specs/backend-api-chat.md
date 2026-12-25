@@ -1,34 +1,21 @@
 # API de chat para la interfaz conversacional
 
-- **Estado:** implementada; falta la integración manual con `docker compose up`
-- **Creada:** 2026-12-17T17:00-03:00 · **Actualizada:** 2026-12-17T21:40-03:00
-- **Relacionado:** US #16 (técnica), #2, #3, #4, #5, #14, #15 · D-003, D-004, D-005, D-007, D-008, D-009 · RF 00, RF 01, RF 06, RF 07
+- **Estado:** implementada. Falta parte de la prueba con el sistema levantado (ver [Verificación](#verificación)).
+- **Creada:** 2026-12-17T17:00-03:00 · **Actualizada:** 2026-12-25T19:50-03:00
+- **Relacionado:** US #16 (técnica), #2, #3, #4, #5, #14, #15 · D-003 a D-005, D-008, D-009, D-019 · RF 00, RF 01, RF 06, RF 07
+
+Describe el contrato actual. El historial está en git: `git log --follow -- context/specs/backend-api-chat.md`.
 
 ## Objetivo
 
-El frontend puede enviar una consulta y recibir la respuesta del agente, recuperar la conversación en curso por su UUID y cancelar una consulta en proceso, contra `backend-flask` y sin el mock. Toda consulta y su respuesta quedan registradas en `Conversacion` / `Mensaje` para el backoffice.
-
-## Contexto
-
-- **No hay API de chat.** El único cliente de n8n que existió fue `src/core/whatsapp_service.py` (eliminado en `3b4b38c`): `POST N8N_WEBHOOK_ASK` con `{"message", "sessionId"}`, leía `output` de la respuesta y usaba `requests` con 60 s.
-- **Modelos** (`src/core/conversation/`, se usan tal cual, sin cambio de esquema):
-  - `Conversacion`: `id` UUID (default `uuid4`), `titulo` String(50) no nulo, `fecha_creacion`, `fecha_ultima_interaccion`, `es_favorita`, `activa`. `mensajes` ordenados por `Mensaje.fecha_hora`.
-  - `Mensaje`: `id` BigInteger identity, `autor` ∈ {`USUARIO`, `BOT`}, `contenido` Text no nulo, `estado_respuesta_id` nulo para `USUARIO` y obligatorio para `BOT` (check constraint), `fecha_hora` con `server_default=current_timestamp`.
-  - `EstadoRespuesta`: filas sembradas por `reset-db`: `OK`, `TIMEOUT`, `SIN_INFO`, `ERROR_API` (se buscan por `nombre`, no por id).
-  - `generar_titulo_conversacion(mensaje)` (`conversation/__init__.py`): primeros 50 caracteres normalizados.
-- **Configuración** (`src/core/config.py`): no hay nada de n8n, tiempos ni CORS. `N8N_WEBHOOK_ASK` ya llega al contenedor por `docker-compose.yml`.
-- **Servidor:** `python app.py` (servidor de desarrollo de Flask, un proceso, con hilos). Lo usa también la imagen de Docker.
-- **Dependencias:** `httpx` está declarada en `pyproject.toml`; `requests` solo llega como transitiva. No hay `flask-cors`.
-- **n8n** (`n8n/workflows/chatbot_unlp v9.1.json`), nodo `Webhook`: `POST /webhook/chatbot-unlp`, `responseMode: lastNode`. Cadena `Webhook → AI Agent1 → Edit Fields`. El agente lee `body.message`; la memoria (`Simple Memory`) usa `body.sessionId` con `contextWindowLength: 0`. La respuesta es `{"output": "<texto>"}`.
-- **Mock** (`backend-falso/app.py`): `POST /api/v1/chat` `{message}` → `{response}`, CORS `*`. El contrato nuevo lo reemplaza; el mock no se adapta (se elimina cuando la API real sea estable, D-007).
-- **Frontend actual:** URLs fijas a `http://localhost:5000/api/v1/...` en `chat.page.ts`; `environment.ts` no tiene `apiUrl`.
+El frontend envía una consulta y recibe la respuesta del agente, recupera la conversación en curso por su UUID, cancela una consulta en proceso y da de baja una conversación. Toda consulta y su respuesta quedan registradas en `Conversacion` / `Mensaje` para el backoffice.
 
 ## Requisitos y reglas
 
 ### Generales
 
 - Prefijo `/api/v1/chat`. JSON en ambos sentidos (`Content-Type: application/json`). Público, sin sesión ni cookies (RNF 05).
-- Fechas en ISO 8601 en UTC (`…+00:00`); el frontend muestra la hora local (decisión 4).
+- Fechas en ISO 8601 en UTC (`…+00:00`); el frontend muestra la hora local (D-008.4).
 - Nombres de campos en inglés (D-007). `author` se expone como `user` | `assistant` (se traduce de `USUARIO` | `BOT`).
 - Toda respuesta de error tiene la forma:
   ```json
@@ -52,7 +39,7 @@ Request:
 - `message` (obligatorio): string. Se recorta (`strip`); debe quedar entre 1 y 1000 caracteres. Se guarda recortado.
 - `conversation_id` (opcional): ausente o `null` → conversación nueva. Si viene, debe ser un UUID válido.
 - `request_id` (obligatorio): UUID que genera el frontend para cada envío (también para cada reintento). Sirve solo para cancelar; no se persiste.
-- `retry` (opcional, por defecto `false`): `true` en los reintentos. Si el último mensaje `USUARIO` de la conversación tiene el mismo texto y no hay un `BOT` con estado `OK` después, no se guarda de nuevo y la respuesta lo devuelve como `user_message` (decisión 2).
+- `retry` (opcional, por defecto `false`): `true` en los reintentos. Si el último mensaje `USUARIO` de la conversación tiene el mismo texto y no hay un `BOT` con estado `OK` después, no se guarda de nuevo y la respuesta lo devuelve como `user_message` (D-008.2).
 
 Respuesta `200`:
 ```json
@@ -74,7 +61,7 @@ Secuencia en el servidor:
    - `200` con `output` string no vacío → `Mensaje` `BOT`, estado `OK`, contenido = `output`. Respuesta `200`.
    - Tiempo agotado → `504 agent_timeout`.
    - Sin conexión, HTTP ≠ 200, JSON inválido, sin `output` o vacío, o `N8N_WEBHOOK_ASK` sin configurar → `502 agent_unavailable` (se loguea la causa; nunca se devuelve al cliente el detalle de n8n).
-   - En ambos errores se guarda además un `Mensaje` `BOT` con estado `TIMEOUT` / `ERROR_API` y como contenido el texto que ve el usuario (tabla de errores) (decisión 1).
+   - En ambos errores se guarda además un `Mensaje` `BOT` con estado `TIMEOUT` / `ERROR_API` y como contenido el texto que ve el usuario (tabla de errores) (D-008.1).
 8. Actualizar `fecha_ultima_interaccion` con cada mensaje guardado (US #5 regla 1) y quitar `request_id` del registro de consultas en curso.
 
 ### 2. Recuperar conversación — `GET /api/v1/chat/conversations/<conversation_id>`
@@ -118,7 +105,7 @@ Respuesta `200`:
 |---|---|---|---|---|
 | `invalid_request` | 400 | JSON inválido, falta `message` o `request_id`, tipos o UUID mal formados; también rutas inexistentes (404), métodos no permitidos (405) y cuerpos de más de 16 KiB (413) de la API | "No pudimos procesar tu consulta en este momento." | No |
 | `invalid_message` | 400 | `message` vacío tras recortar o de más de 1000 caracteres | Igual que el anterior (el frontend ya lo impide, D-004) | No |
-| `conversation_not_found` | 404 | `conversation_id` inexistente | Ninguno: olvida el ID; en `GET` muestra la conversación vacía; en `POST` reenvía la consulta sin `conversation_id`, sin mostrar error (decisión 3) | — |
+| `conversation_not_found` | 404 | `conversation_id` inexistente | Ninguno: olvida el ID; en `GET` muestra la conversación vacía; en `POST` reenvía la consulta sin `conversation_id`, sin mostrar error (D-008.3) | — |
 | `request_cancelled` | 409 | La consulta se canceló mientras esperaba a n8n | Ninguno (el frontend ya muestra "abortada") | — |
 | `agent_timeout` | 504 | n8n no respondió en `N8N_TIMEOUT_SECONDS` | "No pudimos procesar tu consulta en este momento." (US #3 esc. 2) | Sí |
 | `agent_unavailable` | 502 | n8n caído, con error o con respuesta inválida | "Servicio de la Facultad fuera de servicio. No pudimos procesar tu consulta en este momento: haz otra consulta o inténtalo más tarde." (US #3 esc. 4) | Sí |
@@ -138,100 +125,35 @@ Los errores `500` y `405` de la API se devuelven con este formato JSON, no con l
 - Preflight `OPTIONS`: `204`, `Access-Control-Allow-Methods: GET, POST, OPTIONS`, `Access-Control-Allow-Headers: Content-Type`, `Access-Control-Max-Age: 600`, `Vary: Origin`. Sin `Allow-Credentials`.
 - El backoffice no cambia.
 
-### Configuración nueva (variables de entorno, RNF 03)
+### Configuración (variables de entorno, RNF 03)
 
 | Variable | Por defecto | Uso |
 |---|---|---|
-| `N8N_WEBHOOK_ASK` | — (existe) | URL del webhook del agente |
+| `N8N_WEBHOOK_ASK` | — | URL del webhook del agente |
 | `N8N_TIMEOUT_SECONDS` | `350` | Espera máxima a n8n |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Orígenes del frontend |
 
-Se agregan a `docker-compose.yml` (servicio `flask`) y a la plantilla `.env.example` de la raíz (la edita el usuario si el agente no tiene acceso).
-
-## Criterios de aceptación
-
-- [ ] **Dado** un `message` válido sin `conversation_id`, **cuando** se hace `POST /messages` y n8n responde `{"output": "…"}`, **entonces** `200` con `conversation_id` nuevo, y en la base hay una `Conversacion` con título = primeros 50 caracteres y dos `Mensaje` (`USUARIO`; `BOT` con estado `OK`).
-- [ ] **Dado** una conversación existente, **cuando** se envía otro mensaje con su ID, **entonces** se agregan dos mensajes a esa conversación y `fecha_ultima_interaccion` avanza.
-- [ ] n8n recibe exactamente `{"message": <texto recortado>, "sessionId": "<conversation_id>"}`.
-- [ ] `message` vacío, solo espacios, de 1001 caracteres o no string → `400 invalid_message`/`invalid_request` y no se crea nada. Con 1000 caracteres → `200`.
-- [ ] `conversation_id` mal formado → `400 invalid_request`; inexistente → `404 conversation_not_found`; en ambos no se guarda nada.
-- [ ] Falta `request_id` o no es UUID → `400 invalid_request`.
-- [ ] n8n supera el tiempo → `504 agent_timeout`; n8n caído, HTTP 500, JSON sin `output` o `N8N_WEBHOOK_ASK` vacío → `502 agent_unavailable`. En todos queda guardado el mensaje del usuario y un `BOT` con estado `TIMEOUT` / `ERROR_API`.
-- [ ] **Dado** una conversación cuyo último mensaje es un `USUARIO` seguido de un `BOT` de error, **cuando** se reenvía el mismo texto con `retry: true`, **entonces** no se crea otro `USUARIO` y se agrega el `BOT` `OK`. Con `retry: false`, o con otro texto, sí se crea.
-- [ ] **Dado** una consulta en curso, **cuando** se llama a cancelar con su `request_id`, **entonces** responde `200` con su `conversation_id`, el envío termina en `409 request_cancelled` y en la base queda solo el mensaje del usuario.
-- [ ] Cancelar un `request_id` desconocido → `200 {"conversation_id": null}`; si después llega un envío con ese `request_id`, la respuesta del agente no se guarda.
-- [ ] `GET /conversations/<id>` devuelve los mensajes en orden `(fecha_hora, id)` con `author`, `content`, `created_at` (en UTC, `+00:00`) y `status`; los `BOT` de error vienen con `status` `timeout` / `agent_error`.
-- [x] `POST /conversations/<id>/close` → `200` e idempotente, `activa = false` sin borrar mensajes; inexistente → `404`; mal formado → `400`. Después, `GET` y `POST /messages` con ese ID → `404 conversation_not_found` (D-009).
-- [ ] Preflight y respuestas desde `http://localhost:4200` llevan `Access-Control-Allow-Origin: http://localhost:4200`; desde otro origen, no llevan la cabecera. Las rutas del backoffice no tienen cabeceras CORS.
-- [ ] Los errores de `/api/v1/chat/*` (incluidos `404`, `405` y `500`) son JSON con `error.code`.
-- [ ] `poetry run pytest` pasa; integración manual con `curl` contra `docker compose up` (envío, recuperación, n8n detenido).
+Se definen en `docker-compose.yml` (servicio `flask`).
 
 ## Diseño
 
-- **`src/web/controllers/chat_api_controller.py`** — blueprint `chat_api`, `url_prefix="/api/v1/chat"`: validación, mapeo de errores a JSON (`errorhandler` del blueprint) y CORS (`after_request` + rutas `OPTIONS`). Se registra en `create_app()`. Sin `login_required`.
-- **`src/core/conversation/chat_service.py`** — lógica sin Flask: crear o buscar la conversación, guardar mensajes, llamar al agente, serializar. Excepciones propias (`ConversationNotFound`, `AgentTimeout`, `AgentUnavailable`, `RequestCancelled`) que el controlador traduce a HTTP.
-- **`src/core/agent_client.py`** — `ask_agent(message, session_id) -> str` con `httpx` (ya declarada) y la configuración de `current_app.config`. Se reemplaza en los tests con un doble (monkeypatch), sin red.
-- **Registro de cancelaciones** — en memoria (`dict` + `threading.Lock`, entradas con vencimiento de 5 min) dentro de `chat_service.py`. Alcanza porque Flask corre en un único proceso (`python app.py`). Si se pasa a varios procesos (gunicorn), hay que moverlo a la base o a otro almacenamiento.
-- **Configuración** — `Config` lee `N8N_WEBHOOK_ASK`, `N8N_TIMEOUT_SECONDS` y `CORS_ALLOWED_ORIGINS`; `TestingConfig` usa valores fijos.
-- **Fechas** — el servicio fija `fecha_hora` y `fecha_ultima_interaccion` desde Python en UTC (`datetime.now(timezone.utc)` sin `tzinfo`, porque las columnas no tienen zona) y las serializa con `+00:00`. No se usa `server_default`: el contenedor `postgres` está en UTC (sin `TZ` en `docker-compose.yml`), pero el PostgreSQL efímero de los tests toma la zona del sistema. Además evita marcas de tiempo iguales dentro de una transacción.
-- **Sin cambio de esquema** ni `reset-db`.
-- **Descartadas:**
-  - `flask-cors`: suma una dependencia para un origen y dos métodos; el manejo manual son ~15 líneas.
-  - Detectar que el cliente cortó la conexión en lugar de un endpoint de cancelar: el servidor de desarrollo de Flask no lo expone de forma confiable.
-  - Crear la conversación con un `POST /conversations` previo: la US #4 (regla 5) pide crearla con la primera consulta; el `request_id` resuelve la cancelación de esa primera consulta.
-  - Guardar `request_id` en la base: requiere cambiar el esquema y `reset-db`.
-  - Respuesta en streaming: n8n responde con `lastNode` (todo al final).
+- **`src/web/controllers/chat_api_controller.py`**: blueprint `chat_api`, sin `login_required`. Validación, errores en JSON y CORS.
+- **`src/core/conversation/chat_service.py`**: lógica sin Flask (crear o buscar la conversación, guardar, llamar al agente, serializar). Las excepciones están en `errors.py` y el controlador las traduce a HTTP.
+- **`src/core/agent_client.py`**: `ask_agent(message, session_id)` con `httpx`. En los tests se reemplaza por un doble, sin red.
+- **Cancelaciones en memoria** (vencen a los 5 minutos, hasta 10 000): alcanza porque Flask corre en un único proceso (`python app.py`). Con varios procesos (gunicorn) hay que moverlas a la base u otro almacenamiento.
+- **Fechas:** se fijan desde Python en UTC, no con `server_default`, porque el PostgreSQL de los tests toma la zona del sistema (D-008.4).
+- **Estados:** `EstadoRespuesta` (`OK`, `TIMEOUT`, `SIN_INFO`, `ERROR_API`) se busca por `nombre`, no por id.
+- **Descartado:** `flask-cors` (el manejo manual son ~15 líneas); detectar que el cliente cortó la conexión (el servidor de Flask no lo expone de forma confiable); crear la conversación con un `POST` previo (la US #4 regla 5 pide crearla con la primera consulta); respuesta en streaming (n8n responde todo al final).
 
-### n8n (workflow v9.1)
+**Limitación conocida:** la memoria de n8n guarda también la respuesta de una consulta cancelada o que Flask dio por vencida. Se resuelve si Flask le envía el historial (D-005, después del MVP).
 
-- Contrato de entrada y salida ya compatible: no cambia.
-- `Simple Memory.contextWindowLength`: de `0` a `10` (D-005). Es un cambio en el workflow, que lo importa el usuario en n8n.
-- **Limitación conocida:** la memoria de n8n guarda también la respuesta de una consulta cancelada o que el backend dio por vencida, aunque Flask no la guarde. Se resuelve con la opción recomendada en D-005 (Flask envía el historial a n8n), fuera del MVP.
+## Verificación
 
-## Tareas
-
-- [x] Config: variables nuevas en `config.py`, `docker-compose.yml` y plantilla `.env.example` (esta última, por el usuario si hace falta).
-- [x] `agent_client.ask_agent` con `httpx` y mapeo de excepciones.
-- [x] `chat_service`: enviar, recuperar, registro de cancelaciones.
-- [x] `chat_api_controller`: rutas, validación, errores JSON, CORS; registro en `create_app()`.
-- [x] Tests (`tests/test_chat_api.py` y `tests/test_agent_client.py`, con el `conftest.py` existente y el agente simulado): un caso por criterio de aceptación; cancelación simulando que el cancel llega durante `ask_agent`.
-- [x] Workflow v9.1: `contextWindowLength: 10`.
-- [ ] Integración manual con `curl` (`docker compose up`): envío, conversación existente, recuperar, n8n detenido.
-- [x] Documentación: `context/estado.md`, cierre de esta spec y `AGENTS.md` (mapa del backend).
+- `poetry run pytest` desde `backend-flask/`: `tests/test_chat_api.py` cubre las reglas de esta spec y `tests/test_agent_client.py`, el cliente contra un servidor HTTP local.
+- Con el sistema levantado se probaron, desde el frontend, el envío, la segunda consulta, cancelar, recuperar, cerrar y n8n caído (2026-12-17).
+- **Sin probar** con el sistema levantado: validaciones, CORS y tiempo agotado, con `curl`.
 
 ## Fuera de alcance
 
-- Preguntas frecuentes, caso "sin información" (`SIN_INFO`) y caída de la API de Gestión Docente detectada por el agente (D-003).
+- Caso "sin información" (`SIN_INFO`) y caída de la API de Gestión Docente detectada por el agente (D-003).
 - Límite de tasa por IP o protección contra abuso de la API pública.
-- Bug de `conversation_controller.view` con UUID inexistente (US #11): es del backoffice.
-- Mover a Flask el contexto de la conversación (D-005, después del MVP).
-- Eliminar `backend-falso/` (cuando la API sea estable, D-007): hecho el 2026-12-18.
-
-## Decisiones abiertas
-
-Ninguna. Las cuatro propuestas se acordaron con Pedro el 2026-12-17 (D-008):
-
-1. **Fallo del agente:** se guarda un `Mensaje` `BOT` con estado `TIMEOUT` o `ERROR_API` y el texto que vio el usuario. `GET` lo devuelve con `status` y el frontend lo muestra como error, sin Reintentar.
-2. **Reintentar:** con `retry: true` no se vuelve a guardar el mismo mensaje del usuario si sigue sin respuesta `OK`. El `BOT` de error anterior queda.
-3. **`POST` con `conversation_id` inexistente:** `404 conversation_not_found`; el frontend olvida el ID y reenvía la consulta como primera de una conversación nueva, sin mostrar error.
-4. **Fechas:** se guardan y se devuelven en UTC (`+00:00`); el frontend muestra la hora local.
-
-## Cierre
-
-**Verificado (2026-12-17):**
-- `poetry run pytest` en `backend-flask/`: 53 tests pasan (4 previos, 40 de `test_chat_api.py` y 9 de `test_agent_client.py`), con PostgreSQL efímero. Hay un test por criterio de aceptación; el cliente de n8n se prueba contra un servidor HTTP local (respuesta correcta, tiempo agotado, HTTP 500, no JSON, sin `output`, conexión rechazada, URL vacía o mal formada).
-- Prueba de humo con el servidor real de Flask (con hilos), un PostgreSQL efímero y un n8n falso lento: envío con CORS, preflight `204`, cancelación por HTTP de una consulta en curso (`409` en el envío y el `conversation_id` en el cancel), historial y `404` en JSON.
-- Revisión con contexto limpio (subagente `reviewer`); se corrigieron sus hallazgos: transacción abierta durante la espera a n8n, detalle técnico expuesto en `message`, carrera del cancel en la primera consulta, `HTTPException` dentro de la API convertido en `500`, sin límite de tamaño del cuerpo, `404`/`405` sin CORS, registro de cancelaciones sin tope, `InvalidURL` sin mapear y `500` sin `conversation_id`.
-
-**No verificado:** la integración con `docker compose up` y el n8n real (el sandbox del agente no accede a Docker), ni el workflow v9.1 reimportado en n8n.
-
-**Desvíos respecto de lo planeado:**
-- Los errores posteriores a guardar el mensaje del usuario devuelven también `conversation_id` (si falla la primera consulta, el frontend lo necesita para seguir en la misma conversación y para reintentar).
-- Las excepciones están en `src/core/conversation/errors.py` (las usan el cliente del agente y el servicio).
-- El UUID de una conversación nueva se genera en Python (antes del commit), para registrar la consulta en curso antes de guardar y no releer la fila mientras se espera a n8n.
-- Agregados no previstos: límite de 16 KiB del cuerpo (`413`) y tope de 10 000 cancelaciones en memoria.
-- `.env.example` no se tocó desde el agente (no tiene acceso): hay que agregar ahí `N8N_TIMEOUT_SECONDS` y `CORS_ALLOWED_ORIGINS`.
-
-**Agregado (2026-12-17T21:40-03:00, D-009):** endpoint de cierre (baja lógica) y `404` para conversaciones inactivas; 4 tests nuevos (`pytest`: 57 pasan).
-
-**Pendiente:** integración con `docker compose up`; frontend contra esta API; eliminar `backend-falso/` cuando sea estable (D-007).

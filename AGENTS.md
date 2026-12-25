@@ -11,7 +11,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 
 - `frontend/`: interfaz de chat (Ionic/Angular). Es el componente principal de este trabajo.
 - `backend-flask/`: API y backoffice (Flask). Aquí va la API de chat (US #16). El resto es heredado y no se modifica salvo que la integración lo exija (D-003).
-- `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp_v9.3.json` (en n8n: "Ingesta Universal PDFs - Optimizado"; se edita por MCP y el archivo se mantiene igual); las otras versiones no se modifican.
+- `n8n/`: orquestador del agente IA. El workflow activo es `n8n/workflows/chatbot_unlp_v9.3.json` (en n8n: "Ingesta Universal PDFs - Optimizado"; se edita por MCP y el archivo se mantiene igual). Las versiones anteriores están en git.
 - `data/`: documentos cargados desde el backoffice. No se versiona, salvo su `README.md` (D-019).
 - `backend-flask/templates/chat.html`: página de chat heredada. No se modifica.
 - `docker-compose.yml`: servicios del sistema completo, más los perfiles `frontend` (interfaz de chat compilada y servida con nginx en :4200), `llm` (Ollama en CPU) o `llm-gpu` (Ollama en GPU NVIDIA) y `mcp` (Taiga).
@@ -65,28 +65,22 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 
 ## Decisiones vigentes
 
-Las decisiones confirmadas no se reabren sin una razón concreta (contradicción con el código, imposibilidad técnica, riesgo de seguridad o de pérdida de datos). El detalle y los motivos están en `context/decisiones.md`.
+El detalle y los motivos están en `context/decisiones.md`: busca ahí la entrada `D-NNN` del tema antes de cambiar algo relacionado. No se reabren sin una razón concreta (contradicción con el código, imposibilidad técnica, riesgo de seguridad o de pérdida de datos).
 
-- Taiga vía MCP: leer, crear y comentar; nunca modificar ni eliminar (D-001).
-- WhatsApp está fuera del desarrollo; su código heredado se elimina (D-002, D-007).
-- Alcance y prioridades del MVP, versiones aceptadas y lo que queda fuera (D-003).
-- Comportamiento de la interfaz: botón flotante, widget, pantalla completa, móvil a pantalla completa, envío, cancelación y errores (D-004; la pestaña propia se descartó en D-013).
-- Sesión anónima: el servidor genera el UUID, el frontend lo guarda en `localStorage` con vencimiento de 24 h, y los tiempos de espera son 350 s en Flask y 360 s en el frontend (D-005, D-019).
-- Backlog: etiquetas por capa (`frontend`, `backend`, `backoffice`, `ia`, `infra`), sin épicas (D-006).
-- Flujo de trabajo: código en inglés y documentación en español; `pytest` para el backend; flujo de ramas con PR a `dev` y luego a `main`; `context/` versionado (D-007).
-- "Nueva conversación" da de baja la conversación (`activa = false`, la API pública la trata como inexistente); frontend del mock eliminado; Markdown con `marked` + sanitizador de Angular (D-009).
-- Botón flotante y widget: móvil = ancho < 768 px o alto < 560 px (CSS); botón oculto con el widget abierto; minimizar oculta sin destruir; la conversación se recupera al cargar la página; aviso en móvil con el texto del mockup (D-010).
-- Aviso del botón flotante breve en escritorio (5 s, luego con hover/foco); pantalla completa en escritorio que se conserva al minimizar; animaciones sutiles con `prefers-reduced-motion` (D-011).
-- Sin pestaña propia: la US #10 esc. 4 queda fuera del MVP; el asistente se usa en el widget o a pantalla completa (D-013, reemplaza a D-012).
-- Identidad visual: error con la primera oración en negrita, recuperación con esqueleto, arco que gira en Cancelar, alerta de Ionic con estilos propios, campo bloqueado gris claro "Esperando respuesta…", estilos en `theme/assistant.scss` (D-014).
-- Respuesta que llega minimizado: aviso breve en el botón flotante y anuncio para lectores de pantalla; el punto blanco solo marca una respuesta sin ver (D-015).
-- Preguntas frecuentes (propuesta, rama `feature/faq`): carga manual primero y sugerencias a partir de las consultas después, siempre con aprobación; la pregunta elegida se registra en la conversación y da contexto a la consulta siguiente; hasta 6 publicadas; bienvenida fija (D-016).
-- Orden de integraciones futuras: `feature/faq` a `dev` (`fix/llm-gpu-cuda` ya está), después Alembic (`fix/migracion-alembic`) y después un único `docker compose up` con todo, incluido el frontend y el LLM. Hasta Alembic, solo tablas nuevas (D-017).
-- Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `keepAlive` 24h; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
-- Modelo del agente: `qwen3:4b-instruct-2507-q4_K_M` (no `qwen3:4b`, que razona antes de responder), tope de respuesta de 768 tokens en CPU y fecha actual en las instrucciones. Casos de prueba en `context/specs/agente-casos-prueba.md` (D-020).
-- Perfiles `llm` (CPU, contexto 4096, respuesta 768) y `llm-gpu` (8192 y 1024): `ollama-init` crea el modelo `asistente-unlp` a partir de `OLLAMA_MODEL` con esos límites. n8n usa ese nombre y no define `numCtx` ni `numPredict` (D-021).
-- Salvaguarda del agente en n8n: una respuesta con datos y sin herramientas se borra de la memoria y se reintenta una vez sin historial; si vuelve a fallar, mensaje fijo. Embeddings solo con Ollama (D-022).
-- Nodo AI Agent 3.1 en n8n (guarda en la memoria las llamadas a herramientas), con ventana de 6 y hasta 1500 tokens de historial; `buscar_en_documentos` sin `document_id`; la salvaguarda también frena las respuestas que copian las instrucciones o nombran herramientas (D-023).
+Las que condicionan cualquier cambio, además de las que ya citan otras secciones:
+
+- **Alcance:** WhatsApp está fuera del desarrollo (D-002). Prioridades del MVP y lo que queda fuera (D-003). Sin pestaña propia del asistente (D-013).
+- **Tiempos de espera:** 350 s en Flask y 360 s en el frontend. El margen es a propósito: el error de tiempo agotado lo responde el backend (D-005, D-019).
+- **Esquema:** hasta adoptar Alembic, solo tablas nuevas. Orden acordado: `feature/faq`, Alembic y despliegue unificado (D-016, D-017).
+- **Modelo:** n8n usa siempre `asistente-unlp`, que `ollama-init` crea desde `OLLAMA_MODEL` con los límites del perfil. No definir `numCtx` ni `numPredict` en n8n, ni usar `qwen3:4b`, que razona antes de responder (D-020, D-021).
+- **Workflow de n8n:** las herramientas devuelven textos cortos y resuelven en código lo que el modelo hace mal (D-018). Los nodos del agente van en la versión 3.1. La detección de datos sin respaldo está repetida en "Revisar respuesta" y "Revisar reintento": mantenerla igual (D-022, D-023). Tras un cambio, repetir los casos de `context/specs/agente-casos-prueba.md`.
+
+| Tema | Decisiones |
+|---|---|
+| Interfaz de chat | D-004, D-009 a D-011, D-013 a D-015 |
+| API y conversación | D-005, D-008, D-009, D-019 |
+| Agente, documentos y modelo | D-018, D-020 a D-023 |
+| Taiga y flujo de trabajo | D-001, D-006, D-007 |
 
 ## Equipo
 

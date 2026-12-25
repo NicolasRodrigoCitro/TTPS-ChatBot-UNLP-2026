@@ -42,7 +42,7 @@ export const UNREAD_TEXTS: Record<Unread, { title: string; action: string; mobil
 };
 
 /**
- * Botón flotante y widget del asistente (specs/frontend-chat.md, incremento 2).
+ * Botón flotante y widget del asistente (specs/frontend-chat.md).
  * En escritorio el widget es una ventana chica; en móvil, el CSS lo lleva a pantalla completa.
  */
 @Component({

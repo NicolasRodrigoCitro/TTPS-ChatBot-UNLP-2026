@@ -11,7 +11,7 @@
   2. **Política:** leer, crear y comentar. **Nunca modificar contenido existente ni eliminar nada**, incluidos los comentarios propios.
   3. **Tres capas de control:**
      - el rol **"Agente"** en Taiga: ver, añadir y comentar en épicas, historias, tareas e issues; ver y añadir en la wiki; solo ver en los sprints; sin modificar ni eliminar; sin contar para las estimaciones;
-     - `.claude/settings.json` (`allow`/`ask`/`deny`, según la tabla);
+     - `.claude/settings.json` (`allow`/`ask`/`deny`);
      - las reglas de la sección "Backlog" de `AGENTS.md`.
   4. **Un usuario de Taiga por persona** (`agente-<nombre>`), todos con el rol "Agente". Las credenciales de cada uno solo existen en su `.env` local, ignorado por git. Nunca van en el repositorio, en la wiki, en `.mcp.json`, en `docker-compose.yml` ni en el chat con el agente.
 - **Alternativas descartadas:**
@@ -23,7 +23,7 @@
   - El agente no puede corregir historias ni mover estados. Si algo existente debe cambiar, lo propone en un comentario o se lo dice al usuario, y una persona lo aplica.
   - El rol de Taiga es la única barrera que no depende del cliente del agente. Queda pendiente comprobar si Taiga permite al autor editar o borrar sus propios comentarios sin el permiso de modificar; si lo permite, para eso solo protege la capa de Claude Code.
   - `uploadAttachment` puede subir archivos locales a Taiga: el agente solo sube los archivos que el usuario indique, y nunca archivos con secretos (`.env`, credenciales, datos personales del cliente).
-  - Al actualizar la imagen del MCP hay que revisar su lista de herramientas y actualizar esta tabla y `settings.json`.
+  - Al actualizar la imagen del MCP hay que revisar su lista de herramientas y actualizar `settings.json`.
   - Cada integrante nuevo debe crear su propio usuario de agente (ver README, "Integración con Taiga (MCP)").
 
 ## D-002: El canal WhatsApp queda fuera del desarrollo
@@ -137,7 +137,7 @@
      - `dev` ya elimina `whatsapp_controller.py` y `whatsapp_service.py`.
      - Lo que queda se borra después de integrar `dev`: `src/utils/phone_utils.py`, `tests/test_whatsapp.py`, las dependencias `twilio` y `phonenumbers`, y las menciones en `backend-flask/README.md`.
   5. **`backend-falso/`:** se elimina cuando la API real funcione de forma estable.
-  6. **No se modifican**, salvo que la integración lo exija: `n8n/workflows/` (menos la versión activa), `backend-flask/templates/chat.html`, `data/` y el código heredado de otros integrantes.
+  6. **No se modifican**, salvo que la integración lo exija: `backend-flask/templates/chat.html`, `data/` y el código heredado de otros integrantes.
   7. **`context/` se versiona** con el código, para que specs y decisiones se revisen en los PRs y estén disponibles en worktrees.
   8. **`.agents/` se conserva**, porque el equipo usa otras herramientas además de Claude Code.
   9. **Sin confirmación:** los comandos de verificación del frontend (`npm test`, `npm run lint`, `npm run build`) se ejecutan sin pedirla.
@@ -209,18 +209,7 @@
 ## D-012: Pestaña propia del asistente
 
 - **Fecha:** 2026-12-17T23:10-03:00 · **Estado:** reemplazada por D-013 (la pestaña propia se eliminó)
-- **Contexto:** La US #10 esc. 4 pide abrir el asistente en una pestaña propia con la misma conversación. Sin sincronización, la página original y la pestaña mostrarían dos versiones de la conversación, y una consulta en curso dejaría la respuesta en una sola de ellas.
-- **Decisión:**
-  1. **Página original bloqueada** (pedido de Pedro): mientras la pestaña propia (`/asistente`) está abierta, el widget de la página original queda cerrado y el botón flotante, bloqueado, con el aviso "El asistente está abierto en otra pestaña".
-  2. **Sincronización al cerrar la pestaña:** la página original se desbloquea y vuelve a cargar la conversación guardada (ID de `localStorage` y `GET` al servidor).
-  3. **Sin pestaña durante una consulta:** "Abrir en otra pestaña" se deshabilita mientras se procesa o se recupera una consulta, para que la respuesta no quede en una página bloqueada.
-  4. **Detección con Web Locks + `BroadcastChannel`:** la pestaña propia toma un lock que el navegador libera al cerrarla, incluso si se cierra de golpe. Sin Web Locks (contexto no seguro) la página original no se bloquea.
-  5. Ruta `/asistente` (como el mockup, aunque el código va en inglés), diferida; el widget se minimiza al abrir la pestaña; foco al campo de consulta al terminar la carga; títulos de página propios.
-- **Alternativas descartadas:**
-  - Dejar las dos vistas activas sin sincronizar (la propuesta inicial): confunde al usuario.
-  - Sincronizar en vivo: más complejo y no necesario para el MVP.
-  - Detectar la pestaña con mensajes periódicos o con la referencia de `window.open`: no detecta un cierre abrupto y se pierde al recargar la página original.
-- **Consecuencias:** `AssistantTabService` y `ChatStore.refresh()`. Con el MVP abierto por la IP de la red local, el bloqueo no funciona (la pestaña propia es solo de escritorio y la demo es en `localhost`).
+- **Decisión:** abrir el asistente en `/asistente` y bloquear la página original mientras la pestaña estuviera abierta (Web Locks y `BroadcastChannel`). Se implementó en `67056c6`, que conserva el detalle.
 
 ## D-013: Sin pestaña propia del asistente
 
@@ -302,7 +291,7 @@
      - Ni el despliegue ni la guía de uso piden npm. `npm start` queda, si se quiere, solo para desarrollar el frontend.
 - **Puntos a resolver en el paso 3:**
   - GPU opcional: depende de lo que deje `fix/llm-gpu-cuda`. Una reserva de GPU falla en una máquina sin NVIDIA, así que hace falta una variante o un archivo de override.
-  - Que n8n arranque configurado: importar el workflow v9.2 y la credencial de Ollama (`http://ollama:11434`), hoy manuales.
+  - Que n8n arranque configurado: importar el workflow y la credencial de Ollama (`http://ollama:11434`), hoy manuales.
   - Las migraciones al arrancar (paso 2), `healthcheck` y `depends_on` para el orden de arranque.
   - La URL de la API en el build del frontend.
   - La primera descarga de los modelos, que es lenta.
@@ -312,18 +301,18 @@
 ## D-018: Herramientas del agente compactas y deterministas, y contenido repetido en los documentos
 
 - **Fecha:** 2026-12-19T21:00-03:00 · **Estado:** vigente (la memoria y el workflow activo cambiaron en D-022 y D-023)
-- **Contexto:** con `llama3.2` (3B) en CPU y `numCtx` 4096, las herramientas devolvían textos que no entraban en el contexto (búsqueda en documentos con 20 fragmentos, calendario de ~20.000 caracteres). El modelo perdía instrucciones, copiaba listas (280 s en una consulta), mostraba datos técnicos, inventaba slugs y una fecha de final. Además, un mismo contenido cargado dos veces (o huérfano en Qdrant tras `reset-db`) aparecía duplicado. Análisis completo en `context/reportes/2026-12-19-agente-contexto-y-tokens.md`.
+- **Contexto:** con `llama3.2` (3B) en CPU y `numCtx` 4096, las herramientas devolvían textos que no entraban en el contexto (búsqueda en documentos con 20 fragmentos, calendario de ~20.000 caracteres). El modelo perdía instrucciones, copiaba listas (280 s en una consulta), mostraba datos técnicos, inventaba slugs y una fecha de final. Además, un mismo contenido cargado dos veces (o huérfano en Qdrant tras `reset-db`) aparecía duplicado. El análisis completo está en git: `context/reportes/2026-12-19-agente-contexto-y-tokens.md`, en el commit `bf1a64c`.
 - **Decisión:**
   1. Lo que el modelo hacía mal se hace en código: `consultar_materia` busca la materia por el nombre que escribe el estudiante (reemplaza a `consultar_cartelera_materia`, `consultar_detalle_materia` y `consultar_horarios_aulas`). Si coincide con varias, responde `AMBIGUA` con lo que las diferencia (año, semestre, correlativas) y el asistente pregunta.
   2. Cada herramienta devuelve un texto corto, sin datos técnicos, con respuestas homogéneas `SIN_RESULTADOS`, `NO_DISPONIBLE` o `AMBIGUA`. Presupuesto orientativo: hasta ~2.500 caracteres por herramienta.
   3. Ollama con `numPredict` 512 (768 desde D-020) y `keepAlive` 24h (y `OLLAMA_KEEP_ALIVE` en Compose); agente con `maxIterations` 5; memoria de 4 intercambios.
   4. Contenido repetido: huella del texto en los metadatos de Qdrant y comparación de los fragmentos más largos al subir; la búsqueda descarta textos repetidos y devuelve como máximo 5 fragmentos. Sin cambios de esquema.
   5. Prefijos de embeddings según el modelo (`search_document:`/`search_query:` para nomic).
-  6. No se agrega un segundo agente con el hardware actual: duplicaría las llamadas al modelo. Con más hardware, primero un modelo mejor y más contexto; después, si hace falta, un clasificador previo, y recién luego sub-agentes (reporte, sección 9).
+  6. No se agrega un segundo agente con el hardware actual: duplicaría las llamadas al modelo. Con más hardware, primero un modelo mejor y más contexto; después, si hace falta, un clasificador previo, y recién luego sub-agentes.
 - **Alternativas descartadas:** subir `numCtx` (más memoria y prefill en CPU, y no evita que el modelo copie listas); una columna de huella en `documents` (exige `reset-db`, D-017); un orquestador con sub-agentes ahora.
 - **Consecuencias:**
   - Los documentos ya cargados deben volver a subirse (prefijo nuevo y huella).
-  - El workflow se edita por MCP y en `chatbot_unlp_v9.2.json`; las herramientas repiten sus utilidades comunes porque los nodos Code no comparten código.
+  - El workflow se edita por MCP y en el JSON de `n8n/workflows/`; las herramientas repiten sus utilidades comunes porque los nodos Code no comparten código.
   - Comando de solo lectura `flask --app app.py qdrant-orphans` para los fragmentos huérfanos.
 
 ## D-019: Tiempos de espera de 6 minutos y documentos sin versionar
