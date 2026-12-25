@@ -87,7 +87,7 @@ Respuesta `200`:
 - Sin cuerpo. Respuesta `200`: `{ "conversation_id": "3f1c… | null" }`.
   - Devuelve el `conversation_id` si la consulta está en curso: así el frontend lo conserva aunque fuera la primera consulta y todavía no lo conociera.
   - `null` si la consulta ya terminó o todavía no llegó al servidor.
-- Siempre marca el `request_id` como cancelado (vence a los 5 min), así que es idempotente y cubre la carrera "el cancel llega antes que el envío".
+- Siempre marca el `request_id` como cancelado (hasta que termine la consulta o, si todavía no llegó, por 5 min), así que es idempotente y cubre la carrera "el cancel llega antes que el envío".
 - UUID mal formado → `400 invalid_request`.
 - Uso esperado del frontend: aborta su petición HTTP y llama a este endpoint. El mensaje del usuario queda guardado y la respuesta se descarta (D-005, US #14).
 - Si la respuesta ya se había guardado antes de cancelar, queda guardada (carrera rara; se acepta).
@@ -140,12 +140,10 @@ Se definen en `docker-compose.yml` (servicio `flask`).
 - **`src/web/controllers/chat_api_controller.py`**: blueprint `chat_api`, sin `login_required`. Validación, errores en JSON y CORS.
 - **`src/core/conversation/chat_service.py`**: lógica sin Flask (crear o buscar la conversación, guardar, llamar al agente, serializar). Las excepciones están en `errors.py` y el controlador las traduce a HTTP.
 - **`src/core/agent_client.py`**: `ask_agent(message, session_id)` con `httpx`. En los tests se reemplaza por un doble, sin red.
-- **Cancelaciones en memoria** (vencen a los 5 minutos, hasta 10 000): alcanza porque Flask corre en un único proceso (`python app.py`). Con varios procesos (gunicorn) hay que moverlas a la base u otro almacenamiento.
+- **Cancelaciones en memoria:** la de una consulta en curso vale hasta que termina, por más que n8n tarde; la que llega antes que su envío vence a los 5 minutos (hasta 10 000). Alcanza porque Flask corre en un único proceso (`python app.py`). Con varios procesos (gunicorn) hay que moverlas a la base u otro almacenamiento.
 - **Fechas:** se fijan desde Python en UTC, no con `server_default`, porque el PostgreSQL de los tests toma la zona del sistema (D-008.4).
 - **Estados:** `EstadoRespuesta` (`OK`, `TIMEOUT`, `SIN_INFO`, `ERROR_API`) se busca por `nombre`, no por id.
 - **Descartado:** `flask-cors` (el manejo manual son ~15 líneas); detectar que el cliente cortó la conexión (el servidor de Flask no lo expone de forma confiable); crear la conversación con un `POST` previo (la US #4 regla 5 pide crearla con la primera consulta); respuesta en streaming (n8n responde todo al final).
-
-**Error conocido:** las cancelaciones vencen a los 300 s, pero Flask espera a n8n hasta 350 (D-019). Si la respuesta llega después de vencer la cancelación, se guarda igual.
 
 **Limitación conocida:** la memoria de n8n guarda también la respuesta de una consulta cancelada o que Flask dio por vencida. Se resuelve si Flask le envía el historial (D-005, después del MVP).
 

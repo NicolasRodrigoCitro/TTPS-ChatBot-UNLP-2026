@@ -15,16 +15,16 @@ Proyecto `TTPS` (ID 1814508, slug `nicolasrodrigocitro-ttps`). La capa es la eti
 
 | Historia | Título | Consultada | Capa | RF / RNF | Mockups | Notas |
 |---|---|---|---|---|---|---|
-| #2 | Enviar mensaje al chatbot | 2026-12-17 | frontend, backend | RF 00 | `*-escribiendo`, `*-enviando` | Falta validar campo vacío y largo máximo (D-004) |
+| #2 | Enviar mensaje al chatbot | 2026-12-25 | frontend, backend | RF 00 | `*-escribiendo`, `*-enviando` | Incluye campo vacío y máximo de 1000 caracteres (D-004) |
 | #3 | Recibir Mensaje de Respuesta | 2026-12-17 | frontend, backend | RF 00, RF 06 | `*-respuesta`, `*-error` | El escenario 3, "sin información", queda fuera del MVP (D-003) |
-| #4 | Iniciar nueva conversación | 2026-12-17 | frontend | RF 04, RF 05 | `*-confirmar`, `*-vacio` | Falta el escenario sin conversación previa (D-004, D-005) |
+| #4 | Iniciar nueva conversación | 2026-12-25 | frontend | RF 04, RF 05 | `*-confirmar`, `*-vacio` | Incluye el caso sin conversación previa y la baja lógica (D-009) |
 | #5 | Registrar interacción | 2026-12-17 | backoffice (propuesto: + backend) | RF 07 | — | La guarda el endpoint de chat (D-005); el título lo genera otro integrante |
 | #6 | Visualizar conversación | 2026-12-17 | frontend | RF 02 | `*-respuesta`, `desktop-pestana` | Markdown y estado vacío (D-004) |
 | #7 | Visualizar procesamiento de solicitud | 2026-12-17 | frontend | RF 03 | `*-cargando`, `*-abortada` | Se bloquea el campo y aparece el botón de cancelar (D-004) |
 | #8 | Persistencia de la Conversación en el dispositivo | 2026-12-17 | frontend, backend | RF 01 | `desktop-boton-en-curso`, `mobile-minimizado` | El ID lo genera el servidor; `localStorage` con vencimiento de 24 h (D-005) |
 | #9 | Listado de conversación | 2026-12-25 | backoffice | RF 08 | — | Ya incluye los filtros de RF 08 |
 | #10 | Interfaz de Chat | 2026-12-25 | frontend | RNF 01 | `*-boton-flotante`, `desktop-widget-*`, `desktop-expandido-*`, `mobile-*` | Falta quitar la pestaña propia, descartada en D-013 |
-| #11 | Acceso a conversación | 2026-12-17 | backoffice | RF 09 | — | Falta marcar la favorita desde el detalle; bug de error 500 en `dev` |
+| #11 | Acceso a conversación | 2026-12-25 | backoffice | RF 09 | — | Sin implementar: favorita desde el detalle y conversación inexistente (error 500) |
 | #13 | Alternar favorita de una conversación | 2026-12-25 | backoffice | RF 09, RF 10, RF 11 | — | Marcar y desmarcar, desde el listado y el detalle; reúne la antigua #12 |
 | #14 | Cancelar una consulta en curso | 2026-12-17 | frontend, backend | RF 03 (extensión) | `*-abortada` | Creada por el agente (D-004) |
 | #15 | Recuperar la conversación en curso al volver | 2026-12-17 | frontend, backend | RF 01 | `desktop-boton-en-curso`, `mobile-minimizado` | Creada por el agente (D-005) |
