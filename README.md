@@ -15,7 +15,7 @@ Los requisitos están en [`context/referencias/SRS.md`](context/referencias/SRS.
 Estudiante ─► frontend (Ionic/Angular) ─► backend-flask :5000 ─► n8n :5678 (agente IA + tools) ─► API Gestión Docente (UNLP)
                                                │                    │
 Administrador ─► backoffice (Flask/Jinja) ─────┤                    └─► backend-flask /document/api/search
-                                               ├─► PostgreSQL :5432 (usuarios, documentos, configuración)
+                                               ├─► PostgreSQL :5432 (usuarios, conversaciones, documentos, configuración)
                                                └─► Qdrant :6333 (embeddings de los documentos)
 ```
 
@@ -163,13 +163,13 @@ Para comprobar la GPU, `docker exec ollama ollama ps` debe mostrar `100% GPU` en
 
 ### Configurar n8n
 
-El workflow activo es `n8n/workflows/chatbot_unlp_v9.3.json` (en n8n se llama "Ingesta Universal PDFs - Optimizado"). Las otras versiones de `n8n/workflows/` son históricas.
+El workflow activo es `n8n/workflows/chatbot_unlp_v9.3.json` (en n8n se llama "Ingesta Universal PDFs - Optimizado"). Las versiones anteriores están en el historial de git.
 
 1. Importar `chatbot_unlp_v9.3.json` (**Workflows → Import from file**). Si ya hay una versión anterior importada, reemplazarla.
 2. Crear la credencial **"Ollama account"** con Base URL `http://ollama:11434` (el mismo con los perfiles `llm` y `llm-gpu`) y asignarla al nodo "Ollama Chat Model". No usar `host.docker.internal`: desde el contenedor de n8n puede no llegar (firewall del host).
 3. Comprobar lo que ya trae el archivo:
    - Webhook `POST /webhook/chatbot-unlp`, que es el que llama Flask (`N8N_WEBHOOK_ASK`).
-   - "Ollama Chat Model": `asistente-unlp`, `temperature` 0.2 y `keepAlive` 24h. No agregar `numCtx` ni `numPredict` en el nodo: los define el perfil de Compose (ver [Modelo de IA: CPU o GPU](#modelo-de-ia-cpu-o-gpu)) y el valor del nodo los pisaría. El porqué de los límites está en `context/reportes/2026-12-19-agente-contexto-y-tokens.md`, D-020 y D-021. Para probar el agente: `context/specs/agente-casos-prueba.md`.
+   - "Ollama Chat Model": `asistente-unlp`, `temperature` 0.2 y `keepAlive` 24h. No agregar `numCtx` ni `numPredict` en el nodo: los define el perfil de Compose (ver [Modelo de IA: CPU o GPU](#modelo-de-ia-cpu-o-gpu)) y el valor del nodo los pisaría. El porqué de los límites está en D-018, D-020 y D-021. Para probar el agente: `context/specs/agente-casos-prueba.md`.
    - "Simple Memory": ventana de 6, con la clave `sessionId` que envía Flask (el ID de la conversación).
    - Salvaguarda ("Revisar respuesta" y "¿Verificada?"): si el agente da fechas, horarios o aulas, o dice que no hay datos, sin haber usado una herramienta (el listado de documentos no cuenta: solo da títulos), borra esa respuesta de la memoria y reintenta una vez sin historial. Si vuelve a fallar, responde un mensaje fijo (D-022). También frena las respuestas vacías o que copian las instrucciones, y quita los nombres de herramientas (D-023).
    - "AI Agent1" tiene un tope de 1500 tokens de historial ("Max Tokens To Read From Memory"). "AI Agent1" y "AI Agent reintento" deben ser de la versión 3.1 del nodo: las anteriores no guardan en la memoria las llamadas a herramientas y el modelo deja de usarlas (D-023).
@@ -207,7 +207,7 @@ docker compose stop ollama                 # parar Ollama (ollama-gpu con el per
 
 Los agentes de código leen el backlog de Taiga con el servidor MCP `taiga` (`pytaiga-mcp` v2.1.0). El servidor corre con docker compose, en el servicio `taiga-mcp` del perfil `mcp`. La política de permisos y sus motivos están en [`context/decisiones.md`](context/decisiones.md) (D-001).
 
-- **Qué puede hacer el agente:** leer historias, tareas, issues, épicas, sprints y wiki; crear historias, tareas, issues, épicas y páginas de wiki (de a una, con la etiqueta `agente`); añadir comentarios.
+- **Qué puede hacer el agente:** leer historias, tareas, issues, épicas, sprints y wiki; crear historias, tareas, issues y páginas de wiki (de a una, con la etiqueta `agente`); añadir comentarios.
 - **Qué no puede hacer:** modificar ni eliminar nada (incluidos sus comentarios), crear sprints, crear en lote ni subir adjuntos. Tampoco listar proyectos: `list_projects` devuelve proyectos ajenos, así que un proyecto se ubica por su slug con `resolve`.
 
 ### 1. Crear tu usuario de agente (una vez por persona)
@@ -248,7 +248,7 @@ El servidor usa transporte `stdio`, así que no queda corriendo de fondo. Claude
 ### Actualizar el MCP
 
 1. Revisa el changelog de la nueva versión y su lista de herramientas.
-2. Clasifica las herramientas nuevas según D-001 y actualiza `.claude/settings.json` y la tabla de D-001.
+2. Clasifica las herramientas nuevas según D-001 y actualiza `.claude/settings.json`.
 3. Cambia la versión fijada en `docker-compose.yml` (`build: …#vX.Y.Z`), reconstruye y repite la verificación.
 
 ---

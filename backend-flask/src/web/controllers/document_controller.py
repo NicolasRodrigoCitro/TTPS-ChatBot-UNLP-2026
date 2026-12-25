@@ -457,7 +457,7 @@ def api_search_chunks():
                 resultados_final.append(hit)
 
         # Siempre se limita: con la expansión de secciones llegaban más de 20 fragmentos, que
-        # desbordaban el contexto del modelo (context/reportes/2026-12-19-agente-contexto-y-tokens.md).
+        # desbordaban el contexto del modelo (D-018).
         resultados_qdrant = dedupe_hits(resultados_final)[:MAX_SEARCH_RESULTS]
 
         # 6. Formatear respuesta

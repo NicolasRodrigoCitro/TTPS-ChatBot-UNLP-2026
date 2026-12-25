@@ -1,5 +1,5 @@
 /*
- * Asistente virtual: lanzador, widget, chat y mensajes (specs/frontend-chat.md, incrementos 2 y 4; D-010, D-011).
+ * Asistente virtual: lanzador, widget, chat y mensajes (specs/frontend-chat.md; D-010, D-011, D-014).
  * Hoja global (no de componente) por el presupuesto de 2 kB por componente. Colores: theme/variables.scss.
  */
 
@@ -179,7 +179,7 @@ ion-alert.assistant-confirm .alert-button.confirm-primary { background: var(--ch
 ion-alert.assistant-confirm .alert-button.confirm-secondary { background: #fff; color: var(--chat-text); border: 1.5px solid var(--chat-border); }
 ion-alert.assistant-confirm .alert-button:focus-visible { outline: 2px solid var(--chat-text); outline-offset: 2px; }
 
-/* ---------- Botón flotante y widget (incremento 2; D-010) ---------- */
+/* ---------- Botón flotante y widget (D-010) ---------- */
 /* Móvil: la misma consulta que MOBILE_QUERY en assistant-launcher.component.ts. */
 .assistant-launcher {
   position: fixed; right: 24px; bottom: 24px; z-index: 1000;

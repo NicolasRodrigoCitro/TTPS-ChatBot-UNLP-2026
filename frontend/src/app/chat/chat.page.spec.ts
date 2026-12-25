@@ -104,7 +104,7 @@ describe('ChatPage', () => {
 
     expect(textarea().disabled).toBe(true);
     expect(el().querySelector('form.composer')!.classList).toContain('locked');
-    // Texto del mockup *-enviando (decisión F del incremento 4, 2026-12-18; antes "Espera la respuesta…").
+    // Texto del mockup *-enviando (D-014.6; antes "Espera la respuesta…").
     expect(textarea().placeholder).toBe('Esperando respuesta…');
     expect(textarea().value).toBe('');
     expect(sendButton()).toBeNull();
@@ -214,7 +214,7 @@ describe('ChatPage', () => {
     expect(button().getAttribute('aria-label')).toBe('Reducir a ventana');
   });
 
-  // Incremento 4: identidad visual (estructura; el aspecto se prueba en el navegador).
+  // Identidad visual, D-014 (estructura; el aspecto se prueba en el navegador).
 
   it('la conversación vacía tiene el ícono en círculo, el título y el subtítulo', () => {
     const empty = el().querySelector('.empty')!;
