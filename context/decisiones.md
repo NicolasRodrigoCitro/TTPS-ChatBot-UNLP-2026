@@ -384,4 +384,22 @@
   - Un reintento suma otra consulta al modelo: cerca de 1 a 3 s en GPU, y puede duplicar la espera en CPU.
   - La detección usa patrones de texto: puede dejar pasar un dato inventado con otra redacción, o reintentar de más.
   - La función de detección está repetida en dos nodos y hay que mantenerla igual.
-  - Si hay muchos reintentos, evaluar el agente 3.1, que guarda en la memoria las llamadas a herramientas, a cambio de más tokens de historial.
+  - Si hay muchos reintentos, evaluar el agente 3.1, que guarda en la memoria las llamadas a herramientas, a cambio de más tokens de historial. Se adoptó en D-023.
+
+## D-023: Agente 3.1 de n8n, con historial limitado por tokens
+
+- **Fecha:** 2026-12-25T13:30-03:00 · **Estado:** vigente (probado en GPU; falta en CPU)
+- **Contexto:** con la salvaguarda de D-022 ya no llegaban datos inventados, pero muchas preguntas de seguimiento necesitaban el reintento o terminaban en el mensaje fijo. La causa seguía ahí: el nodo AI Agent 1.6 no guarda en la memoria las llamadas a herramientas. El 3.1 sí las guarda.
+- **Decisión:**
+  1. "AI Agent1" y "AI Agent reintento" pasan a la versión 3.1. La salvaguarda se mantiene.
+  2. Memoria con ventana de 6 (hasta 3 turnos con herramientas) y como máximo 1500 tokens de historial (`maxTokensFromMemory`), para los dos perfiles. Con 900 se perdía el turno anterior si había consultado documentos. Reemplaza los 4 intercambios de D-018.
+  3. La salvaguarda se adapta a esa memoria: borra los mensajes que guardó ese turno (2, o más si usó herramientas) y rearma los turnos para el reintento.
+  4. También descarta respuestas vacías y las que copian las instrucciones; en ese caso responde que solo puede ayudar con temas de la Facultad. Si la respuesta tiene respaldo pero nombra una herramienta, quita solo esa oración.
+  5. `buscar_en_documentos` ya no recibe `document_id`: el modelo inventaba el número y la búsqueda quedaba vacía. El listado de documentos tampoco lo muestra.
+  6. Las instrucciones dicen de forma directa que la evaluación y la bibliografía se buscan en los documentos, sin pedir permiso.
+- **Alternativas descartadas:** repetir la búsqueda sin filtro cuando no hay resultados (si el número inventado existe, respondería con otro documento); `forceToolCallOnFirstIteration` (afecta a los saludos, y no se confirmó que Ollama lo admita).
+- **Consecuencias:**
+  - No se puede limitar la búsqueda a un documento concreto; se orienta con el título en la pregunta.
+  - Las instrucciones y las herramientas ocupan unos 1.900 tokens. En CPU (4096), una charla con varias consultas a documentos queda cerca del límite, y Ollama descarta lo más antiguo.
+  - El intercambio que se corrige con el reintento se guarda sin la llamada a la herramienta, porque el nodo de memoria de n8n no permite agregarla.
+  - El modelo sigue revelando sus instrucciones si se le piden: lo frena la salvaguarda, por patrones de texto (US #17).

@@ -82,10 +82,11 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Respuesta que llega minimizado: aviso breve en el botón flotante y anuncio para lectores de pantalla; el punto blanco solo marca una respuesta sin ver (D-015).
 - Preguntas frecuentes (propuesta, rama `feature/faq`): carga manual primero y sugerencias a partir de las consultas después, siempre con aprobación; la pregunta elegida se registra en la conversación y da contexto a la consulta siguiente; hasta 6 publicadas; bienvenida fija (D-016).
 - Orden de integraciones futuras: `feature/faq` y `fix/llm-gpu-cuda` a `dev`, después Alembic (`fix/migracion-alembic`) y después un único `docker compose up` con todo, incluido el frontend y el LLM. Hasta Alembic, solo tablas nuevas (D-017).
-- Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `keepAlive` 24h, memoria de 4 intercambios; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
+- Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `keepAlive` 24h; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
 - Modelo del agente: `qwen3:4b-instruct-2507-q4_K_M` (no `qwen3:4b`, que razona antes de responder), tope de respuesta de 768 tokens en CPU y fecha actual en las instrucciones. Casos de prueba en `context/specs/agente-casos-prueba.md` (D-020).
 - Perfiles `llm` (CPU, contexto 4096, respuesta 768) y `llm-gpu` (8192 y 1024): `ollama-init` crea el modelo `asistente-unlp` a partir de `OLLAMA_MODEL` con esos límites. n8n usa ese nombre y no define `numCtx` ni `numPredict` (D-021).
 - Salvaguarda del agente en n8n: una respuesta con datos y sin herramientas se borra de la memoria y se reintenta una vez sin historial; si vuelve a fallar, mensaje fijo. Embeddings solo con Ollama (D-022).
+- Nodo AI Agent 3.1 en n8n (guarda en la memoria las llamadas a herramientas), con ventana de 6 y hasta 1500 tokens de historial; `buscar_en_documentos` sin `document_id`; la salvaguarda también frena las respuestas que copian las instrucciones o nombran herramientas (D-023).
 
 ## Equipo
 
