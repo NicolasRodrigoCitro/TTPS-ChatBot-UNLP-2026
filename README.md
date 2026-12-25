@@ -19,22 +19,22 @@ Administrador ─► backoffice (Flask/Jinja) ─────┤                
                                                └─► Qdrant :6333 (embeddings de los documentos)
 ```
 
-| Componente                   | Carpeta                            | Stack                                                                                                                                        |
-| ---------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend de chat             | `frontend/`                        | Angular 22, Ionic 9, TypeScript 6, Vitest, ESLint                                                                                            |
-| Backend y backoffice         | `backend-flask/`                   | Flask 3, flask-sqlalchemy-lite, PostgreSQL 15, qdrant-client, pymupdf4llm, embeddings `intfloat/multilingual-e5-large` (HuggingFace o local) |
-| Orquestador IA               | `n8n/`                             | n8n con agente LangChain. Workflow activo: `n8n/workflows/chatbot_unlp_v9.2.json`. Modelo conectado: Ollama (`llama3.2`); Groq y Gemini quedan como nodos alternativos sin conectar |
-| Inferencia local             | `docker-compose.yml`, perfil `llm` | Ollama (`llama3.2`, `nomic-embed-text`)                                                                                                      |
-| Acceso de agentes al backlog | `docker-compose.yml`, perfil `mcp` | `pytaiga-mcp` v2.1.0 (ver [Integración con Taiga](#integración-con-taiga-mcp))                                                               |
+| Componente                   | Carpeta                            | Stack                                                                                                                                                                               |
+| ---------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend de chat             | `frontend/`                        | Angular 22, Ionic 9, TypeScript 6, Vitest, ESLint                                                                                                                                   |
+| Backend y backoffice         | `backend-flask/`                   | Flask 3, flask-sqlalchemy-lite, PostgreSQL 15, qdrant-client, pymupdf4llm, embeddings `intfloat/multilingual-e5-large` (HuggingFace o local)                                        |
+| Orquestador IA               | `n8n/`                             | n8n con agente LangChain. Workflow activo: `n8n/workflows/chatbot_unlp_v9.2.json`. Modelo conectado: Ollama (`qwen3:4b-instruct`); Groq y Gemini quedan como nodos alternativos sin conectar |
+| Inferencia local             | `docker-compose.yml`, perfil `llm` | Ollama (`qwen3:4b-instruct`, `nomic-embed-text`)                                                                                                                                             |
+| Acceso de agentes al backlog | `docker-compose.yml`, perfil `mcp` | `pytaiga-mcp` v2.1.0 (ver [Integración con Taiga](#integración-con-taiga-mcp))                                                                                                      |
 
 ## Estado actual (rama `frontend`)
 
-| Parte                          | Estado                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Parte                          | Estado                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend                       | Chat contra la API real de `backend-flask`: envío, procesando, cancelar, errores con Reintentar, Markdown, recuperación de la conversación (24 h en el dispositivo), nueva conversación, botón flotante, widget, pantalla completa, móvil e identidad visual. Spec: [`context/specs/frontend-chat.md`](context/specs/frontend-chat.md) |
-| `backend-flask`                | Backoffice con login, administradores, carga de documentos (fragmentado, embeddings, Qdrant), estado de servicios y modo pausa. API pública de chat en `/api/v1/chat` (US #16): enviar, recuperar, cancelar y cerrar. Contrato: [`context/specs/backend-api-chat.md`](context/specs/backend-api-chat.md) |
-| Conversaciones (RF 07 a RF 11) | Integradas desde `dev`: modelos, listado con filtros y favoritos, detalle y título automático                                                                                                                                                                                                                                                                                                                  |
-| n8n                            | Workflow activo `chatbot_unlp_v9.2.json` (en n8n: "Ingesta Universal PDFs - Optimizado"): agente con Ollama, memoria de 10 mensajes por `sessionId` y 11 herramientas. Se configura según [Configurar n8n](#configurar-n8n) |
+| `backend-flask`                | Backoffice con login, administradores, carga de documentos (fragmentado, embeddings, Qdrant), estado de servicios y modo pausa. API pública de chat en `/api/v1/chat` (US #16): enviar, recuperar, cancelar y cerrar. Contrato: [`context/specs/backend-api-chat.md`](context/specs/backend-api-chat.md)                               |
+| Conversaciones (RF 07 a RF 11) | Integradas desde `dev`: modelos, listado con filtros y favoritos, detalle y título automático                                                                                                                                                                                                                                          |
+| n8n                            | Workflow activo `chatbot_unlp_v9.2.json` (en n8n: "Ingesta Universal PDFs - Optimizado"): agente con Ollama, memoria de 10 mensajes por `sessionId` y 11 herramientas. Se configura según [Configurar n8n](#configurar-n8n)                                                                                                            |
 
 El estado detallado, el siguiente paso y los problemas conocidos están en [`context/estado.md`](context/estado.md).
 
@@ -64,14 +64,14 @@ El estado detallado, el siguiente paso y los problemas conocidos están en [`con
 cp .env.example .env
 ```
 
-| Variable                                                    | Uso                                                                                                                  |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `SECRET_KEY`                                                | Sesiones de Flask                                                                                                    |
-| `DB_USER`, `DB_PASSWORD`, `DB_NAME`                         | PostgreSQL                                                                                                           |
+| Variable                                                    | Uso                                                                                                                                                                                       |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SECRET_KEY`                                                | Sesiones de Flask                                                                                                                                                                         |
+| `DB_USER`, `DB_PASSWORD`, `DB_NAME`                         | PostgreSQL                                                                                                                                                                                |
 | `N8N_HOST`, `N8N_URL`, `N8N_WEBHOOK_ASK`, `N8N_WEBHOOK_PDF` | Conexión de Flask con n8n. `N8N_WEBHOOK_ASK` es el webhook del agente: `http://n8n:5678/webhook/chatbot-unlp`. La API de chat usa solo esta; `N8N_WEBHOOK_PDF` no la usa el código actual |
-| `HUGGINGFACE_API_TOKEN`                                     | Opcional, embeddings vía API                                                                                         |
-| `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL`      | Opcional, inferencia local                                                                                           |
-| `TAIGA_API_URL`, `TAIGA_USERNAME`, `TAIGA_PASSWORD`         | Opcional, solo para el MCP de Taiga de los agentes                                                                   |
+| `HUGGINGFACE_API_TOKEN`                                     | Opcional, embeddings vía API                                                                                                                                                              |
+| `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL`      | Opcional, inferencia local                                                                                                                                                                |
+| `TAIGA_API_URL`, `TAIGA_USERNAME`, `TAIGA_PASSWORD`         | Opcional, solo para el MCP de Taiga de los agentes                                                                                                                                        |
 
 `.env` está en `.gitignore`: nunca se versiona (RNF 03).
 
@@ -142,18 +142,20 @@ El workflow activo es `n8n/workflows/chatbot_unlp_v9.2.json` (en n8n se llama "I
 2. Crear la credencial **"Ollama account"** con Base URL `http://ollama:11434` (el servicio del perfil `llm`) y asignarla al nodo "Ollama Chat Model" (también la usa "Embeddings Ollama", que no está conectado). No usar `host.docker.internal`: desde el contenedor de n8n puede no llegar (firewall del host).
 3. Comprobar lo que ya trae el archivo:
    - Webhook `POST /webhook/chatbot-unlp`, que es el que llama Flask (`N8N_WEBHOOK_ASK`).
-   - "Ollama Chat Model": `qwen3:4b`, `temperature` 0.2 y `numCtx` 4096. Con más contexto responde mejor, pero puede superar los 90 s que espera Flask.
-   - "Simple Memory": 10 mensajes por conversación, con la clave `sessionId` que envía Flask (el ID de la conversación).
+   - "Ollama Chat Model": `qwen3:4b-instruct-2507-q4_K_M` (el mismo que `OLLAMA_MODEL` en `.env`; no `qwen3:4b`, que razona antes de responder), `temperature` 0.2, `numCtx` 4096, `numPredict` 768 (tope de la respuesta) y `keepAlive` 24h. Con más contexto responde mejor, pero puede superar los 350 s que espera Flask. El porqué de estos valores está en `context/reportes/2026-12-19-agente-contexto-y-tokens.md` y en D-020. Para probar el agente: `context/specs/agente-casos-prueba.md`.
+   - "Simple Memory": los últimos 4 intercambios de la conversación, con la clave `sessionId` que envía Flask (el ID de la conversación).
    - Herramientas que consultan los documentos: `buscar_en_documentos` → `http://flask:5000/document/api/search` y `consultar_documentos_disponibles` → `http://flask:5000/document/api/list`. Dentro de Docker se usan nombres de servicio, no `localhost`.
-4. Las otras ramas del workflow no las usa la API de chat: el disparador de chat de n8n ("When chat message received") va a un nodo "HTTP Request" con una URL de ngrok vieja, y la ingesta de PDF por formulario o webhook usa embeddings de Gemini. Se pueden dejar como están.
+4. Las otras ramas del workflow no las usa la API de chat: el disparador de chat de n8n ("When chat message received") va a un nodo "HTTP Request" con una URL de ngrok vieja, y la ingesta de PDF por formulario o webhook (desactivada) usa embeddings de Gemini y la colección `backup`, que nadie lee: no sirve como respaldo de la carga del backoffice. Se pueden dejar como están.
 5. Activar (publicar) el workflow.
-6. Para usar otro servicio de inferencia (local o externo) en lugar de Ollama: cargar su credencial y conectar su nodo como modelo del agente ("AI Agent1"), en lugar de "Ollama Chat Model". 
+6. Para usar otro servicio de inferencia (local o externo) en lugar de Ollama: cargar su credencial y conectar su nodo como modelo del agente ("AI Agent1"), en lugar de "Ollama Chat Model".
 
-Herramientas del agente: `consultar_materias`, `consultar_detalle_materia`, `consultar_horarios_aulas`, `consultar_cartelera_materia`, `consultar_calendario`, `consultar_planes`, `consultar_novedades_general`, `consultar_ocupacion_aula`, `consultar_aulas`, `buscar_en_documentos` y `consultar_documentos_disponibles`.
+Herramientas del agente: `consultar_materia` (cartelera, horarios, inicio y programa de una materia, buscada por el nombre que escribe el estudiante; si hay varias, responde con sus diferencias), `consultar_materias`, `consultar_calendario`, `consultar_planes`, `consultar_novedades_general`, `consultar_ocupacion_aula`, `consultar_aulas`, `buscar_en_documentos` y `consultar_documentos_disponibles`. Devuelven textos cortos a propósito: el contexto del modelo es chico.
 
 ### Cargar documentos
 
-En el backoffice, **Documentos → Nuevo documento**. Los PDF se dividen por secciones y se generan embeddings con el prefijo `passage: ` (las consultas usan `query: `), que se indexan en la colección `docs` de Qdrant. Si cambia el modelo de embeddings, hay que borrar los documentos y volver a subirlos: los vectores viejos son incompatibles.
+En el backoffice, **Documentos → Nuevo documento**. Los PDF se dividen por secciones, se generan embeddings con el prefijo que espera el modelo (`search_document: ` y `search_query: ` para `nomic-embed-text`; `passage: ` y `query: ` para e5) y se indexan en la colección `docs` de Qdrant. Si cambia el modelo o el prefijo de embeddings, hay que borrar los documentos y volver a subirlos: los vectores viejos son incompatibles (los cargados antes del 2026-12-19 usan el prefijo de e5).
+
+No se puede cargar dos veces el mismo contenido, aunque cambien el título o el nombre del archivo: se compara una huella del texto y, si no coincide, los fragmentos más largos contra los ya indexados. Ver `backend-flask/README.md` para los fragmentos huérfanos en Qdrant.
 
 ### Probar el chat contra el backend real
 
@@ -224,14 +226,14 @@ El servidor usa transporte `stdio`, así que no queda corriendo de fondo. Claude
 
 ## Solución de problemas
 
-| Síntoma                                                                | Causa probable                                                                                    |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Flask no conecta con Qdrant o n8n con Flask                            | Se usó `localhost` dentro de Docker: usar `http://qdrant:6333` y `http://flask:5000`              |
+| Síntoma                                                                | Causa probable                                                                                                                                                   |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Flask no conecta con Qdrant o n8n con Flask                            | Se usó `localhost` dentro de Docker: usar `http://qdrant:6333` y `http://flask:5000`                                                                             |
 | Error `SQLITE_CORRUPT` en n8n                                          | Base de n8n corrupta: borrar `n8n/data/database.sqlite`, reiniciar, reimportar el workflow y volver a crear las credenciales (se pierden todos los datos de n8n) |
-| Resultados de búsqueda duplicados                                      | El documento se indexó más de una vez: eliminarlo desde el backoffice y volver a subirlo          |
-| Resultados poco relevantes                                             | Documentos indexados sin los prefijos actuales o con otro modelo de embeddings: volver a subirlos |
-| El frontend muestra "Servicio de la facultad fuera de servicio"        | No hay backend en `localhost:5000`, o el backend no responde con CORS                             |
-| `/mcp` muestra `taiga` desconectado                                    | No se construyó la imagen (`--profile mcp build`) o Docker no está corriendo                      |
-| Error de autenticación del MCP                                         | Credenciales incorrectas en `.env`, o la cuenta del agente aún no aceptó la invitación            |
-| "Permission denied" de Taiga al crear                                  | El usuario del agente no tiene el rol "Agente" o al rol le falta el permiso _añadir_              |
-| Claude Code pide confirmación para una herramienta `taiga` desconocida | Una versión nueva del MCP agregó herramientas: clasificarlas según D-001 antes de aprobarlas      |
+| Resultados de búsqueda duplicados                                      | El documento se indexó más de una vez: eliminarlo desde el backoffice y volver a subirlo                                                                         |
+| Resultados poco relevantes                                             | Documentos indexados sin los prefijos actuales o con otro modelo de embeddings: volver a subirlos                                                                |
+| El frontend muestra "Servicio de la facultad fuera de servicio"        | No hay backend en `localhost:5000`, o el backend no responde con CORS                                                                                            |
+| `/mcp` muestra `taiga` desconectado                                    | No se construyó la imagen (`--profile mcp build`) o Docker no está corriendo                                                                                     |
+| Error de autenticación del MCP                                         | Credenciales incorrectas en `.env`, o la cuenta del agente aún no aceptó la invitación                                                                           |
+| "Permission denied" de Taiga al crear                                  | El usuario del agente no tiene el rol "Agente" o al rol le falta el permiso _añadir_                                                                             |
+| Claude Code pide confirmación para una herramienta `taiga` desconocida | Una versión nueva del MCP agregó herramientas: clasificarlas según D-001 antes de aprobarlas                                                                     |

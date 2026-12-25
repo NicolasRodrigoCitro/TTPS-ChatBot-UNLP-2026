@@ -280,3 +280,47 @@ class QdrantService:
         except Exception as e:
             print(f"❌ Error buscando hermanos: {e}")
             return []
+    def find_document_by_fingerprint(self, fingerprint: str):
+        """(document_id, título indexado) de un documento con la misma huella de contenido, o None."""
+        try:
+            points, _ = self.client.scroll(
+                collection_name=self.collection_name,
+                scroll_filter=Filter(
+                    must=[
+                        FieldCondition(
+                            key="metadata.content_fingerprint",
+                            match=MatchValue(value=fingerprint)
+                        )
+                    ]
+                ),
+                limit=1,
+                with_payload=True,
+                with_vectors=False
+            )
+            if not points:
+                return None
+            metadata = points[0].payload.get('metadata', {})
+            return metadata.get('document_id'), metadata.get('title')
+        except Exception as e:
+            print(f"❌ Error buscando la huella en Qdrant: {e}")
+            return None
+
+    def summarize_documents(self) -> Dict[Any, Dict[str, Any]]:
+        """Por document_id: cantidad de chunks y títulos con que se indexaron (solo lectura)."""
+        summary: Dict[Any, Dict[str, Any]] = {}
+        offset = None
+        while True:
+            points, offset = self.client.scroll(
+                collection_name=self.collection_name,
+                limit=500,
+                offset=offset,
+                with_payload=["metadata.document_id", "metadata.title"],
+                with_vectors=False
+            )
+            for point in points:
+                metadata = point.payload.get('metadata', {})
+                entry = summary.setdefault(metadata.get('document_id'), {'chunks': 0, 'titles': set()})
+                entry['chunks'] += 1
+                entry['titles'].add(metadata.get('title'))
+            if offset is None:
+                return summary

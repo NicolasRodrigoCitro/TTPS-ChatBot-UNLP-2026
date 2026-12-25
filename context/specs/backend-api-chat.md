@@ -68,7 +68,7 @@ Secuencia en el servidor:
 2. Con `conversation_id`: buscar la conversación; si no existe, `404 conversation_not_found` (no se guarda nada). Sin `conversation_id`: crear `Conversacion` con `titulo = generar_titulo_conversacion(message)`.
 3. Guardar el `Mensaje` `USUARIO`, actualizar `fecha_ultima_interaccion` y **hacer commit antes de llamar a n8n**: el mensaje queda registrado aunque luego haya timeout, error o cancelación (D-005, US #16 escenario 6).
 4. Registrar `request_id → conversation_id` como consulta en curso.
-5. `POST N8N_WEBHOOK_ASK` con `{"message": <texto>, "sessionId": "<conversation_id>"}`; tiempo de espera `N8N_TIMEOUT_SECONDS` (90 por defecto) de lectura y 5 s de conexión.
+5. `POST N8N_WEBHOOK_ASK` con `{"message": <texto>, "sessionId": "<conversation_id>"}`; tiempo de espera `N8N_TIMEOUT_SECONDS` (350 por defecto) de lectura y 5 s de conexión.
 6. Si la consulta fue cancelada mientras tanto: no se guarda nada más y se responde `409 request_cancelled` (nadie la lee: el cliente ya abortó).
 7. Según el resultado de n8n:
    - `200` con `output` string no vacío → `Mensaje` `BOT`, estado `OK`, contenido = `output`. Respuesta `200`.
@@ -123,14 +123,14 @@ Respuesta `200`:
 | `agent_timeout` | 504 | n8n no respondió en `N8N_TIMEOUT_SECONDS` | "No pudimos procesar tu consulta en este momento." (US #3 esc. 2) | Sí |
 | `agent_unavailable` | 502 | n8n caído, con error o con respuesta inválida | "Servicio de la Facultad fuera de servicio. No pudimos procesar tu consulta en este momento: haz otra consulta o inténtalo más tarde." (US #3 esc. 4) | Sí |
 | `internal_error` | 500 | Excepción no controlada (p. ej. base caída) | Igual que `agent_unavailable` | Sí |
-| — (sin respuesta) | — | Sin conexión, CORS o 100 s del frontend agotados | "No pudimos conectarnos con el asistente. Revisa tu conexión e inténtalo de nuevo." (US #3 esc. 5) | Sí |
+| — (sin respuesta) | — | Sin conexión, CORS o 6 minutos del frontend agotados | "No pudimos conectarnos con el asistente. Revisa tu conexión e inténtalo de nuevo." (US #3 esc. 5) | Sí |
 
 Los errores `500` y `405` de la API se devuelven con este formato JSON, no con la página HTML de Flask.
 
-### Tiempos de espera (D-005)
+### Tiempos de espera (D-005, D-019)
 
-- Flask → n8n: `N8N_TIMEOUT_SECONDS`, por defecto `90` (lectura); conexión 5 s.
-- Frontend → Flask: `100 000 ms` en `src/environments/` (`chatRequestTimeoutMs`). Si vence, el frontend aborta y además llama a cancelar.
+- Flask → n8n: `N8N_TIMEOUT_SECONDS`, por defecto `350` (lectura); conexión 5 s.
+- Frontend → Flask: `360 000 ms` en `src/environments/` (`chatRequestTimeoutMs`). Si vence, el frontend aborta y además llama a cancelar.
 
 ### CORS (US #16 regla 7)
 
@@ -143,7 +143,7 @@ Los errores `500` y `405` de la API se devuelven con este formato JSON, no con l
 | Variable | Por defecto | Uso |
 |---|---|---|
 | `N8N_WEBHOOK_ASK` | — (existe) | URL del webhook del agente |
-| `N8N_TIMEOUT_SECONDS` | `90` | Espera máxima a n8n |
+| `N8N_TIMEOUT_SECONDS` | `350` | Espera máxima a n8n |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | Orígenes del frontend |
 
 Se agregan a `docker-compose.yml` (servicio `flask`) y a la plantilla `.env.example` de la raíz (la edita el usuario si el agente no tiene acceso).

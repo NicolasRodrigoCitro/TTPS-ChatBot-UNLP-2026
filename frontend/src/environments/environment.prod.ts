@@ -2,5 +2,5 @@
 export const environment = {
   production: true,
   chatApiUrl: 'http://localhost:5000/api/v1/chat',
-  chatRequestTimeoutMs: 100_000,
+  chatRequestTimeoutMs: 360_000,
 };

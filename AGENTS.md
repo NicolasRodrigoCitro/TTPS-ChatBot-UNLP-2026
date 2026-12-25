@@ -71,7 +71,7 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - WhatsApp está fuera del desarrollo; su código heredado se elimina (D-002, D-007).
 - Alcance y prioridades del MVP, versiones aceptadas y lo que queda fuera (D-003).
 - Comportamiento de la interfaz: botón flotante, widget, pantalla completa, móvil a pantalla completa, envío, cancelación y errores (D-004; la pestaña propia se descartó en D-013).
-- Sesión anónima: el servidor genera el UUID, el frontend lo guarda en `localStorage` con vencimiento de 24 h, y los tiempos de espera son de 6 minutos en Flask y en el frontend (D-005, D-019).
+- Sesión anónima: el servidor genera el UUID, el frontend lo guarda en `localStorage` con vencimiento de 24 h, y los tiempos de espera son 350 s en Flask y 360 s en el frontend (D-005, D-019).
 - Backlog: etiquetas por capa (`frontend`, `backend`, `backoffice`, `ia`, `infra`), sin épicas (D-006).
 - Flujo de trabajo: código en inglés y documentación en español; `pytest` para el backend; flujo de ramas con PR a `dev` y luego a `main`; `context/` versionado (D-007).
 - "Nueva conversación" da de baja la conversación (`activa = false`, la API pública la trata como inexistente); frontend del mock eliminado; Markdown con `marked` + sanitizador de Angular (D-009).
@@ -82,7 +82,8 @@ Las decisiones confirmadas no se reabren sin una razón concreta (contradicción
 - Respuesta que llega minimizado: aviso breve en el botón flotante y anuncio para lectores de pantalla; el punto blanco solo marca una respuesta sin ver (D-015).
 - Preguntas frecuentes (propuesta, rama `feature/faq`): carga manual primero y sugerencias a partir de las consultas después, siempre con aprobación; la pregunta elegida se registra en la conversación y da contexto a la consulta siguiente; hasta 6 publicadas; bienvenida fija (D-016).
 - Orden de integraciones futuras: `feature/faq` y `fix/llm-gpu-cuda` a `dev`, después Alembic (`fix/migracion-alembic`) y después un único `docker compose up` con todo, incluido el frontend y el LLM. Hasta Alembic, solo tablas nuevas (D-017).
-- Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `numPredict` 512, `keepAlive` 24h, memoria de 4 intercambios; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
+- Agente de n8n: herramientas compactas y deterministas (`consultar_materia` busca por nombre y responde `AMBIGUA` con las diferencias), `keepAlive` 24h, memoria de 4 intercambios; contenido repetido de documentos detectado al subir y descartado al buscar; sin segundo agente con el hardware actual (D-018).
+- Modelo del agente: `qwen3:4b-instruct-2507-q4_K_M` (no `qwen3:4b`, que razona antes de responder), `numPredict` 768 y fecha actual en las instrucciones. Casos de prueba en `context/specs/agente-casos-prueba.md` (D-020).
 
 ## Equipo
 
