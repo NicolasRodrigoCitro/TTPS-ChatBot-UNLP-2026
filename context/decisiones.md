@@ -375,6 +375,7 @@
   1. El workflow activo pasa a ser `chatbot_unlp_v9.3.json`, sin los nodos que no se usaban y con `asistente-unlp` (D-021), que esa versión había perdido.
   2. Cada pregunta lleva una nota interna que pide consultar una herramienta.
   3. **Salvaguarda en el workflow:** si la respuesta trae fechas, horas, aulas, correlativas o enlaces, o dice que no hay datos, y no se usó ninguna herramienta, se borra de la memoria y se reintenta una vez. En el reintento, los 2 intercambios anteriores van como texto. Si vuelve a fallar, se responde un mensaje fijo, que no se guarda en la memoria.
+     `consultar_documentos_disponibles` no cuenta como respaldo: solo da títulos, y con ella el modelo inventó cómo se evaluaba una materia.
   4. `consultar_materia` pide indicar siempre el tema (sin hacerlo obligatorio: si falta, la llamada podría fallar) y marca los finales que ya pasaron. Si pasaron todos, entrega solo el de fecha más reciente: con la lista completa y la indicación "di cuándo FUE el último", el modelo tomó el último de la lista (abril en lugar de diciembre).
   5. Se elimina la opción de embeddings con un servicio externo: generaba vectores de 1.024 dimensiones y la colección es de 768. También la variable del webhook de PDF, sin uso.
   6. `OLLAMA_NUM_PARALLEL` se puede cambiar desde `.env` (1 por defecto).

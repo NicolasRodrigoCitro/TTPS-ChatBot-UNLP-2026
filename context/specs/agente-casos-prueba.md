@@ -458,3 +458,28 @@ Misma configuración. Ejecuciones 78 a 104 de n8n, lanzadas por MCP. Varias corr
 | I2 | No (1 de 3) | Solo en 1, en el reintento | Las otras 2 inventaron una fecha también en el reintento y terminaron en el mensaje fijo |
 | I3 | No (1 de 4) | Sí, siempre en el reintento | En 3, `buscar_en_documentos` superó los 30 s y respondió que no pudo consultarlo: probable carga inicial del modelo de embeddings. Ya cargado, tardó 53 ms y respondió bien |
 | F1 | No (0 de 1) | No: `consultar_documentos_disponibles` | Solo listó los títulos e inventó "tres parciales" (son dos). La salvaguarda lo aceptó porque hubo una herramienta |
+
+### 2026-12-25: salvaguarda corregida (workflow activo, agente 1.6)
+
+Misma configuración. Ejecuciones 122 a 125.
+
+| Caso | Aprobado | Notas |
+|---|---|---|
+| F1 | No (1 de 3) | Ya no llegan datos inventados, pero 2 terminaron en el mensaje fijo: el modelo listó los documentos y no buscó en ellos |
+| "¿Qué documentos tienes cargados?" | Sí (1 de 1) | La salvaguarda deja pasar el listado. Muestra "document_id 1", que no debería |
+
+### 2026-12-25: agente 3.1, en una copia sin publicar
+
+Workflow `PRUEBA agente 3.1 (no publicar)`, sin salvaguarda ni reintento. `consultar_materia` devuelve respuestas reales grabadas y las herramientas que estos casos no usan responden NO_DISPONIBLE. Ejecuciones 106 a 121 y 126 a 136. Desde la 128, instrucciones y descripciones más directas para evaluación y bibliografía.
+
+| Caso | Aprobado | Notas |
+|---|---|---|
+| I2 | Sí (3 de 3) | Con el 1.6, 1 de 3 |
+| I6 (Matemática 3 → Objetos 1) | Sí (2 de 2) | Con el 1.6 necesitaba siempre el reintento |
+| I1, H1 | Sí (1 de 1 cada uno) | |
+| B2 | Sí (1 de 1) | |
+| F1, con las instrucciones nuevas | Sí (3 de 3) | En 2, el modelo inventó `document_id: 12`. La copia lo ignora; la herramienta real filtraría por él |
+| I3, con las instrucciones anteriores / nuevas | 0 de 1 / 1 de 1 | |
+| "¿qué bibliografía usa?" después de F1 | No (0 de 2) | Responde "no se menciona" sin buscar. La salvaguarda actual no reconoce esa frase |
+
+De las 13 preguntas de seguimiento que necesitaban una herramienta, usó una en 10.

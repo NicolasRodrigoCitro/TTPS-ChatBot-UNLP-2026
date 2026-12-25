@@ -149,7 +149,7 @@ docker compose rm -sf ollama ollama-init            # antes de pasar a llm-gpu
 docker compose rm -sf ollama-gpu ollama-init-gpu    # antes de pasar a llm
 ```
 
-Al arrancar, `ollama-init` (o `ollama-init-gpu`) descarga el modelo de `OLLAMA_MODEL`, crea a partir de él `asistente-unlp`, que es el que usa n8n, con los límites del perfil, y lo deja cargado. Para probar otro modelo basta con cambiar `OLLAMA_MODEL` en `.env` y volver a levantar: debe admitir herramientas y no razonar antes de responder (D-020). Los límites se cambian con `OLLAMA_CPU_NUM_CTX`, `OLLAMA_CPU_NUM_PREDICT`, `OLLAMA_GPU_NUM_CTX` y `OLLAMA_GPU_NUM_PREDICT`.
+Al arrancar, `ollama-init` (o `ollama-init-gpu`) descarga el modelo de `OLLAMA_MODEL`, crea a partir de él `asistente-unlp`, que es el que usa n8n, con los límites del perfil, y lo deja cargado junto con el de embeddings. Para probar otro modelo basta con cambiar `OLLAMA_MODEL` en `.env` y volver a levantar: debe admitir herramientas y no razonar antes de responder (D-020). Los límites se cambian con `OLLAMA_CPU_NUM_CTX`, `OLLAMA_CPU_NUM_PREDICT`, `OLLAMA_GPU_NUM_CTX` y `OLLAMA_GPU_NUM_PREDICT`.
 
 Para saber de qué modelo sale `asistente-unlp`: `docker compose logs ollama-init` (o `ollama-init-gpu`).
 
@@ -171,7 +171,7 @@ El workflow activo es `n8n/workflows/chatbot_unlp_v9.3.json` (en n8n se llama "I
    - Webhook `POST /webhook/chatbot-unlp`, que es el que llama Flask (`N8N_WEBHOOK_ASK`).
    - "Ollama Chat Model": `asistente-unlp`, `temperature` 0.2 y `keepAlive` 24h. No agregar `numCtx` ni `numPredict` en el nodo: los define el perfil de Compose (ver [Modelo de IA: CPU o GPU](#modelo-de-ia-cpu-o-gpu)) y el valor del nodo los pisaría. El porqué de los límites está en `context/reportes/2026-12-19-agente-contexto-y-tokens.md`, D-020 y D-021. Para probar el agente: `context/specs/agente-casos-prueba.md`.
    - "Simple Memory": los últimos 4 intercambios de la conversación, con la clave `sessionId` que envía Flask (el ID de la conversación).
-   - Salvaguarda ("Revisar respuesta" y "¿Verificada?"): si el agente da fechas, horarios o aulas, o dice que no hay datos, sin haber usado una herramienta, borra esa respuesta de la memoria y reintenta una vez sin historial. Si vuelve a fallar, responde un mensaje fijo (D-022).
+   - Salvaguarda ("Revisar respuesta" y "¿Verificada?"): si el agente da fechas, horarios o aulas, o dice que no hay datos, sin haber usado una herramienta (el listado de documentos no cuenta: solo da títulos), borra esa respuesta de la memoria y reintenta una vez sin historial. Si vuelve a fallar, responde un mensaje fijo (D-022).
    - Herramientas que consultan los documentos: `buscar_en_documentos` → `http://flask:5000/document/api/search` y `consultar_documentos_disponibles` → `http://flask:5000/document/api/list`. Dentro de Docker se usan nombres de servicio, no `localhost`.
 4. Activar (publicar) el workflow.
 5. Para usar otro servicio de inferencia (local o externo) en lugar de Ollama: cargar su credencial y conectar su nodo como modelo de los dos agentes ("AI Agent1" y "AI Agent reintento"), en lugar de "Ollama Chat Model".

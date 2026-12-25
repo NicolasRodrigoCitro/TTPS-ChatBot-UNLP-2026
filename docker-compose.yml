@@ -72,6 +72,10 @@ x-ollama-init: &ollama-init
       echo "Cargando asistente-unlp en memoria ..."
       curl -sS --fail-with-body http://ollama:11434/api/generate \
         -d "{\"model\":\"asistente-unlp\",\"stream\":false}"
+      # Sin esto, la primera búsqueda en documentos espera la carga y puede fallar por tiempo.
+      echo "Cargando $$OLLAMA_EMBEDDING_MODEL en memoria ..."
+      curl -sS --fail-with-body -o /dev/null http://ollama:11434/api/embed \
+        -d "{\"model\":\"$$OLLAMA_EMBEDDING_MODEL\",\"input\":\"hola\"}" || echo "No se pudo cargar."
       echo 'Listo!'
 
 x-ollama-models: &ollama-models
