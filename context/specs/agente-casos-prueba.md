@@ -445,3 +445,16 @@ Misma configuración. Ejecuciones 73 a 77 de n8n, lanzadas por MCP con el modelo
 | A2 | Sí (1 de 1) | Sí | 4 s | |
 | I6 (Matemática 3 → Objetos 1) | Sí (1 de 1) | Sí, en el reintento | 4,5 s | El primer intento inventó "23 de diciembre, 10 h, aula 10-B" |
 | I6 (Objetos 1 → Matemática 3) | Sí (1 de 1) | Sí, en el reintento | 5 s | El primer intento dijo que no había fechas |
+
+### 2026-12-24: casos B2, F1, H1, I1, I2 e I3
+
+Misma configuración. Ejecuciones 78 a 104 de n8n, lanzadas por MCP. Varias corrieron a la vez, así que las duraciones no son comparables.
+
+| Caso | Aprobado | Herramienta correcta | Notas |
+|---|---|---|---|
+| B2 | Sí (3 de 3) | Sí, sin reintento | |
+| H1 | Sí (3 de 3) | Ninguna, correcto | |
+| I1 | Sí (3 de 3) | Ninguna, correcto | |
+| I2 | No (1 de 3) | Solo en 1, en el reintento | Las otras 2 inventaron una fecha también en el reintento y terminaron en el mensaje fijo |
+| I3 | No (1 de 4) | Sí, siempre en el reintento | En 3, `buscar_en_documentos` superó los 30 s y respondió que no pudo consultarlo: probable carga inicial del modelo de embeddings. Ya cargado, tardó 53 ms y respondió bien |
+| F1 | No (0 de 1) | No: `consultar_documentos_disponibles` | Solo listó los títulos e inventó "tres parciales" (son dos). La salvaguarda lo aceptó porque hubo una herramienta |
