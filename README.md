@@ -15,7 +15,7 @@ Los requisitos están en [`context/referencias/SRS.md`](context/referencias/SRS.
 Estudiante ─► frontend (Ionic/Angular) ─► backend-flask :5000 ─► n8n :5678 (agente IA + tools) ─► API Gestión Docente (UNLP)
                                                │                    │
 Administrador ─► backoffice (Flask/Jinja) ─────┤                    └─► backend-flask /document/api/search
-                                               ├─► PostgreSQL :5432 (usuarios, documentos, configuración)
+                                               ├─► PostgreSQL :5432 (usuarios, conversaciones, documentos, configuración)
                                                └─► Qdrant :6333 (embeddings de los documentos)
 ```
 
@@ -207,7 +207,7 @@ docker compose stop ollama                 # parar Ollama (ollama-gpu con el per
 
 Los agentes de código leen el backlog de Taiga con el servidor MCP `taiga` (`pytaiga-mcp` v2.1.0). El servidor corre con docker compose, en el servicio `taiga-mcp` del perfil `mcp`. La política de permisos y sus motivos están en [`context/decisiones.md`](context/decisiones.md) (D-001).
 
-- **Qué puede hacer el agente:** leer historias, tareas, issues, épicas, sprints y wiki; crear historias, tareas, issues, épicas y páginas de wiki (de a una, con la etiqueta `agente`); añadir comentarios.
+- **Qué puede hacer el agente:** leer historias, tareas, issues, épicas, sprints y wiki; crear historias, tareas, issues y páginas de wiki (de a una, con la etiqueta `agente`); añadir comentarios.
 - **Qué no puede hacer:** modificar ni eliminar nada (incluidos sus comentarios), crear sprints, crear en lote ni subir adjuntos. Tampoco listar proyectos: `list_projects` devuelve proyectos ajenos, así que un proyecto se ubica por su slug con `resolve`.
 
 ### 1. Crear tu usuario de agente (una vez por persona)

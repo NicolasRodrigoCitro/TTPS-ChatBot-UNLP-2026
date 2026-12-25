@@ -64,7 +64,7 @@
 
 ## D-004: Comportamiento de la interfaz de chat
 
-- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente (la pestaña propia se descartó en D-013)
 - **Contexto:** Los mockups, la guía visual, el SRS y las historias de Taiga describían la interfaz de forma incompleta o contradictoria.
 - **Decisión:**
   1. **Lo que se entrega es la interfaz conversacional**, en Ionic/Angular, responsiva y multiplataforma. Gestión Docente aparece en los mockups solo como referencia de identidad y de tamaños.
@@ -286,7 +286,7 @@
 
 ## D-017: Orden de las integraciones futuras: Alembic y despliegue unificado
 
-- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación; cada paso se detalla al empezarlo)
+- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación; `fix/llm-gpu-cuda` ya está en `dev`, falta `feature/faq`)
 - **Contexto:** Pedro trabaja en paralelo en `feature/faq` y `fix/llm-gpu-cuda`, que salen de `dev`. Hoy no hay migraciones: `reset-db` borra todo, y para usar el sistema hay que levantar Docker Compose con perfiles y aparte, en desarrollo, el frontend con `npm start`.
 - **Decisión:** en este orden.
   1. **Integrar `feature/faq` y `fix/llm-gpu-cuda` en `dev`**, por PR. Hasta entonces, ninguna de las dos adopta Alembic: `feature/faq` usa la tabla `faq_consulta` (D-016.6).
@@ -311,7 +311,7 @@
 
 ## D-018: Herramientas del agente compactas y deterministas, y contenido repetido en los documentos
 
-- **Fecha:** 2026-12-19T21:00-03:00 · **Estado:** vigente (pendiente de probar con el sistema levantado)
+- **Fecha:** 2026-12-19T21:00-03:00 · **Estado:** vigente (la memoria y el workflow activo cambiaron en D-022 y D-023)
 - **Contexto:** con `llama3.2` (3B) en CPU y `numCtx` 4096, las herramientas devolvían textos que no entraban en el contexto (búsqueda en documentos con 20 fragmentos, calendario de ~20.000 caracteres). El modelo perdía instrucciones, copiaba listas (280 s en una consulta), mostraba datos técnicos, inventaba slugs y una fecha de final. Además, un mismo contenido cargado dos veces (o huérfano en Qdrant tras `reset-db`) aparecía duplicado. Análisis completo en `context/reportes/2026-12-19-agente-contexto-y-tokens.md`.
 - **Decisión:**
   1. Lo que el modelo hacía mal se hace en código: `consultar_materia` busca la materia por el nombre que escribe el estudiante (reemplaza a `consultar_cartelera_materia`, `consultar_detalle_materia` y `consultar_horarios_aulas`). Si coincide con varias, responde `AMBIGUA` con lo que las diferencia (año, semestre, correlativas) y el asistente pregunta.
@@ -338,7 +338,7 @@
 
 ## D-020: Modelo sin razonamiento, límite de respuesta y fecha en el agente
 
-- **Fecha:** 2026-12-23T16:00-03:00 · **Estado:** vigente (pendiente de probar con el sistema levantado)
+- **Fecha:** 2026-12-23T16:00-03:00 · **Estado:** vigente (probado en GPU; en GPU, límites de D-021)
 - **Contexto:** `dev` cambió `llama3.2` por `qwen3:4b`, que en Ollama es la variante que razona antes de responder. El nodo de n8n no permite desactivarlo, y ese texto cuenta dentro de `numPredict`: con 512 podía dejar respuestas cortadas o vacías. Además, al ejecutar las herramientas con datos reales aparecieron errores propios.
 - **Decisión:**
   1. Modelo `qwen3:4b-instruct-2507-q4_K_M`: mismo tamaño (2,5 GB), sin razonamiento previo.
@@ -354,7 +354,7 @@
 
 ## D-021: Perfiles de CPU y GPU para Ollama, con un nombre fijo de modelo
 
-- **Fecha:** 2026-12-23T17:00-03:00 · **Estado:** vigente (pendiente de medir en la GPU)
+- **Fecha:** 2026-12-23T17:00-03:00 · **Estado:** vigente (medido en una RTX 2060: 100% GPU, 3816 de 6144 MiB)
 - **Contexto:** en CPU las respuestas tardan más de un minuto (34 a 137 s con `llama3.2`). La GPU se activaba con un segundo archivo de Compose y el mismo contexto que en CPU, porque los límites estaban en el workflow. Cambiar de modelo exigía editar n8n y `.env` a la vez.
 - **Decisión:**
   1. Dos perfiles en `docker-compose.yml`: `llm` (CPU) y `llm-gpu` (GPU NVIDIA). Se usa uno por vez y ambos se alcanzan como `http://ollama:11434`. Se elimina `docker-compose.gpu.yml`.
@@ -369,7 +369,7 @@
 
 ## D-022: Salvaguarda contra datos inventados y embeddings solo con Ollama
 
-- **Fecha:** 2026-12-24T17:55-03:00 · **Estado:** vigente (primera prueba en n8n correcta; faltan casos)
+- **Fecha:** 2026-12-24T17:55-03:00 · **Estado:** vigente (ampliada por D-023)
 - **Contexto:** en 9 consultas reales del 2026-12-24, el agente usó herramientas en la primera de cada conversación y en ninguna de las 7 siguientes: inventó un final o dijo que no había datos. No fue falta de contexto (máximo 2.539 de 4.096 tokens). La memoria del agente 1.6 guarda la pregunta y la respuesta, pero no las llamadas a herramientas, y el modelo imita ese patrón. Además, la respuesta falsa quedaba en la memoria y se repetía.
 - **Decisión:**
   1. El workflow activo pasa a ser `chatbot_unlp_v9.3.json`, sin los nodos que no se usaban y con `asistente-unlp` (D-021), que esa versión había perdido.

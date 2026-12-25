@@ -1,6 +1,6 @@
 # Backend Flask
 
-Backoffice para administradores y API interna del sistema: autenticación, administradores, carga de documentos (fragmentado, embeddings e indexado en Qdrant), conversaciones (RF 07 a RF 11), estado de servicios y modo pausa. La API de chat para el frontend se implementa en la US #16.
+Backoffice para administradores y API interna del sistema: autenticación, administradores, carga de documentos (fragmentado, embeddings e indexado en Qdrant), conversaciones (RF 07 a RF 11), estado de servicios y modo pausa. También la API pública de chat para el frontend (contrato en [`context/specs/backend-api-chat.md`](../context/specs/backend-api-chat.md)).
 
 La documentación general (arquitectura, Docker, n8n, variables de entorno) está en el [README de la raíz](../README.md).
 
