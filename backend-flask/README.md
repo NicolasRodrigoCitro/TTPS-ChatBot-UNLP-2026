@@ -44,7 +44,20 @@ El nombre de la base tiene que contener `test`, porque los tests borran y recrea
 
 ## Documentos en Qdrant
 
-`reset-db` borra la tabla de documentos pero no la colección `docs` de Qdrant. Los fragmentos que quedan sin documento ("huérfanos") siguen apareciendo en las búsquedas del agente, y un documento nuevo puede recibir el mismo `document_id`.
+El modelo no conoce los documentos de la Facultad y no entran enteros en su contexto. Qdrant permite buscar por significado los pocos fragmentos que sirven para cada pregunta. Cada documento se guarda en tres lugares:
+
+| Lugar | Contenido |
+|---|---|
+| `data/` | El archivo original |
+| PostgreSQL (`documents`) | Id, título (obligatorio y único), descripción y ruta del archivo |
+| Qdrant (colección `docs`) | Los fragmentos del texto, cada uno con su embedding (un vector de 768 números que representa su significado), el `document_id` y el título |
+
+- **Carga:** `pdf_chunker.py` divide el PDF por secciones, en fragmentos de unos 1500 caracteres; `embeddings.py` pide los vectores a Ollama y `qdrant_service.py` los guarda. Solo se indexan los PDF: los demás formatos figuran en el listado, pero el agente no puede buscar en su contenido.
+- **Consulta:** la herramienta `buscar_en_documentos` de n8n llama a `/document/api/search`. Flask calcula el embedding de la pregunta, Qdrant devuelve los fragmentos más parecidos, Flask los reordena y el agente usa hasta tres.
+
+### Fragmentos huérfanos
+
+Son los que siguen en Qdrant aunque su documento ya no esté en PostgreSQL. La búsqueda no comprueba que el documento exista, así que el agente puede responder con información vieja. Aparecen al ejecutar `reset-db`, que no vacía Qdrant y además reinicia los ids (un documento nuevo puede recibir el `document_id` de fragmentos viejos), o si Qdrant falla al eliminar un documento.
 
 Para listarlos (solo lee; también marca los `document_id` cuyo título indexado no coincide con el de la base, que suelen ser chunks anteriores a un reinicio de la base con un id reutilizado):
 
@@ -52,12 +65,14 @@ Para listarlos (solo lee; también marca los `document_id` cuyo título indexado
 docker compose exec flask flask --app app.py qdrant-orphans
 ```
 
-Borrar los fragmentos de un `document_id` es destructivo y lo ejecuta una persona, después de revisar el listado:
+Borrar los fragmentos de un `document_id` es destructivo y lo ejecuta una persona, después de revisar el listado. Si un documento actual comparte ese id, también borra sus fragmentos: hay que volver a cargarlo.
 
 ```bash
 curl -X POST "http://localhost:6333/collections/docs/points/delete?wait=true" \
   -H "Content-Type: application/json" \
   -d '{"filter": {"must": [{"key": "metadata.document_id", "match": {"value": ID}}]}}'
 ```
+
+### Contenido repetido
 
 Al subir un documento, el backoffice rechaza el contenido que ya está indexado (huella del texto en `metadata.content_fingerprint` y comparación de los fragmentos más largos), y la búsqueda descarta los fragmentos con el mismo texto (`src/utils/document_dedup.py`). Una versión nueva muy parecida a la anterior (por ejemplo, la propuesta del año siguiente con las mismas secciones largas) también se rechaza: hay que eliminar antes la anterior.

@@ -181,9 +181,9 @@ Herramientas del agente: `consultar_materia` (cartelera, horarios, inicio y prog
 
 ### Cargar documentos
 
-En el backoffice, **Documentos → Nuevo documento**. Los PDF se dividen por secciones, se generan embeddings con el prefijo que espera `nomic-embed-text` (`search_document: ` y `search_query: `) y se indexan en la colección `docs` de Qdrant. Si cambia el modelo o el prefijo de embeddings, hay que borrar los documentos y volver a subirlos: los vectores viejos son incompatibles (los cargados antes del 2026-12-19 usan el prefijo de e5).
+En el backoffice, **Documentos → Nuevo documento**, con un título obligatorio y que no esté en uso. Los PDF se dividen por secciones, se generan embeddings con el prefijo que espera `nomic-embed-text` (`search_document: ` y `search_query: `) y se indexan en la colección `docs` de Qdrant. Si cambia el modelo o el prefijo de embeddings, hay que borrar los documentos y volver a subirlos: los vectores viejos son incompatibles (los cargados antes del 2026-12-19 usan el prefijo de e5).
 
-No se puede cargar dos veces el mismo contenido, aunque cambien el título o el nombre del archivo: se compara una huella del texto y, si no coincide, los fragmentos más largos contra los ya indexados. Ver `backend-flask/README.md` para los fragmentos huérfanos en Qdrant.
+No se puede cargar dos veces el mismo contenido, aunque cambien el título o el nombre del archivo: se compara una huella del texto y, si no coincide, los fragmentos más largos contra los ya indexados. Ver `backend-flask/README.md` para el recorrido completo de un documento y los fragmentos huérfanos en Qdrant.
 
 ### Probar el chat contra el backend real
 
