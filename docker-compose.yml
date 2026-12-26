@@ -163,7 +163,8 @@ services:
       - qdrant
 
   qdrant:
-    image: qdrant/qdrant:latest
+    # Al cambiar la versión, actualizar también qdrant-client (como mucho, una versión menor de diferencia).
+    image: qdrant/qdrant:v1.20.2
     container_name: qdrant
     profiles:
       - ""

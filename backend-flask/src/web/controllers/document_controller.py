@@ -8,6 +8,7 @@ from src.utils.qdrant_service import QdrantService
 from src.utils.document_dedup import content_fingerprint, dedupe_hits, find_near_duplicate
 import os
 import hashlib
+from sqlalchemy import func
 from werkzeug.utils import secure_filename
 
 UPLOAD_FOLDER = os.path.join(os.getcwd(), 'data')
@@ -21,6 +22,27 @@ MAX_SEARCH_RESULTS = 5
 def allowed_file(filename):
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+MAX_TITLE_LENGTH = Document.__table__.c.title.type.length
+
+
+def normalize_title(title):
+    """Título sin espacios al principio, al final ni repetidos."""
+    return " ".join((title or "").split())
+
+
+def title_error(title):
+    """Motivo por el que no se acepta un título ya normalizado, o None si es válido."""
+    if not title:
+        return "El título es obligatorio."
+    if len(title) > MAX_TITLE_LENGTH:
+        return f"El título no puede superar los {MAX_TITLE_LENGTH} caracteres."
+    if not any(c.isalnum() for c in title):
+        return "El título debe tener al menos una letra o un número."
+    if db.session.query(Document).filter(func.lower(Document.title) == func.lower(title)).first():
+        return f"El título '{title}' ya está en uso. Por favor elige otro."
+    return None
+
 
 class DuplicateContentError(Exception):
     """El contenido del PDF ya está indexado en otro documento."""
@@ -69,26 +91,24 @@ def index():
 @document_blueprint.get("/create")
 @login_required
 def create():
-    return render_template("document/create.html", active_page='documentos')
+    return render_template("document/create.html", active_page='documentos', max_title_length=MAX_TITLE_LENGTH)
 
 @document_blueprint.post("/create")
 @login_required
 def create_post():
     # 1. Obtener datos
-    title = request.form.get("title")
+    title = normalize_title(request.form.get("title"))
     description = request.form.get("description")
     
     # Validaciones básicas
     if not description:
         flash("La descripción es obligatoria", "danger")
-        return render_template("document/create.html", active_page='documentos')
+        return redirect(url_for("document.create"))
 
-    # Validación: Nombre único (Título)
-    if title:
-        existing_doc = db.session.query(Document).filter(Document.title == title).first()
-        if existing_doc:
-            flash(f"El nombre '{title}' ya está en uso. Por favor elige otro.", "danger")
-            return redirect(url_for("document.create"))
+    error = title_error(title)
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("document.create"))
 
     if "file" not in request.files:
         flash("No se envió ningún archivo", "danger")
@@ -160,7 +180,7 @@ def create_post():
                         save_path,
                         metadata={
                             'document_id': new_doc.id,
-                            'title': title or filename,
+                            'title': title,
                             'description': description,
                             'uploaded_by': session["user_id"],
                             'filename': filename

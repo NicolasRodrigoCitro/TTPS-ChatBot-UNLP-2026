@@ -1919,14 +1919,14 @@ files = [
 
 [[package]]
 name = "qdrant-client"
-version = "1.17.0"
+version = "1.20.1"
 description = "Client library for the Qdrant vector search engine"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "qdrant_client-1.17.0-py3-none-any.whl", hash = "sha256:f5b452c68c42b3580d3d266446fb00d3c6e3aae89c916e16585b3c704e108438"},
-    {file = "qdrant_client-1.17.0.tar.gz", hash = "sha256:47eb033edb9be33a4babb4d87b0d8d5eaf03d52112dca0218db7f2030bf41ba9"},
+    {file = "qdrant_client-1.20.1-py3-none-any.whl", hash = "sha256:23f0fd869d8a489d5b991aa4bb78d38c43daf6c1175a67a817b9f94422fd4fe4"},
+    {file = "qdrant_client-1.20.1.tar.gz", hash = "sha256:086bdc16b0421e79ed947bce905359e75730ef3c6cff13c92adbbf0bb7bbf445"},
 ]
 
 [package.dependencies]
@@ -1937,14 +1937,14 @@ numpy = [
     {version = ">=2.1.0", markers = "python_version == \"3.13\""},
     {version = ">=2.3.0", markers = "python_version >= \"3.14\""},
 ]
-portalocker = ">=2.7.0,<4.0"
+portalocker = ">=2.7.0,<5.0"
 protobuf = ">=3.20.0"
 pydantic = ">=1.10.8,<2.0 || >=2.2.dev0,!=2.2.0"
 urllib3 = ">=1.26.14,<3"
 
 [package.extras]
-fastembed = ["fastembed (>=0.7,<0.8)"]
-fastembed-gpu = ["fastembed-gpu (>=0.7,<0.8)"]
+fastembed = ["fastembed (>=0.9,<0.10)"]
+fastembed-gpu = ["fastembed-gpu (>=0.9,<0.10)"]
 
 [[package]]
 name = "rank-bm25"
@@ -2342,4 +2342,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "45048da0bbbefcadffc530322f543be0c7f2fadc4232d9dcdc79877c12b1bf52"
+content-hash = "5d34d26bc2cfea1c84c5b433d0b7b4e5f8fe646c09eaacae11425c2c392feab4"

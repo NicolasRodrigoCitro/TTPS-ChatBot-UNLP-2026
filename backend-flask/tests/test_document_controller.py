@@ -178,3 +178,51 @@ def test_upload_matching_old_chunks_with_a_reused_id_is_reported_as_orphan(clien
     messages = flashes(client)
     assert any("Matemática 3 - 2025" in m and f"document_id {current.id}" in m for m in messages)
     assert not any("'Reglamento'" in m for m in messages)
+
+
+# ---- /document/create: título obligatorio ----
+
+@pytest.mark.parametrize("title, expected", [
+    ("", "obligatorio"),
+    ("   ", "obligatorio"),
+    ("---", "letra o un número"),
+    ("a" * 121, "120 caracteres"),
+])
+def test_upload_with_invalid_title_is_rejected(client, session, admin, tmp_path, title, expected):
+    response = upload(client, title)
+
+    assert response.status_code == 302 and response.headers["Location"].endswith("/document/create")
+    assert any(expected in m for m in flashes(client))
+    assert FakeQdrant.inserted is None
+    assert session.query(Document).count() == 0
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_upload_without_title_field_is_rejected(client, session, admin):
+    client.post(
+        "/document/create",
+        data={"description": "Propuesta", "file": (io.BytesIO(b"%PDF-1.4 nuevo"), "propuesta.pdf")},
+        content_type="multipart/form-data",
+    )
+
+    assert any("obligatorio" in m for m in flashes(client))
+    assert session.query(Document).count() == 0
+
+
+def test_upload_with_a_used_title_is_rejected_ignoring_case_and_spaces(client, session, admin):
+    session.add(Document(title="Calendario 2026", description="d", file_path="/no/existe.pdf", uploaded_by=admin.id))
+    session.commit()
+
+    upload(client, "  calendario   2026 ")
+
+    assert any("ya está en uso" in m for m in flashes(client))
+    assert FakeQdrant.inserted is None
+    assert session.query(Document).count() == 1
+
+
+def test_upload_saves_the_same_title_in_the_database_and_qdrant(client, session, admin):
+    # qdrant-orphans compara los dos títulos: si difieren, informa un huérfano que no existe.
+    upload(client, "  Calendario   2026 ")
+
+    assert session.query(Document).one().title == "Calendario 2026"
+    assert {c["metadata"]["title"] for c in FakeQdrant.inserted} == {"Calendario 2026"}
