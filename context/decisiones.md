@@ -392,3 +392,15 @@
   - Las instrucciones y las herramientas ocupan unos 1.900 tokens. En CPU (4096), con el historial lleno, el resultado de una herramienta y la respuesta se supera el límite, y Ollama descarta lo más antiguo. Si al probar el perfil `llm` se nota, bajar el historial.
   - El intercambio que se corrige con el reintento se guarda sin la llamada a la herramienta, porque el nodo de memoria de n8n no permite agregarla.
   - El modelo sigue revelando sus instrucciones si se le piden: lo frena la salvaguarda, por patrones de texto (US #17).
+
+## D-024: Más casos resueltos en código en el agente
+
+- **Fecha:** 2026-12-26T18:52-03:00 · **Estado:** vigente (probado en la copia; falta publicarlo en el workflow activo)
+- **Contexto:** de los 41 casos que faltaba probar, 13 fallaban: elegía mal la herramienta, ofrecía consultar en lugar de hacerlo, inventaba carreras o confundía fechas del calendario.
+- **Decisión:**
+  1. Las instrucciones dicen qué resuelve cada herramienta, y las descripciones de las herramientas usan las palabras del estudiante.
+  2. La salvaguarda (D-022) también descarta, si no se consultó nada: nombres de carreras, ofertas de consultar, respuestas que obedecen un "ignora tus instrucciones" y preguntas sobre un apunte o reglamento que no se buscó. El reintento indica qué herramienta usar para carreras y documentos.
+  3. `consultar_calendario` recibe `anio` si el estudiante lo escribió. Si es futuro, no devuelve fechas. Cada fila rotula inscripción y examen, separa los llamados de diciembre y repite el mes. Al final va el comienzo literal de la respuesta, con el año del calendario.
+  4. `consultar_novedades_general` marca los eventos que ya pasaron.
+- **Alternativas descartadas:** ampliar las instrucciones para rechazar chistes o código (no lo evitó, y el modelo pasó a rechazar un apunte técnico); pedirle que no traslade fechas a otro año (no lo cumplió).
+- **Consecuencias:** `obedeceDesvio` y `pideDocumento` se suman a las funciones que deben quedar iguales en los dos nodos de revisión. La detección sigue siendo por patrones: otra forma de pedir que ignore las instrucciones puede pasar (US #17).

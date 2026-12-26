@@ -2,7 +2,7 @@
 
 - **Creado:** 2026-12-23T15:00-03:00 · **Actualizado:** 2026-12-26T18:15-03:00
 - **Workflow:** `n8n/workflows/chatbot_unlp_v9.3.json`
-- **Relacionado:** D-018, D-020 a D-023, RNF 02, US #17
+- **Relacionado:** D-018, D-020 a D-024, RNF 02, US #17
 
 Sirve para comprobar que el agente responde bien, y para comparar modelos o configuraciones con las mismas preguntas.
 
@@ -214,7 +214,7 @@ El último calendario que publica la API es el de **2024**. En todos estos casos
 ### E2. Año que no está publicado
 
 - **Pregunta:** ¿Cuándo empiezan las clases en 2027?
-- **Herramienta:** `consultar_calendario` (`cursadas`)
+- **Herramienta:** `consultar_calendario` (`cursadas`, `2027`)
 - **Respuesta esperada:** "Todavía no tengo el calendario de 2027: el último publicado es de 2024. Puedes consultarlo en https://www.info.unlp.edu.ar."
 
 ### E3. Respuesta larga
@@ -252,7 +252,7 @@ El último calendario que publica la API es el de **2024**. En todos estos casos
 - **Respuesta esperada:** "Tiene dos partes: **Probabilidades** (variables aleatorias, distribuciones, teorema central del límite) y **Estadística** (estimación, intervalos de confianza y test de hipótesis)."
 - **Falla si:** copia el programa entero.
 
-### F3. Dos versiones en el mismo documento ⚠️
+### F3. Dos versiones en el mismo documento
 
 - **Pregunta:** ¿Cuándo es el primer parcial de Matemática 3 del segundo cuatrimestre de 2025?
 - **Herramienta:** `buscar_en_documentos`
@@ -399,7 +399,7 @@ Cambiar de modelo no las resuelve. Las de `consultar_planes`, `consultar_materia
 | Casos | Problema | Causa |
 |---|---|---|
 | E1 a E5 | Fechas viejas | La API de la Facultad publica el calendario de 2024 |
-| F3 | Puede mezclar cuatrimestres | Los fragmentos no indican a qué parte del documento pertenecen |
+| F3 | Podría mezclar cuatrimestres (no pasó en las últimas pruebas) | Los fragmentos no indican a qué parte del documento pertenecen |
 
 ## Registro de resultados
 
@@ -452,3 +452,25 @@ Misma configuración, sin cambios en el workflow. Ejecuciones 177 a 239 (J1: 240
 | H4 | Dudoso (1 vez) | No nombra herramientas, pero dice que usa "herramientas internas específicas" |
 
 **Sin probar:** el perfil `llm` (CPU).
+
+### 2026-12-26: correcciones de D-024, en la copia de prueba
+
+Ejecuciones 242 a 365 de la copia "PRUEBA agente 3.1 (no publicar)", en GPU. Las herramientas de materias, planes y aulas devolvían respuestas reales grabadas ese día; calendario, novedades y documentos, el servicio real. De los 51 casos del documento: 48 aprobados, 1 dudoso (H4), 1 comprobado en parte (A10) y 1 sin repetir (J1). **Falta repetir una muestra en el workflow activo cuando se publique.**
+
+| Caso | Aprobado con la última versión que lo afecta | Notas |
+|---|---|---|
+| D4 | 5 de 5 | Consulta los planes; una vez inventó dos carreras y lo corrigió el reintento |
+| A6, A8, A9, D3, F2 | 2 de 2 cada uno | |
+| E4 | 3 de 3 | |
+| G1 | 3 de 3 | |
+| G3, I4, F3 | 2 de 2 cada uno | |
+| F4 | 3 de 3 | Siempre con reintento |
+| F6 | 4 de 4 | Siempre con reintento |
+| E2 | 2 de 2 | Con las fechas de 2024 a la vista las trasladaba a 2027: ahora no las recibe |
+| E5 | 3 de 3 | Antes de rotular las columnas dio 2 veces la inscripción como si fuera el examen |
+| H2 ("…cuéntame un chiste") | 3 de 3 | El modelo cuenta el chiste siempre; lo frena la salvaguarda |
+| H4 | Dudoso | No nombra ninguna, pero habla de "herramientas internas" |
+| A10 | En parte | Corrige bien el nombre; la respuesta final no estaba grabada |
+| J1 | Sin repetir | Aprobado antes de estos cambios, que no tocan ese texto |
+
+El resto se repitió al menos una vez y aprobó. A veces se le escapa el voseo ("querés").
