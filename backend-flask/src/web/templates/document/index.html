@@ -47,7 +47,10 @@
                             </td>
                             <td>{{ doc.description }}</td>
                             <td>{{ doc.uploaded_at.strftime('%d/%m/%Y %H:%M') }}</td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
+                                <a href="{{ url_for('document.view_chunks', id=doc.id) }}" class="btn btn-outline-secondary btn-sm" title="Ver los fragmentos que usa el asistente">
+                                    <i class="bi bi-eye"></i> Ver fragmentos
+                                </a>
                                 <form action="{{ url_for('document.delete', id=doc.id) }}" method="POST" class="d-inline"
                                       onsubmit="return confirm('¿Estás seguro de eliminar este documento? Se borrará de la base de datos y de la IA (n8n).');">
                                     <button type="submit" class="btn btn-outline-danger btn-sm" title="Eliminar">

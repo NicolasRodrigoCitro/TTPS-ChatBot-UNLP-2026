@@ -54,6 +54,7 @@ El modelo no conoce los documentos de la Facultad y no entran enteros en su cont
 
 - **Carga:** `pdf_chunker.py` divide el PDF por secciones, en fragmentos de unos 1500 caracteres; `embeddings.py` pide los vectores a Ollama y `qdrant_service.py` los guarda. Solo se indexan los PDF: los demás formatos figuran en el listado, pero el agente no puede buscar en su contenido.
 - **Consulta:** la herramienta `buscar_en_documentos` de n8n llama a `/document/api/search`. Flask calcula el embedding de la pregunta, Qdrant devuelve los fragmentos más parecidos, Flask los reordena y el agente usa hasta tres.
+- **Revisión:** en el listado de documentos, "Ver fragmentos" muestra el texto indexado, para comprobar si el PDF se leyó bien.
 
 ### Fragmentos huérfanos
 

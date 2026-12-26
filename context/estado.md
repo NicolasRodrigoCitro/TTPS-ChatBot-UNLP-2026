@@ -15,14 +15,14 @@
 
 - **Ramas:** `dev` incluye todo el MVP y el trabajo del agente (D-018 a D-023). `feature/faq` solo suma la spec de preguntas frecuentes (`specs/faq.md`) y quedó atrás de `dev`.
 - **Frontend:** chat contra la API real, botón flotante, widget, pantalla completa, móvil e identidad visual (`specs/frontend-chat.md`). `lint` y `test` (89) pasan (2026-12-25).
-- **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar (`specs/backend-api-chat.md`). `pytest`: 82 pasan (2026-12-26).
+- **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar (`specs/backend-api-chat.md`). `pytest`: 87 pasan (2026-12-26).
 - **Agente:** `chatbot_unlp_v9.3.json`, publicado en n8n y probado en GPU (RTX 2060). Resultados en `specs/agente-casos-prueba.md`.
 - **Taiga:** 19 historias (#2 a #11, #13 a #20 y #22), ninguna cerrada. La relación con los RF y los mockups está en `referencias/trazabilidad.md`.
 
 ## Siguiente paso
 
 1. Recrear los contenedores para que `ollama-init` cargue también los embeddings, y quitar de `.env` y `.env.example` las variables eliminadas en D-022 (`N8N_WEBHOOK_PDF` y `HUGGINGFACE_API_TOKEN`).
-2. Documentos ya recargados (D-018), sin huérfanos reales. Falta volver a cargar `cookies-storage.pdf` con título: se cargó sin él, antes de que fuera obligatorio, y `qdrant-orphans` lo informa por error. Después, probar los casos pendientes del agente.
+2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Falta probar los casos pendientes del agente.
 3. `feature/faq`: actualizarla con `dev` e implementar la spec (D-016). Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar
