@@ -22,12 +22,12 @@
 ## Siguiente paso
 
 1. Recrear los contenedores para que `ollama-init` cargue también los embeddings, y quitar de `.env` y `.env.example` las variables eliminadas en D-022 (`N8N_WEBHOOK_PDF` y `HUGGINGFACE_API_TOKEN`).
-2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Falta probar los casos pendientes del agente.
+2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Casos pendientes del agente probados: 26 de 41 aprobados. Falta corregir los fallidos (tabla del 2026-12-26 en `specs/agente-casos-prueba.md`), empezando por D4, que inventa carreras.
 3. `feature/faq`: actualizarla con `dev` e implementar la spec (D-016). Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar
 
-- **Agente:** perfil `llm` (CPU), donde un historial lleno puede superar el contexto (D-023), y los casos que lista `specs/agente-casos-prueba.md`.
+- **Agente:** perfil `llm` (CPU), donde un historial lleno puede superar el contexto (D-023).
 - **Frontend, en el navegador:** ajustes de D-011, identidad visual (D-014) y aviso de respuesta sin ver (D-015). Las listas están en la spec.
 - **API de chat, con el sistema levantado:** validaciones, CORS y tiempo agotado con `curl`.
 
