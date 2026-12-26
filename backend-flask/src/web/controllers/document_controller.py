@@ -327,7 +327,7 @@ def view_chunks(id):
     
     try:
         qdrant_service = QdrantService()
-        chunks = qdrant_service.get_chunks_by_document(doc.id, limit=200)
+        chunks = qdrant_service.get_chunks_by_document(doc.id, limit=1000)
         
         chunks_data = []
         for chunk in chunks:
@@ -335,10 +335,9 @@ def view_chunks(id):
             chunks_data.append({
                 'section_title': payload.get('section_title', 'Sin título'),
                 'section_hierarchy': payload.get('section_hierarchy', ''),
-                'section_level': payload.get('section_level', 0),
                 'chunk_length': payload.get('chunk_length', 0),
                 'chunk_index': payload.get('chunk_index', 0),
-                'text_preview': payload.get('text', '')[:200] + '...'
+                'text': payload.get('pageContent', '')
             })
         
         # Ordenar por chunk_index
@@ -355,7 +354,7 @@ def view_chunks(id):
         print(f"Error obteniendo chunks: {e}")
         import traceback
         traceback.print_exc()
-        flash("No se pudieron cargar los chunks del documento.", "warning")
+        flash("No se pudieron cargar los fragmentos del documento.", "warning")
         return redirect(url_for("document.index"))
     
 @document_blueprint.get("/api/list", strict_slashes=False)

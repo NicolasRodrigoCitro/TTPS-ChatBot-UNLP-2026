@@ -57,6 +57,9 @@ class FakeQdrant:
     def find_document_by_fingerprint(self, fingerprint):
         return FakeQdrant.fingerprint_owner
 
+    def get_chunks_by_document(self, document_id, limit=100):
+        return [c for c in FakeQdrant.hits if c["payload"]["document_id"] == document_id][:limit]
+
     def insert_chunks(self, chunks, embeddings, batch_size=100):
         FakeQdrant.inserted = chunks
         return True
@@ -226,3 +229,51 @@ def test_upload_saves_the_same_title_in_the_database_and_qdrant(client, session,
 
     assert session.query(Document).one().title == "Calendario 2026"
     assert {c["metadata"]["title"] for c in FakeQdrant.inserted} == {"Calendario 2026"}
+
+
+# ---- /document/<id>/chunks: fragmentos de un documento ----
+
+@pytest.fixture
+def document(session, admin):
+    doc = Document(title="Reglamento", description="d", file_path="/no/existe.pdf", uploaded_by=admin.id)
+    session.add(doc)
+    session.commit()
+    return doc
+
+
+def test_chunks_page_shows_the_full_text_in_order(client, document):
+    long_text = "Segundo fragmento. " + "x" * 1400 + " final"
+    FakeQdrant.hits = [
+        search_hit(long_text, document.id, 1, title="Promoción"),
+        search_hit("Primer <b>fragmento</b>", document.id, 0, title="Cursada"),
+        search_hit("De otro documento", document.id + 1, 0),
+    ]
+
+    response = client.get(f"/document/{document.id}/chunks")
+    html = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "Reglamento" in html and long_text in html
+    assert "Primer &lt;b&gt;fragmento&lt;/b&gt;" in html  # el texto del PDF no se interpreta como HTML
+    assert html.index("Cursada") < html.index("Promoción")
+    assert "De otro documento" not in html
+
+
+def test_chunks_page_without_chunks_explains_it(client, document):
+    response = client.get(f"/document/{document.id}/chunks")
+
+    assert response.status_code == 200
+    assert "No se encontraron fragmentos" in response.get_data(as_text=True)
+
+
+def test_chunks_page_requires_login(client, document):
+    with client.session_transaction() as s:
+        s.clear()
+
+    assert client.get(f"/document/{document.id}/chunks").status_code == 302
+
+
+def test_document_list_links_to_the_chunks_page(client, document):
+    html = client.get("/document/").get_data(as_text=True)
+
+    assert f'href="/document/{document.id}/chunks"' in html

@@ -20,14 +20,6 @@ class PDFChunker:
             print(f"❌ Error al convertir PDF: {e}")
             raise
         
-        # Guardar markdown para debug (opcional)
-        debug_folder = Path(pdf_path).parent / 'debug'
-        debug_folder.mkdir(exist_ok=True)
-        md_file = debug_folder / f"{Path(pdf_path).stem}_debug.md"
-        with open(md_file, 'w', encoding='utf-8') as f:
-            f.write(md_text)
-        print(f"✓ Markdown guardado en {md_file}")
-        
         print("✂️  Dividiendo por secciones...")
         chunks = self._split_by_sections(md_text)
         
