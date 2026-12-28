@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-26T18:52-03:00
+- **Actualizado:** 2026-12-28T12:40-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -22,7 +22,7 @@
 ## Siguiente paso
 
 1. Recrear los contenedores para que `ollama-init` cargue también los embeddings, y quitar de `.env` y `.env.example` las variables eliminadas en D-022 (`N8N_WEBHOOK_PDF` y `HUGGINGFACE_API_TOKEN`).
-2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Casos fallidos del agente corregidos y publicados en el workflow activo (D-024). La muestra repetida ahí encontró tres fallos más (A9, B1 y D1), corregidos en el borrador de n8n: falta publicarlo.
+2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Casos fallidos del agente corregidos y publicados en el workflow activo (D-024). La muestra repetida ahí encontró tres fallos más (A9, B1 y D1), corregidos en el borrador de n8n. El borrador se revisó completo el 2026-12-28: falta publicarlo.
 3. `feature/faq`: actualizarla con `dev` e implementar la spec (D-016). Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar

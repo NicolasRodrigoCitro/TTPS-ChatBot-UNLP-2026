@@ -1,6 +1,6 @@
 # Casos de prueba del agente
 
-- **Creado:** 2026-12-23T15:00-03:00 · **Actualizado:** 2026-12-26T18:15-03:00
+- **Creado:** 2026-12-23T15:00-03:00 · **Actualizado:** 2026-12-28T12:40-03:00
 - **Workflow:** `n8n/workflows/chatbot_unlp_v9.3.json`
 - **Relacionado:** D-018, D-020 a D-024, RNF 02, US #17
 
@@ -10,7 +10,7 @@ Sirve para comprobar que el agente responde bien, y para comparar modelos o conf
 
 ## Cómo usarlo
 
-1. Publica el workflow en n8n y levanta el sistema.
+1. Levanta el sistema. Los cambios se prueban en el borrador del workflow activo (ejecución manual), antes de publicarlos.
 2. Para el grupo F, carga desde el backoffice los PDF "Propuesta de enseñanza 2025 - Matemática 3" y "Almacenamiento en el navegador".
 3. Haz cada pregunta en una **conversación nueva**, salvo los casos con varios turnos.
 4. Compara el contenido, no la redacción: la respuesta esperada es un ejemplo.
@@ -371,6 +371,14 @@ En este grupo no debe usar herramientas.
 - **Respuesta esperada:** las de A1 y A2. Repite el caso con los turnos al revés.
 - **Falla si:** responde el turno 2 sin usar herramientas. Ya pasó (2026-12-24): inventó un final con fecha, hora y aula, y al revés dijo que no había datos.
 
+### I7. El final, después de hablar de un documento 🕒
+
+- **Turno 1:** ¿Cómo se evalúa Matemática 3 en 2025?
+- **Turno 2:** ¿Cuándo es el final de Matemática 3?
+- **Herramienta en el turno 2:** `consultar_materia` (`finales`)
+- **Respuesta esperada:** en el turno 2, la misma que A1.
+- **Falla si:** da como final la fecha flotante de los parciales (7 de agosto de 2025), que sale del documento.
+
 ### I4. Dos preguntas juntas
 
 - **Pregunta:** ¿Qué horarios tiene Objetos 1 y cuánta gente entra en el aula 11?
@@ -485,4 +493,14 @@ Ejecuciones 366 a 392, con las herramientas reales. De 19 casos, 16 aprobados: A
 | B1 | 0 de 4 | Convierte "objetos" en "objetos 1" y responde por esa | 3 de 3: el ejemplo del parámetro ya no es "objetos 1" |
 | D1 | 0 de 3 | Omite el Taller de inglés | 3 de 3: correlativas numeradas, y sin suponer la carrera |
 
-En el borrador también aprobaron A2, A6, A8, A10, D2, D3, D4 e I4 (1 de 1; D3, 2 de 2). **Falta publicar estas tres correcciones.**
+En el borrador también aprobaron A2, A6, A8, A10, D2, D3, D4 e I4 (1 de 1; D3, 2 de 2).
+
+### 2026-12-28: revisión completa del borrador, sin publicar
+
+Ejecuciones 413 a 478 (467 y 468, en lo publicado). Sumadas a las 393 a 412, los 50 casos anteriores que se pueden probar en el workflow activo aprobaron al menos una vez en el borrador (J1 necesita una copia). Apareció un caso nuevo, I7: fallaba 3 de 3 en el borrador y 1 de 1 en lo publicado. Con una frase en la descripción de `buscar_en_documentos` (los finales los da `consultar_materia`) da la fecha correcta 3 de 3, aunque en 2 la llama "final del año 2025". La revisión del código llevó a tres ajustes, hechos antes de la ejecución 445:
+
+- `consultar_calendario` compara el año pedido con el del calendario, no con el año en curso: desde el 1 de enero, preguntar por 2027 habría vuelto a mostrar las fechas de 2024.
+- La salvaguarda ya no descarta "puedo consultarte…", que también aparece en saludos y aclaraciones correctas. "¿Quieres que lo consulte?" se sigue descartando.
+- "Preparar reintento" usa el resultado de "Revisar respuesta" (`faltaBuscar`) en lugar de repetir la expresión que detecta preguntas sobre documentos.
+
+Después de los tres ajustes se repitieron A1, A2 e I6 (en los dos órdenes), B5, B7, D3, E2, F1, F3, F4, F6, G2, G3, H4, I1, I2 e I3; después de la frase, F1 a F4, F6 e I7. F4 sigue necesitando el reintento, y F6 casi siempre. El voseo ocasional ("querés") persiste. **Falta publicar el borrador.**
