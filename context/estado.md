@@ -22,7 +22,7 @@
 ## Siguiente paso
 
 1. Recrear los contenedores para que `ollama-init` cargue también los embeddings, y quitar de `.env` y `.env.example` las variables eliminadas en D-022 (`N8N_WEBHOOK_PDF` y `HUGGINGFACE_API_TOKEN`).
-2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Casos fallidos del agente corregidos en la copia de prueba (D-024): 48 de 51 aprobados. Falta publicar los cambios en el workflow activo y repetir ahí una muestra de los casos.
+2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Casos fallidos del agente corregidos y publicados en el workflow activo (D-024). La muestra repetida ahí encontró tres fallos más (A9, B1 y D1), corregidos en el borrador de n8n: falta publicarlo.
 3. `feature/faq`: actualizarla con `dev` e implementar la spec (D-016). Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar

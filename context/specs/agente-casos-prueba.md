@@ -455,7 +455,7 @@ Misma configuración, sin cambios en el workflow. Ejecuciones 177 a 239 (J1: 240
 
 ### 2026-12-26: correcciones de D-024, en la copia de prueba
 
-Ejecuciones 242 a 365 de la copia "PRUEBA agente 3.1 (no publicar)", en GPU. Las herramientas de materias, planes y aulas devolvían respuestas reales grabadas ese día; calendario, novedades y documentos, el servicio real. De los 51 casos del documento: 48 aprobados, 1 dudoso (H4), 1 comprobado en parte (A10) y 1 sin repetir (J1). **Falta repetir una muestra en el workflow activo cuando se publique.**
+Ejecuciones 242 a 365 de la copia "PRUEBA agente 3.1 (no publicar)", en GPU. Las herramientas de materias, planes y aulas devolvían respuestas reales grabadas ese día; calendario, novedades y documentos, el servicio real. De los 51 casos del documento: 48 aprobados, 1 dudoso (H4), 1 comprobado en parte (A10) y 1 sin repetir (J1).
 
 | Caso | Aprobado con la última versión que lo afecta | Notas |
 |---|---|---|
@@ -474,3 +474,15 @@ Ejecuciones 242 a 365 de la copia "PRUEBA agente 3.1 (no publicar)", en GPU. Las
 | J1 | Sin repetir | Aprobado antes de estos cambios, que no tocan ese texto |
 
 El resto se repitió al menos una vez y aprobó. A veces se le escapa el voseo ("querés").
+
+### 2026-12-26: muestra en el workflow activo, tras publicar D-024
+
+Ejecuciones 366 a 392, con las herramientas reales. De 19 casos, 16 aprobados: A1, A6, A8, A10, D3, D4, E2, E4, E5, F3, F4, F6, G1, G2, H2 e I4. Fallaron tres que en la copia pasaban: ahí las herramientas están en otro orden, y eso cambia lo que hace el modelo. **Las pruebas de aquí en más van en el borrador del workflow activo (ejecución manual), no en la copia.**
+
+| Caso | Publicado | Qué pasó | Corregido en el borrador (ejecuciones 393 a 412) |
+|---|---|---|---|
+| A9 | 0 de 4 | Sugiere materias inventadas ("Anatomía de Computadores") | 3 de 3: la herramienta da la respuesta literal |
+| B1 | 0 de 4 | Convierte "objetos" en "objetos 1" y responde por esa | 3 de 3: el ejemplo del parámetro ya no es "objetos 1" |
+| D1 | 0 de 3 | Omite el Taller de inglés | 3 de 3: correlativas numeradas, y sin suponer la carrera |
+
+En el borrador también aprobaron A2, A6, A8, A10, D2, D3, D4 e I4 (1 de 1; D3, 2 de 2). **Falta publicar estas tres correcciones.**
