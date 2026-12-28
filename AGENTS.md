@@ -73,13 +73,13 @@ Las que condicionan cualquier cambio, además de las que ya citan otras seccione
 - **Tiempos de espera:** 350 s en Flask y 360 s en el frontend. El margen es a propósito: el error de tiempo agotado lo responde el backend (D-005, D-019).
 - **Esquema:** hasta adoptar Alembic, solo tablas nuevas. Orden acordado: `feature/faq`, Alembic y despliegue unificado (D-016, D-017).
 - **Modelo:** n8n usa siempre `asistente-unlp`, que `ollama-init` crea desde `OLLAMA_MODEL` con los límites del perfil. No definir `numCtx` ni `numPredict` en n8n, ni usar `qwen3:4b`, que razona antes de responder (D-020, D-021).
-- **Workflow de n8n:** las herramientas devuelven textos cortos y resuelven en código lo que el modelo hace mal (D-018). Los nodos del agente van en la versión 3.1. La detección de datos sin respaldo está repetida en "Revisar respuesta" y "Revisar reintento": mantenerla igual (D-022, D-023). Tras un cambio, repetir los casos de `context/specs/agente-casos-prueba.md`.
+- **Workflow de n8n:** las herramientas devuelven textos cortos y resuelven en código lo que el modelo hace mal (D-018). Los nodos del agente van en la versión 3.1. La detección de datos sin respaldo está repetida en "Revisar respuesta" y "Revisar reintento": mantenerla igual (D-022 a D-024). Tras un cambio, repetir los casos de `context/specs/agente-casos-prueba.md`.
 
 | Tema | Decisiones |
 |---|---|
 | Interfaz de chat | D-004, D-009 a D-011, D-013 a D-015 |
 | API y conversación | D-005, D-008, D-009, D-019 |
-| Agente, documentos y modelo | D-018, D-020 a D-023 |
+| Agente, documentos y modelo | D-018, D-020 a D-024 |
 | Taiga y flujo de trabajo | D-001, D-006, D-007 |
 
 ## Equipo

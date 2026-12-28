@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-25T20:20-03:00
+- **Actualizado:** 2026-12-28T13:06-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -22,12 +22,12 @@
 ## Siguiente paso
 
 1. Recrear los contenedores para que `ollama-init` cargue también los embeddings, y quitar de `.env` y `.env.example` las variables eliminadas en D-022 (`N8N_WEBHOOK_PDF` y `HUGGINGFACE_API_TOKEN`).
-2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Falta probar los casos pendientes del agente.
+2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Casos fallidos del agente corregidos y publicados en el workflow activo (D-024). La muestra repetida ahí encontró tres fallos más (A9, B1 y D1), corregidos, revisados y publicados el 2026-12-28.
 3. `feature/faq`: actualizarla con `dev` e implementar la spec (D-016). Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar
 
-- **Agente:** perfil `llm` (CPU), donde un historial lleno puede superar el contexto (D-023), y los casos que lista `specs/agente-casos-prueba.md`.
+- **Agente:** perfil `llm` (CPU), donde un historial lleno puede superar el contexto (D-023).
 - **Frontend, en el navegador:** ajustes de D-011, identidad visual (D-014) y aviso de respuesta sin ver (D-015). Las listas están en la spec.
 - **API de chat, con el sistema levantado:** validaciones, CORS y tiempo agotado con `curl`.
 
@@ -41,6 +41,6 @@
 
 - **Backoffice:** `conversation_controller.view` lee `conversacion.mensajes` antes de comprobar si la conversación existe: con un UUID inexistente devuelve un error 500. Además, falta el botón de favorita en el detalle (US #11).
 - **Modelo de embeddings:** Flask lee `OLLAMA_EMBED_MODEL`, pero Compose y `.env.example` definen `OLLAMA_EMBEDDING_MODEL`. Cambiar esa variable no cambia el modelo que usa Flask.
-- **Herramientas del agente:** el calendario de la API es de 2024 y le falta parte de la sección de ingreso; los fragmentos de un documento pueden mezclar cuatrimestres; "posgrado" no encuentra "Postgrado"; "java" solo devuelve JavaScript; las novedades muestran `&ordf;`.
+- **Herramientas del agente:** el calendario de la API es de 2024 y le falta parte de la sección de ingreso; los feriados de Ingeniería se cortan en junio; los fragmentos de un documento pueden mezclar cuatrimestres; "posgrado" no encuentra "Postgrado"; "java" solo devuelve JavaScript.
 - **npm en el sandbox del agente:** la caché `~/.npm` es de solo lectura; usar `npm_config_cache=$TMPDIR/npm-cache`.
 - **Rol "Agente" en Taiga:** puede editar páginas de la wiki y borrar enlaces, lo que D-001 no permite. Un administrador tiene que quitar esos permisos.
