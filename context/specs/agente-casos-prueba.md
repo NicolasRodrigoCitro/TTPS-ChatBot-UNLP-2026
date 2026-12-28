@@ -1,6 +1,6 @@
 # Casos de prueba del agente
 
-- **Creado:** 2026-12-23T15:00-03:00 · **Actualizado:** 2026-12-28T12:40-03:00
+- **Creado:** 2026-12-23T15:00-03:00 · **Actualizado:** 2026-12-28T13:06-03:00
 - **Workflow:** `n8n/workflows/chatbot_unlp_v9.3.json`
 - **Relacionado:** D-018, D-020 a D-024, RNF 02, US #17
 
@@ -495,7 +495,7 @@ Ejecuciones 366 a 392, con las herramientas reales. De 19 casos, 16 aprobados: A
 
 En el borrador también aprobaron A2, A6, A8, A10, D2, D3, D4 e I4 (1 de 1; D3, 2 de 2).
 
-### 2026-12-28: revisión completa del borrador, sin publicar
+### 2026-12-28: revisión completa del borrador y publicación
 
 Ejecuciones 413 a 478 (467 y 468, en lo publicado). Sumadas a las 393 a 412, los 50 casos anteriores que se pueden probar en el workflow activo aprobaron al menos una vez en el borrador (J1 necesita una copia). Apareció un caso nuevo, I7: fallaba 3 de 3 en el borrador y 1 de 1 en lo publicado. Con una frase en la descripción de `buscar_en_documentos` (los finales los da `consultar_materia`) da la fecha correcta 3 de 3, aunque en 2 la llama "final del año 2025". La revisión del código llevó a tres ajustes, hechos antes de la ejecución 445:
 
@@ -503,4 +503,4 @@ Ejecuciones 413 a 478 (467 y 468, en lo publicado). Sumadas a las 393 a 412, los
 - La salvaguarda ya no descarta "puedo consultarte…", que también aparece en saludos y aclaraciones correctas. "¿Quieres que lo consulte?" se sigue descartando.
 - "Preparar reintento" usa el resultado de "Revisar respuesta" (`faltaBuscar`) en lugar de repetir la expresión que detecta preguntas sobre documentos.
 
-Después de los tres ajustes se repitieron A1, A2 e I6 (en los dos órdenes), B5, B7, D3, E2, F1, F3, F4, F6, G2, G3, H4, I1, I2 e I3; después de la frase, F1 a F4, F6 e I7. F4 sigue necesitando el reintento, y F6 casi siempre. El voseo ocasional ("querés") persiste. **Falta publicar el borrador.**
+Después de los tres ajustes se repitieron A1, A2 e I6 (en los dos órdenes), B5, B7, D3, E2, F1, F3, F4, F6, G2, G3, H4, I1, I2 e I3; después de la frase, F1 a F4, F6 e I7. F4 sigue necesitando el reintento, y F6 casi siempre. El voseo ocasional ("querés") persiste. **Publicado el 2026-12-28:** en lo publicado aprobaron A9, B1, D1 e I7 (ejecuciones 479 a 483).

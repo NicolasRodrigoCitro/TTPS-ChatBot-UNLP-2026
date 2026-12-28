@@ -395,7 +395,7 @@
 
 ## D-024: Más casos resueltos en código en el agente
 
-- **Fecha:** 2026-12-26T18:52-03:00 · **Estado:** vigente (publicado el 2026-12-26; falta publicar el punto 5 y los ajustes del 2026-12-28)
+- **Fecha:** 2026-12-26T18:52-03:00 · **Estado:** vigente (publicado el 2026-12-26; el punto 5 y los ajustes de la revisión, el 2026-12-28)
 - **Contexto:** de los 41 casos que faltaba probar, 13 fallaban: elegía mal la herramienta, ofrecía consultar en lugar de hacerlo, inventaba carreras o confundía fechas del calendario.
 - **Decisión:**
   1. Las instrucciones dicen qué resuelve cada herramienta, y las descripciones de las herramientas usan las palabras del estudiante.
