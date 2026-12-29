@@ -46,6 +46,8 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 - Una pregunta nueva queda en `BORRADOR`. Publicar sirve desde borrador o inactiva; desactivar, desde borrador o publicada.
 - Validación en el servidor: se recortan los espacios; pregunta ≤ 200 y respuesta ≤ 1000; orden entero de 0 a 9999 (vacío es 0). Con un error responde `400`, no guarda, dice qué falta y conserva lo escrito.
 - Editar una publicada cambia el chat apenas se guarda; el formulario lo avisa.
+- **Orden:** posición en el chat (chips y listado), de menor a mayor. Puede repetirse: con el mismo orden va primero la creada antes (`id`). No hace falta numerar sin huecos.
+- Las confirmaciones (desactivar) usan un modal de la página, nunca `window.confirm()` ni `<dialog>`; lo mismo en el chat.
 
 ### Sugerencias (US #22)
 
@@ -105,7 +107,7 @@ Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedi
 
 ### Etapa 2 (2026-12-29)
 
-- `pytest`: 148 pasan (34 nuevos en `tests/test_faq_backoffice.py`): login en todas las rutas, validaciones, límite de 6, publicar y desactivar reflejado en `GET /api/v1/chat/faqs`, escapado y saltos de línea (`\r\n` se guarda como `\n`, para que el límite de 1000 coincida con el del navegador).
+- `pytest`: 150 pasan (36 nuevos en `tests/test_faq_backoffice.py`): login en todas las rutas, validaciones, límite de 6, publicar y desactivar reflejado en `GET /api/v1/chat/faqs`, escapado y saltos de línea (`\r\n` se guarda como `\n`, para que el límite de 1000 coincida con el del navegador).
 - Sin CSRF, como el resto del backoffice: deuda anotada en `estado.md` (US #20).
 - La barra lateral real está en `base.html`; `partials/_sidebar.html` no se usa.
 - **Sin probar en el navegador:** la sección con el sistema levantado.

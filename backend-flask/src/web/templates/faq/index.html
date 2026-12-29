@@ -69,12 +69,13 @@
                                 </form>
                                 {% endif %}
                                 {% if faq.estado != 'INACTIVA' %}
-                                <form action="{{ url_for('faq.deactivate', faq_id=faq.id) }}" method="POST" class="d-inline"
-                                      onsubmit="return confirm('¿Desactivar esta pregunta frecuente? Dejará de aparecer en el chat.');">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">
-                                        <i class="bi bi-eye-slash"></i> Desactivar
-                                    </button>
-                                </form>
+                                <button type="button" class="btn btn-outline-danger btn-sm"
+                                        data-bs-toggle="modal" data-bs-target="#deactivate-modal"
+                                        data-action="{{ url_for('faq.deactivate', faq_id=faq.id) }}"
+                                        data-question="{{ faq.pregunta }}"
+                                        data-published="{{ 'true' if faq.estado == 'PUBLICADA' else 'false' }}">
+                                    <i class="bi bi-eye-slash"></i> Desactivar
+                                </button>
                                 {% endif %}
                             </td>
                         </tr>
@@ -91,4 +92,35 @@
         </div>
     </div>
 </div>
+
+{# Confirmación de desactivar: modal de la página, nunca el diálogo del navegador. #}
+<div class="modal fade" id="deactivate-modal" tabindex="-1" aria-labelledby="deactivate-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" id="deactivate-form">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deactivate-modal-title">¿Desactivar esta pregunta frecuente?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="fw-bold mb-2" id="deactivate-question"></p>
+                <p class="mb-0 text-muted" id="deactivate-effect"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-danger"><i class="bi bi-eye-slash"></i> Desactivar</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    document.getElementById('deactivate-modal').addEventListener('show.bs.modal', (event) => {
+        const button = event.relatedTarget;
+        document.getElementById('deactivate-form').action = button.dataset.action;
+        // textContent: la pregunta la escribió un administrador, no se interpreta como HTML.
+        document.getElementById('deactivate-question').textContent = button.dataset.question;
+        document.getElementById('deactivate-effect').textContent = button.dataset.published === 'true'
+            ? 'Dejará de aparecer en el chat. Podrás volver a publicarla cuando quieras.'
+            : 'No se borra: podrás publicarla más adelante.';
+    });
+</script>
 {% endblock %}

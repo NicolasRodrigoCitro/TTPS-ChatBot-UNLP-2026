@@ -53,6 +53,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 
 **Convenciones**
 - El código (identificadores, rutas, nombres de archivos nuevos) va en inglés. Los comentarios, la documentación y los textos que ve el usuario van en español, con trato de "tú" (D-004, D-007).
+- Las confirmaciones usan un modal propio de la página (en el backoffice, el de Bootstrap). Nunca `window.confirm()`, `alert()` ni `<dialog>`.
 - No hay convención para los mensajes de commit.
 
 ## Reglas de dominio

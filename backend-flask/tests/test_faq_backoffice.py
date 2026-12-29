@@ -221,3 +221,20 @@ def test_texts_are_escaped_in_the_list(client, session, admin):
     html = client.get("/faq/").get_data(as_text=True)
     assert "<script>alert(1)</script>" not in html
     assert "&lt;script&gt;" in html
+
+
+def test_deactivate_asks_in_a_page_modal_not_a_browser_dialog(client, session, admin):
+    faq = add_faq(session, "<b>Pregunta</b>", "PUBLICADA")
+    html = client.get("/faq/").get_data(as_text=True)
+
+    assert "confirm(" not in html
+    assert 'id="deactivate-modal"' in html
+    assert f'data-action="/faq/{faq.id}/deactivate"' in html
+    assert 'data-question="&lt;b&gt;Pregunta&lt;/b&gt;"' in html
+
+
+def test_same_order_lists_the_older_first(client, session, admin):
+    add_faq(session, "Antigua", "PUBLICADA", orden=1)
+    add_faq(session, "Nueva", "PUBLICADA", orden=1)
+    questions = [f["question"] for f in client.get("/api/v1/chat/faqs").get_json()["faqs"]]
+    assert questions == ["Antigua", "Nueva"]
