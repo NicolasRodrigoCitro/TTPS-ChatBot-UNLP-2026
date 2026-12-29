@@ -13,21 +13,22 @@
 
 ## Estado actual
 
-- **Ramas:** `dev` incluye todo el MVP y el trabajo del agente (D-018 a D-024). `feature/faq` suma las preguntas frecuentes (`specs/faq.md`, D-016 y D-026): etapa 1 de 4 (modelo, API y contexto para n8n).
+- **Ramas:** `dev` incluye todo el MVP y el trabajo del agente (D-018 a D-024). `feature/faq` suma las preguntas frecuentes (`specs/faq.md`, D-016 y D-026): etapas 1 (modelo, API y contexto para n8n) y 2 (backoffice) de 4.
 - **Frontend:** chat contra la API real, botón flotante, widget, pantalla completa, móvil e identidad visual (`specs/frontend-chat.md`). `lint` y `test` (89) pasan (2026-12-25).
-- **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar (`specs/backend-api-chat.md`). En `feature/faq`, además, preguntas frecuentes y `faq_id`. `pytest`: 114 pasan (2026-12-29).
+- **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar (`specs/backend-api-chat.md`). En `feature/faq`, además, preguntas frecuentes y `faq_id`. `pytest`: 148 pasan (2026-12-29).
 - **Agente:** `chatbot_unlp_v9.3.json`, publicado en n8n (2026-12-28) y probado en GPU (RTX 2060). Con el contexto de la pregunta frecuente (D-026), publicado el 2026-12-29: la versión publicada recibe `faq`, pero Flask solo lo envía desde `feature/faq`. Los documentos están recargados y sin huérfanos. Resultados en `specs/agente-casos-prueba.md`.
 - **Taiga:** 20 historias (#2 a #11, #13 a #20, #22 y #23), ninguna cerrada. La relación con los RF y los mockups está en `referencias/trazabilidad.md`.
 
 ## Siguiente paso
 
-1. En `feature/faq`: la etapa 1 está probada con el sistema levantado (tablas creadas en Docker). Siguen las etapas 2 (backoffice), 3 (chat) y 4 (sugerencias) de `specs/faq.md`.
+1. En `feature/faq`: etapa 1 probada con el sistema levantado; etapa 2 (backoffice) implementada, falta verla en el navegador. Siguen las etapas 3 (chat) y 4 (sugerencias) de `specs/faq.md`.
 2. Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar
 
 - **Agente:** perfil `llm` (CPU), donde un historial lleno puede superar el contexto (D-023).
 - **Frontend, en el navegador:** ajustes de D-011, identidad visual (D-014) y aviso de respuesta sin ver (D-015). Las listas están en la spec.
+- **Backoffice de preguntas frecuentes, en el navegador** (`feature/faq`): crear, editar, publicar y desactivar; el límite de 6.
 - **API de chat, con el sistema levantado:** validaciones, CORS y tiempo agotado con `curl`.
 
 ## Pendientes
@@ -35,7 +36,7 @@
 - **Taiga** (los aplica una persona, D-001): en la US #10 siguen la pestaña propia (regla 2, escenario 1 y escenario 4; D-013) y el texto del aviso en móvil, que también está en la US #15 (D-010); en la US #3, la regla 2 dice 90 y 100 s, y hoy son 350 y 360 (D-019); en las US #18 y #19, los cambios de D-016 (propuestos en sus comentarios).
 - **Fuera del MVP (D-003):** ajustes del backoffice; caso "sin información" (US #3 esc. 3, necesita que n8n devuelva `{estado, respuesta}`); datos personales escritos por el estudiante; pasar a Flask el contexto de la conversación (D-005).
 - **Mejora a futuro, para conversar con el cliente:** que Flask maneje el contexto de la conversación y que el estudiante pueda elegir qué mensajes anteriores se usan, con "Responder a" (D-025, postergada).
-- **RNF 03 (US #20):** `admin123` sigue escrita en `core/database.py` y `docker-compose.yml`; también hay URLs fijas en las herramientas de n8n y en `utils/embeddings.py`, y el webhook de n8n no pide autenticación.
+- **RNF 03 (US #20):** `admin123` sigue escrita en `core/database.py` y `docker-compose.yml`; también hay URLs fijas en las herramientas de n8n y en `utils/embeddings.py`, y el webhook de n8n no pide autenticación. Además, ningún formulario del backoffice tiene protección CSRF (usuarios, documentos, preguntas frecuentes).
 - **Para el despliegue unificado (D-017):** verificar que el webhook de n8n quede cerrado a la red interna de Docker o pida autenticación (un encabezado que envíe Flask). Hoy su puerto está publicado en el host y cualquiera que llegue a él puede enviar un `faq` falso, que el agente toma como información oficial (D-026).
 
 ## Problemas conocidos

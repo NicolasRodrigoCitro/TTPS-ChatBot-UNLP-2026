@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar' if faq else 'Nueva' }} pregunta frecuente - UNLP{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h4 class="card-title mb-0">{{ 'Editar' if faq else 'Nueva' }} pregunta frecuente</h4>
+                </div>
+
+                <div class="card-body p-4">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    {% if faq and faq.estado == 'PUBLICADA' %}
+                    <div class="alert alert-info">Está publicada: los cambios se ven en el chat apenas los guardes.</div>
+                    {% endif %}
+
+                    <form action="{{ url_for('faq.edit_post', faq_id=faq.id) if faq else url_for('faq.create_post') }}" method="POST">
+                        <div class="mb-3">
+                            <label for="pregunta" class="form-label">Pregunta</label>
+                            <input type="text" class="form-control" id="pregunta" name="pregunta"
+                                   value="{{ values.pregunta }}" maxlength="{{ max_question }}" required autofocus>
+                            <div class="form-text">Hasta {{ max_question }} caracteres. Es el texto del botón en el chat.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="respuesta" class="form-label">Respuesta</label>
+                            <textarea class="form-control" id="respuesta" name="respuesta" rows="8"
+                                      maxlength="{{ max_answer }}" required>{{ values.respuesta }}</textarea>
+                            <div class="form-text">
+                                Hasta {{ max_answer }} caracteres. Admite Markdown simple (**negritas**, listas y enlaces).
+                                El estudiante la ve tal cual, sin pasar por el asistente.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="orden" class="form-label">Orden</label>
+                            <input type="number" class="form-control" id="orden" name="orden"
+                                   value="{{ values.orden }}" min="0" max="{{ max_order }}" step="1" style="max-width: 10rem;">
+                            <div class="form-text">Las de menor orden aparecen primero. Vacío es 0.</div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{{ url_for('faq.index') }}" class="btn btn-secondary me-md-2">Cancelar</a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg"></i> Guardar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

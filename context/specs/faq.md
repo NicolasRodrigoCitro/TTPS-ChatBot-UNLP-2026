@@ -1,7 +1,7 @@
 # Preguntas frecuentes: chat, backoffice y sugerencias
 
-- **Estado:** en curso: etapa 1 (modelo, API y contexto para n8n) implementada; el workflow, publicado (2026-12-29)
-- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T16:30-03:00
+- **Estado:** en curso: etapas 1 (modelo, API y contexto para n8n; workflow publicado) y 2 (backoffice) implementadas
+- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T19:30-03:00
 - **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
 
 ## Objetivo
@@ -42,7 +42,10 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 ### Backoffice (US #19)
 
-- Sección "Preguntas frecuentes": listado (estado, origen, orden), crear, editar, publicar, desactivar. Pregunta y respuesta obligatorias.
+- Sección "Preguntas frecuentes" (`/faq/`, en la barra lateral): listado (orden, estado, origen, última actualización y "Publicadas: N de 6"), crear, editar, publicar, desactivar. Pregunta y respuesta obligatorias.
+- Una pregunta nueva queda en `BORRADOR`. Publicar sirve desde borrador o inactiva; desactivar, desde borrador o publicada.
+- Validación en el servidor: se recortan los espacios; pregunta ≤ 200 y respuesta ≤ 1000; orden entero de 0 a 9999 (vacío es 0). Con un error responde `400`, no guarda, dice qué falta y conserva lo escrito.
+- Editar una publicada cambia el chat apenas se guarda; el formulario lo avisa.
 
 ### Sugerencias (US #22)
 
@@ -56,13 +59,13 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 ## Criterios de aceptación
 
 - [x] `GET /faqs` devuelve solo las publicadas, por orden y como mucho 6.
-- [ ] Con 6 publicadas, el backoffice rechaza la séptima.
+- [x] Con 6 publicadas, el backoffice rechaza la séptima.
 - [x] `POST /faqs/<id>/ask` sin conversación crea una y guarda el par marcado; con una conversación dada de baja → `404 conversation_not_found`; con una pregunta en borrador → `404 faq_not_found`. No llama a n8n.
 - [x] Con "Preguntar sobre esto" (`faq_id`), la consulta llega a n8n con la pregunta y la respuesta guardadas en la conversación; la siguiente sin `faq_id`, no. Un `faq_id` que no se eligió en la conversación → `400` y no se guarda nada.
 - [x] En n8n, con `faq`, una respuesta sin herramientas que repite datos de la respuesta oficial queda verificada; una que agrega un dato que no está en ella, no. Sin `faq`, el comportamiento no cambia.
 - [ ] En el chat: la lista en vacío, los chips y "Ver todas" con mensajes, el panel en pantalla completa; sin preguntas o con error al obtenerlas, no hay sección y se puede enviar.
 - [ ] La bienvenida aparece siempre y no se guarda; al recuperar la conversación, el par de la pregunta frecuente aparece en su lugar.
-- [ ] El backoffice crea, edita, publica y desactiva; sin pregunta o respuesta no guarda y dice qué falta; sin sesión redirige al login.
+- [x] El backoffice crea, edita, publica y desactiva; sin pregunta o respuesta no guarda y dice qué falta; sin sesión redirige al login.
 - [ ] Con el interruptor apagado no se pueden pedir sugerencias, y el estado del sistema lo muestra.
 - [ ] Con consultas de prueba (3 conversaciones parecidas, 1 con un correo, 1 desde una pregunta frecuente), se forma un grupo de 3 sin las excluidas; con menos de 3, se informa que no hay grupos.
 - [ ] La respuesta propuesta crea un borrador `SUGERIDA` y no aparece en el chat hasta publicarse; con n8n caído, se ve el aviso.
@@ -81,7 +84,7 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 - [x] Modelo `Faq` + tabla `faq_consultas`; comando `create-faq-tables`, que crea solo esas dos tablas y no borra nada.
 - [x] API pública (`GET /faqs`, `POST /faqs/<id>/ask`, `faq_id` en `/messages`) + contexto para n8n. Tests `pytest`.
 - [x] Workflow (D-026), en `chatbot_unlp_v9.3.json` y publicado en n8n (2026-12-29).
-- [ ] Backoffice: CRUD y barra lateral. Tests de rutas (login, validación, límite de 6).
+- [x] Backoffice: CRUD y barra lateral. Tests de rutas (login, validación, límite de 6).
 - [ ] Frontend: bienvenida, lista, chips, "Ver todas", panel, elegir pregunta, "Preguntar sobre esto". Tests Vitest; prueba en el navegador (escritorio y móvil).
 - [ ] Sugerencias: interruptor (pausa y estado), filtros, agrupado, respuesta propuesta. Tests del filtrado y del agrupado con embeddings falsos.
 - [ ] Documentación: `backend-api-chat.md` (endpoints nuevos), `frontend-chat.md`, decisiones, `estado.md`.
@@ -99,6 +102,14 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedido, con un campo aparte y `respaldoFaq` en la salvaguarda (D-026). Que Flask maneje todo el contexto quedó postergado (D-025, US #23).
 
 ## Cierre
+
+### Etapa 2 (2026-12-29)
+
+- `pytest`: 148 pasan (34 nuevos en `tests/test_faq_backoffice.py`): login en todas las rutas, validaciones, límite de 6, publicar y desactivar reflejado en `GET /api/v1/chat/faqs`, escapado y saltos de línea (`\r\n` se guarda como `\n`, para que el límite de 1000 coincida con el del navegador).
+- Sin CSRF, como el resto del backoffice: deuda anotada en `estado.md` (US #20).
+- La barra lateral real está en `base.html`; `partials/_sidebar.html` no se usa.
+- **Sin probar en el navegador:** la sección con el sistema levantado.
+- **Límite aceptado:** dos administradores que publican a la vez pueden dejar 7 publicadas; la API igual muestra 6.
 
 ### Etapa 1 (2026-12-29)
 

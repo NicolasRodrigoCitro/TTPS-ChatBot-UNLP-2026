@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Preguntas frecuentes - UNLP{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2>Preguntas frecuentes</h2>
+        <a href="{{ url_for('faq.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nueva pregunta
+        </a>
+    </div>
+    <p class="text-muted">
+        Publicadas: <strong>{{ published }} de {{ max_published }}</strong>. El chat muestra las publicadas por orden;
+        las nuevas quedan en borrador hasta que las publiques.
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            {% if faqs %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Orden</th>
+                            <th>Pregunta</th>
+                            <th>Estado</th>
+                            <th>Origen</th>
+                            <th>Actualizada</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for faq in faqs %}
+                        <tr>
+                            <td>{{ faq.orden }}</td>
+                            <td class="fw-bold">{{ faq.pregunta }}</td>
+                            <td>
+                                {% if faq.estado == 'PUBLICADA' %}
+                                    <span class="badge bg-success">Publicada</span>
+                                {% elif faq.estado == 'BORRADOR' %}
+                                    <span class="badge bg-secondary">Borrador</span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark border">Inactiva</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ 'Sugerida' if faq.origen == 'SUGERIDA' else 'Manual' }}</td>
+                            <td>{{ faq.fecha_actualizacion.strftime('%d/%m/%Y %H:%M') }} UTC</td>
+                            <td class="text-end text-nowrap">
+                                <a href="{{ url_for('faq.edit', faq_id=faq.id) }}" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-pencil"></i> Editar
+                                </a>
+                                {% if faq.estado != 'PUBLICADA' %}
+                                <form action="{{ url_for('faq.publish', faq_id=faq.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-success btn-sm">
+                                        <i class="bi bi-eye"></i> Publicar
+                                    </button>
+                                </form>
+                                {% endif %}
+                                {% if faq.estado != 'INACTIVA' %}
+                                <form action="{{ url_for('faq.deactivate', faq_id=faq.id) }}" method="POST" class="d-inline"
+                                      onsubmit="return confirm('¿Desactivar esta pregunta frecuente? Dejará de aparecer en el chat.');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <i class="bi bi-eye-slash"></i> Desactivar
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <h5 class="text-muted">Todavía no hay preguntas frecuentes.</h5>
+                    <p class="text-muted">Crea la primera con "Nueva pregunta".</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
