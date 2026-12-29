@@ -78,7 +78,7 @@ Las que condicionan cualquier cambio, además de las que ya citan otras seccione
 | Tema | Decisiones |
 |---|---|
 | Interfaz de chat | D-004, D-009 a D-011, D-013 a D-015 |
-| API y conversación | D-005, D-008, D-009, D-019 |
+| API y conversación | D-005, D-008, D-009, D-019, D-025 (postergada) |
 | Agente, documentos y modelo | D-018, D-020 a D-024 |
 | Taiga y flujo de trabajo | D-001, D-006, D-007 |
 

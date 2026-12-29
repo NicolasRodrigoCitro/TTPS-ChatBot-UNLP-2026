@@ -34,6 +34,7 @@
 
 - **Taiga** (los aplica una persona, D-001): en la US #10 siguen la pestaña propia (regla 2, escenario 1 y escenario 4; D-013) y el texto del aviso en móvil, que también está en la US #15 (D-010); en la US #3, la regla 2 dice 90 y 100 s, y hoy son 350 y 360 (D-019); en las US #18 y #19, los cambios de D-016 (propuestos en sus comentarios).
 - **Fuera del MVP (D-003):** ajustes del backoffice; caso "sin información" (US #3 esc. 3, necesita que n8n devuelva `{estado, respuesta}`); datos personales escritos por el estudiante; pasar a Flask el contexto de la conversación (D-005).
+- **Mejora a futuro, para conversar con el cliente:** que Flask maneje el contexto de la conversación y que el estudiante pueda elegir qué mensajes anteriores se usan, con "Responder a" (D-025, postergada).
 - **RNF 03 (US #20):** `admin123` sigue escrita en `core/database.py` y `docker-compose.yml`; también hay URLs fijas en las herramientas de n8n y en `utils/embeddings.py`, y el webhook de n8n no pide autenticación.
 
 ## Problemas conocidos

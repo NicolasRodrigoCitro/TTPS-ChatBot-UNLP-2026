@@ -1,7 +1,7 @@
 # Preguntas frecuentes: chat, backoffice y sugerencias
 
 - **Estado:** acordada (2026-12-19), con una decisión abierta desde el 2026-12-29; falta implementar
-- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T12:55-03:00
+- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T15:05-03:00
 - **Relacionado:** US #18, #19, #22 · D-016, D-017, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
 
 ## Objetivo
@@ -101,6 +101,8 @@ Opciones, a acordar con Pedro antes de tocar `chat_service.py`:
 
 1. **Recomendada:** enviar la pregunta frecuente en un campo aparte del cuerpo (`faq`). `message` sigue siendo solo el texto del estudiante; el workflow suma ese contexto al texto de los dos agentes y la salvaguarda acepta los datos que estén en él. Exige cambiar el workflow, probarlo en el borrador y repetir los casos del agente.
 2. No enviar contexto: la consulta siguiente se responde sin saber qué pregunta frecuente leyó. No cambia n8n, pero reabre D-016.3.
+
+Una tercera vía, que Flask maneje todo el contexto de la conversación, quedó postergada como mejora a futuro (D-025): no condiciona esta decisión.
 
 Resueltas el 2026-12-19: registrar la pregunta elegida (D-016.3) y la tabla `faq_consulta` sin Alembic (D-016.6, D-017).
 

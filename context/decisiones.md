@@ -405,3 +405,24 @@
   5. `consultar_planes` numera las correlativas y pide no suponer la carrera. `consultar_materia` da la respuesta literal si la materia no existe, y pide no agregar números al nombre. `buscar_en_documentos` aclara que no tiene las fechas de los finales.
 - **Alternativas descartadas:** ampliar las instrucciones para rechazar chistes o código (no lo evitó, y el modelo pasó a rechazar un apunte técnico); pedirle que no traslade fechas a otro año (no lo cumplió).
 - **Consecuencias:** `obedeceDesvio` y `pideDocumento` se suman a las funciones que deben quedar iguales en los dos nodos de revisión. La detección sigue siendo por patrones: otra forma de pedir que ignore las instrucciones puede pasar (US #17).
+
+## D-025: Contexto manejado por Flask y elección del contexto por el estudiante (postergada)
+
+- **Fecha:** 2026-12-29T15:05-03:00 · **Estado:** postergada; propuesta para conversar con el cliente
+- **Contexto:** al discutir cómo llega a n8n el contexto de una pregunta frecuente (`specs/faq.md`), Pedro propuso una versión experimental del chat en la que el estudiante elija qué mensajes anteriores se usan como contexto: burbujas encima del campo de texto, una por consulta, con una cruz para quitarla y una tilde para volver a incluirla, todas incluidas por defecto. Los objetivos eran ahorrar tokens, mejorar la precisión del modelo y que el contexto de las preguntas frecuentes no sea un caso especial.
+- **Análisis (2026-12-29):**
+  - **Tokens:** el historial ya está limitado a 1500 tokens (D-023), frente a unos 1900 fijos de instrucciones y herramientas. El ahorro solo pesa en CPU (4096 de contexto); en GPU (8192) es marginal. El modelo es local: se ahorra espera, no dinero.
+  - **Precisión:** es el argumento más fuerte. Con un modelo de 3 o 4B, el historial que no viene al caso perjudica: en D-022 el modelo copiaba respuestas anteriores y repetía datos inventados.
+  - **Requisito previo:** con la memoria de n8n (`Simple Memory`) no se puede elegir qué mensajes entran. Flask tendría que enviar el historial en cada consulta y n8n dejaría de guardar estado (la recomendación "después del MVP" de D-005). Eso daría una sola fuente de verdad, que sobrevive a un reinicio de n8n. Las preguntas frecuentes pasarían a ser un turno más, marcado como confiable para la salvaguarda. También permitiría excluir en el servidor los turnos con error o cancelados.
+  - **Costo:** rehacer la memoria del workflow ("Simple Memory", "Borrar intercambio", "Leer historial", "Guardar en memoria" y "Preparar reintento"). Se pierde la ventaja de D-023: el agente 3.1 guarda las llamadas a herramientas, y eso hizo que las preguntas de seguimiento volvieran a consultarlas. Hay que repetir todos los casos de `specs/agente-casos-prueba.md`, en una copia del workflow con otro webhook para no romper el publicado.
+- **Opciones de interfaz evaluadas:**
+  1. Burbujas de contexto (la propuesta): el control es total, pero con todo incluido por defecto casi nadie las cambiaría. Además, el estudiante no sabe qué necesita el modelo: si quita el turno anterior, "¿y hasta cuándo?" se rompe. No hay espacio en el widget ni en móvil, y hoy prometería turnos que la memoria de n8n ya descartó.
+  2. **"Responder a" en cualquier mensaje (la recomendada si se retoma):** por defecto va el turno anterior con un límite de tokens, y citar un mensaje suma ese turno. Generaliza "Preguntar sobre esto" de las preguntas frecuentes. En el contrato: `reply_to` opcional en `POST /messages`.
+  3. Que el servidor decida por similitud: falla con las preguntas cortas de seguimiento.
+  4. Dejarlo como está, con "Nueva conversación" como único control.
+- **Decisión:** se posterga. Pedro lo considera complejo para esta etapa. Queda como mejora a futuro para conversar con el cliente si busca mejorar la calidad de las respuestas y considera que vale el costo de desarrollarlo y probarlo.
+- **Si se retoma:**
+  - Hacerlo en una rama experimental desde `dev`, con una spec propia.
+  - Definir la medición antes de implementar, contra el workflow actual y con los mismos casos de prueba: porcentaje de reintentos y de mensajes fijos, tokens de la consulta (`prompt_eval_count` de Ollama) y tiempo de respuesta en CPU.
+  - Si se adopta, reemplaza el campo `faq` del contexto de las preguntas frecuentes (`specs/faq.md`).
+- **Consecuencias:** el contexto de las preguntas frecuentes se resuelve dentro de `specs/faq.md`, sin esperar a esta mejora.
