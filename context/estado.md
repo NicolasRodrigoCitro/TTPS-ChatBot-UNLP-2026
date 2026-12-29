@@ -21,9 +21,8 @@
 
 ## Siguiente paso
 
-1. Recrear los contenedores para que `ollama-init` cargue también los embeddings, y quitar de `.env` y `.env.example` las variables eliminadas en D-022 (`N8N_WEBHOOK_PDF` y `HUGGINGFACE_API_TOKEN`).
-2. En `feature/faq`: resolver la decisión abierta de `specs/faq.md` (cómo llega a n8n el contexto de la pregunta frecuente) e implementar la spec (D-016).
-3. Después, Alembic y el despliegue unificado (D-017).
+1. En `feature/faq`: resolver la decisión abierta de `specs/faq.md` (cómo llega a n8n el contexto de la pregunta frecuente) e implementar la spec (D-016).
+2. Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar
 
