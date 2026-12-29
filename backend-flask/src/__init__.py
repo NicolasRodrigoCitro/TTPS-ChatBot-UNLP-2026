@@ -1,6 +1,6 @@
 from flask import Flask, redirect, url_for
 from src.core.config import config_by_name
-from src.core.database import db, reset_db 
+from src.core.database import Base, db, reset_db
 from src.web.controllers.auth_controller import authentication_blueprint
 from src.web.controllers.user_controller import user_blueprint
 from src.web.controllers.document_controller import document_blueprint
@@ -14,6 +14,7 @@ from src.core.auth.user import User
 from src.core.conversation.response_state import EstadoRespuesta  
 from src.core.conversation.conversation import Conversacion  
 from src.core.conversation.message import Mensaje  
+from src.core.faq.faq import Faq, FaqConsulta
 
 from src.core.board.document import Document
 import os
@@ -51,6 +52,17 @@ def create_app(env='development', static_folder=None):
     @app.cli.command('reset-db')
     def reset_db_command():
         reset_db()
+
+    @app.cli.command('create-faq-tables')
+    def create_faq_tables_command():
+        """Crea las tablas de preguntas frecuentes si faltan.
+
+        No borra ni modifica nada: create_all saltea las tablas que ya existen. Hasta
+        adoptar Alembic, los cambios de esquema son solo tablas nuevas (D-016, D-017).
+        """
+        engine = db.get_engine()
+        Base.metadata.create_all(engine, tables=[Faq.__table__, FaqConsulta.__table__])
+        print("Tablas de preguntas frecuentes listas: faqs, faq_consultas.")
 
     @app.cli.command('qdrant-orphans')
     def qdrant_orphans_command():

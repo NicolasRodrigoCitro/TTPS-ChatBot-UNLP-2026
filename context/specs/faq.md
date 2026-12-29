@@ -1,8 +1,8 @@
 # Preguntas frecuentes: chat, backoffice y sugerencias
 
-- **Estado:** acordada (2026-12-19), con una decisión abierta desde el 2026-12-29; falta implementar
-- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T15:05-03:00
-- **Relacionado:** US #18, #19, #22 · D-016, D-017, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
+- **Estado:** en curso: etapa 1 (modelo, API y contexto para n8n) implementada; el workflow, en borrador sin publicar
+- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T16:30-03:00
+- **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
 
 ## Objetivo
 
@@ -22,7 +22,7 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 ### Modelo
 
-- `Faq`: `pregunta` (obligatoria, ≤ 200), `respuesta` (obligatoria, Markdown), `orden` (entero), `estado` ∈ {`BORRADOR`, `PUBLICADA`, `INACTIVA`}, `origen` ∈ {`MANUAL`, `SUGERIDA`}, fechas de creación y actualización.
+- `Faq`: `pregunta` (obligatoria, ≤ 200), `respuesta` (obligatoria, Markdown, ≤ 1000: puede viajar como contexto al agente, D-026), `orden` (entero), `estado` ∈ {`BORRADOR`, `PUBLICADA`, `INACTIVA`}, `origen` ∈ {`MANUAL`, `SUGERIDA`}, fechas de creación y actualización.
 - No se borra: se desactiva (`INACTIVA`).
 - Máximo **6** publicadas: el backoffice no deja publicar una séptima (lo dice con un mensaje); la API devuelve igual como mucho 6, por orden.
 
@@ -32,12 +32,13 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 - Conversación vacía: lista; con mensajes: chips + "Ver todas" (hoja inferior en widget y móvil); pantalla completa en escritorio: panel lateral.
 - Sin preguntas o con error al obtenerlas: no se muestra la sección; el chat funciona igual.
 - **Elegir una pregunta** (cambia la regla 3 de la US #18; D-016.3): se registra en la conversación como un par pregunta/respuesta marcado como pregunta frecuente, sin consultar al modelo. Crea la conversación si no existe. Deshabilitado mientras se procesa una consulta.
-- **Seguir preguntando:** si la última respuesta de la conversación es de una pregunta frecuente, Flask le agrega a la consulta siguiente, solo en lo que envía a n8n, el contexto "el estudiante leyó la pregunta frecuente «P», cuya respuesta oficial es «R»". Lo guardado en `Mensaje` es solo el texto del estudiante.
+- **"Preguntar sobre esto"** (D-026): debajo de la respuesta de una pregunta frecuente. Muestra una referencia encima del campo de texto ("Sobre: ¿…?") con una cruz para quitarla; la consulta siguiente lleva `faq_id` y la referencia desaparece. Flask le pasa a n8n, aparte de `message`, la pregunta y la respuesta tal como se guardaron en la conversación. Sin el botón, la consulta va sin ese contexto. Lo guardado en `Mensaje` es solo el texto del estudiante.
 
 ### API pública (se suma a `/api/v1/chat`, mismas reglas de errores y CORS)
 
 - `GET /api/v1/chat/faqs` → `200 {"faqs": [{"id", "question", "answer"}]}` (publicadas, por orden, máx. 6).
 - `POST /api/v1/chat/faqs/<id>/ask` con `{"conversation_id": uuid | null}` → `200` con la misma forma que el envío de mensajes (`conversation_id` y los dos mensajes). Errores: `404 faq_not_found` (inexistente o no publicada), `404 conversation_not_found`, `400` de validación.
+- `POST /api/v1/chat/messages` suma `faq_id` opcional, y todos los mensajes, el campo `faq_id` (`null` si no vienen de una pregunta frecuente). Detalle en `backend-api-chat.md`, secciones 1, 2, 5 y 6.
 
 ### Backoffice (US #19)
 
@@ -54,9 +55,11 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 ## Criterios de aceptación
 
-- [ ] Con 2 publicadas, 1 borrador y 1 inactiva, `GET /faqs` devuelve solo las 2 publicadas, por orden; con 7 publicadas posibles, el backoffice rechaza la séptima.
-- [ ] `POST /faqs/<id>/ask` sin conversación crea una y guarda el par marcado; con una conversación dada de baja → `404 conversation_not_found`; con una pregunta en borrador → `404 faq_not_found`. No llama a n8n.
-- [ ] Tras elegir una pregunta, la consulta siguiente llega a n8n con el contexto de la pregunta y la respuesta; la anterior a esa, no.
+- [x] `GET /faqs` devuelve solo las publicadas, por orden y como mucho 6.
+- [ ] Con 6 publicadas, el backoffice rechaza la séptima.
+- [x] `POST /faqs/<id>/ask` sin conversación crea una y guarda el par marcado; con una conversación dada de baja → `404 conversation_not_found`; con una pregunta en borrador → `404 faq_not_found`. No llama a n8n.
+- [x] Con "Preguntar sobre esto" (`faq_id`), la consulta llega a n8n con la pregunta y la respuesta guardadas en la conversación; la siguiente sin `faq_id`, no. Un `faq_id` que no se eligió en la conversación → `400` y no se guarda nada.
+- [x] En n8n, con `faq`, una respuesta sin herramientas que repite datos de la respuesta oficial queda verificada; una que agrega un dato que no está en ella, no. Sin `faq`, el comportamiento no cambia.
 - [ ] En el chat: la lista en vacío, los chips y "Ver todas" con mensajes, el panel en pantalla completa; sin preguntas o con error al obtenerlas, no hay sección y se puede enviar.
 - [ ] La bienvenida aparece siempre y no se guarda; al recuperar la conversación, el par de la pregunta frecuente aparece en su lugar.
 - [ ] El backoffice crea, edita, publica y desactiva; sin pregunta o respuesta no guarda y dice qué falta; sin sesión redirige al login.
@@ -66,19 +69,20 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 ## Diseño
 
-- **Backend:** `core/faq/` (modelo, servicio, agrupado), `web/controllers/faq_controller.py` (backoffice), rutas públicas en `chat_api_controller.py`, contexto para n8n en `chat_service.py`.
-- **Marca en el mensaje:** tabla aparte `faq_consulta(mensaje_id, faq_id)` (con referencia a `mensajes.id`), que `create_all` crea sin tocar las tablas existentes. Alembic queda para después de integrar esta rama (D-017); entonces se podrá pasar a una columna `mensaje.faq_id`.
-- **Creación de tablas:** un comando nuevo, sin borrado (`create_all` de las tablas de preguntas frecuentes), que ejecuta Pedro.
+- **Backend:** `core/faq/` (modelo y, en la etapa 4, agrupado; el servicio del chat está en `chat_service.py`), `web/controllers/faq_controller.py` (backoffice), rutas públicas en `chat_api_controller.py`, contexto para n8n en `chat_service.py`.
+- **Marca en el mensaje:** tabla aparte `faq_consultas(mensaje_id, faq_id)`, una fila por cada mensaje del par (con referencia a `mensajes.id`), que `create_all` crea sin tocar las tablas existentes. Alembic queda para después de integrar esta rama (D-017); entonces se podrá pasar a una columna `mensaje.faq_id`.
+- **Creación de tablas:** el comando `create-faq-tables` hace `create_all` solo de `faqs` y `faq_consultas` y saltea las que existen; no borra nada. Lo ejecuta Pedro. En una instalación nueva, el reinicio de la base también las crea.
 - **Agrupado:** coseno sobre embeddings con un umbral configurable y agrupado voraz en `numpy`. El umbral depende del modelo de embeddings: se calibra con datos de prueba.
 - **Frontend:** `FaqApiService` + estado en `ChatStore`; componentes de lista, chips, hoja y panel en `app/chat/`; estilos en `theme/assistant.scss`.
 - **Descartado:** que el modelo lea todas las consultas y escriba las preguntas (no alcanza con un modelo de 3 o 4B, y el texto de los estudiantes entraría al prompt del generador); tarea en segundo plano para generar todo junto (no hay cola: la respuesta se pide por grupo, con un tiempo de espera como el del chat).
 
 ## Tareas
 
-- [ ] Modelo `Faq` + tabla `faq_consulta`; comando de creación de tablas sin borrar datos.
-- [ ] API pública (`GET /faqs`, `POST /faqs/<id>/ask`) + contexto para n8n. Tests `pytest`.
+- [x] Modelo `Faq` + tabla `faq_consultas`; comando `create-faq-tables`, que crea solo esas dos tablas y no borra nada.
+- [x] API pública (`GET /faqs`, `POST /faqs/<id>/ask`, `faq_id` en `/messages`) + contexto para n8n. Tests `pytest`.
+- [x] Workflow (D-026), en el borrador del workflow activo y en `chatbot_unlp_v9.3.json`. Falta publicarlo.
 - [ ] Backoffice: CRUD y barra lateral. Tests de rutas (login, validación, límite de 6).
-- [ ] Frontend: bienvenida, lista, chips, "Ver todas", panel, elegir pregunta. Tests Vitest; prueba en el navegador (escritorio y móvil).
+- [ ] Frontend: bienvenida, lista, chips, "Ver todas", panel, elegir pregunta, "Preguntar sobre esto". Tests Vitest; prueba en el navegador (escritorio y móvil).
 - [ ] Sugerencias: interruptor (pausa y estado), filtros, agrupado, respuesta propuesta. Tests del filtrado y del agrupado con embeddings falsos.
 - [ ] Documentación: `backend-api-chat.md` (endpoints nuevos), `frontend-chat.md`, decisiones, `estado.md`.
 
@@ -92,20 +96,17 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 ## Decisiones abiertas
 
-**Cómo llega a n8n el contexto de la pregunta frecuente.** Agregarlo al texto de la consulta, como dice "Seguir preguntando", choca con la salvaguarda (comprobado el 2026-12-29 ejecutando el código de "Revisar respuesta" fuera de n8n):
-
-- Si el asistente responde con un dato de la respuesta oficial ("48 horas") sin usar herramientas, la salvaguarda lo descarta: no sabe que ese dato es confiable.
-- Los nodos de revisión y "Preparar reintento" analizan todo el `message`. Si el texto de la pregunta frecuente dice, por ejemplo, "según el reglamento", hasta un "gracias" se rechaza. El contexto también quedaría en la memoria de n8n como si lo hubiera escrito el estudiante.
-
-Opciones, a acordar con Pedro antes de tocar `chat_service.py`:
-
-1. **Recomendada:** enviar la pregunta frecuente en un campo aparte del cuerpo (`faq`). `message` sigue siendo solo el texto del estudiante; el workflow suma ese contexto al texto de los dos agentes y la salvaguarda acepta los datos que estén en él. Exige cambiar el workflow, probarlo en el borrador y repetir los casos del agente.
-2. No enviar contexto: la consulta siguiente se responde sin saber qué pregunta frecuente leyó. No cambia n8n, pero reabre D-016.3.
-
-Una tercera vía, que Flask maneje todo el contexto de la conversación, quedó postergada como mejora a futuro (D-025): no condiciona esta decisión.
-
-Resueltas el 2026-12-19: registrar la pregunta elegida (D-016.3) y la tabla `faq_consulta` sin Alembic (D-016.6, D-017).
+Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedido, con un campo aparte y `respaldoFaq` en la salvaguarda (D-026). Que Flask maneje todo el contexto quedó postergado (D-025, US #23).
 
 ## Cierre
 
-<Pendiente.>
+### Etapa 1 (2026-12-29)
+
+- **Backend:** `pytest`, 114 pasan (87 anteriores y 27 nuevos: `tests/test_faq_api.py` y uno en `tests/test_agent_client.py`). El fake de n8n de `tests/test_chat_api.py` ahora acepta `faq` (no cambia ninguna aserción).
+- **`respaldoFaq`, fuera de n8n** (Node, con el código del archivo): 16 de 16 casos, entre ellos los de la revisión: fecha inventada con números de la respuesta oficial ("20 de marzo" desde "20 hs"), hora mal combinada, requisito inventado, negación y ofrecimiento con datos oficiales, enlace ajeno, `faq` vacío o de texto, todos rechazados; copia, paráfrasis con tramos oficiales y enlace oficial, aceptados. Límite conocido: datos oficiales recombinados (D-026).
+- **Workflow, en el borrador** (ejecuciones manuales 484 a 497, GPU; 484 a 493 con la primera versión de `respaldoFaq`):
+  - Con `faq`: dato de la respuesta oficial (484 y 494, la copia casi entera: verificada), "gracias" (485), consulta de otro tema (487: usa la herramienta, como A1) y una pregunta frecuente que dice "según el reglamento" (488: no la descarta; respuesta dudosa, porque deduce "no podrás rendir" y ofrece buscar).
+  - Dato que no está en la respuesta oficial (496: "No tengo información sobre la hora…") y paráfrasis que agrega "no hay forma de hacerlo después del plazo" (495): las dos sin respaldo, y el reintento tampoco; el estudiante ve el mensaje de "No pude verificar". Es lo mismo que pasa sin pregunta frecuente cuando el modelo dice que no tiene datos sin consultar.
+  - Sin `faq`, una muestra de cada grupo: B1 (también con la versión final, 497), D1, E1 (con reintento, como antes), F1 y H2 (mensaje de alcance). Todos aprobados.
+  - **No se repitieron los 52 casos:** sin `faq` las instrucciones son idénticas (la expresión agrega un texto vacío) y `respaldoFaq` devuelve `false`, así que la salvaguarda decide igual que antes.
+- **Sin probar:** el comando `create-faq-tables` contra la base de Docker y los endpoints con `curl` (los ejecuta Pedro).

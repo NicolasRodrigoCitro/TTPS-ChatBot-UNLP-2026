@@ -420,9 +420,31 @@
   2. **"Responder a" en cualquier mensaje (la recomendada si se retoma):** por defecto va el turno anterior con un límite de tokens, y citar un mensaje suma ese turno. Generaliza "Preguntar sobre esto" de las preguntas frecuentes. En el contrato: `reply_to` opcional en `POST /messages`.
   3. Que el servidor decida por similitud: falla con las preguntas cortas de seguimiento.
   4. Dejarlo como está, con "Nueva conversación" como único control.
-- **Decisión:** se posterga. Pedro lo considera complejo para esta etapa. Queda como mejora a futuro para conversar con el cliente si busca mejorar la calidad de las respuestas y considera que vale el costo de desarrollarlo y probarlo.
+- **Decisión:** se posterga. Pedro lo considera complejo para esta etapa. Queda como mejora a futuro para conversar con el cliente si busca mejorar la calidad de las respuestas y considera que vale el costo de desarrollarlo y probarlo. Está en Taiga como US #23.
 - **Si se retoma:**
   - Hacerlo en una rama experimental desde `dev`, con una spec propia.
   - Definir la medición antes de implementar, contra el workflow actual y con los mismos casos de prueba: porcentaje de reintentos y de mensajes fijos, tokens de la consulta (`prompt_eval_count` de Ollama) y tiempo de respuesta en CPU.
   - Si se adopta, reemplaza el campo `faq` del contexto de las preguntas frecuentes (`specs/faq.md`).
 - **Consecuencias:** el contexto de las preguntas frecuentes se resuelve dentro de `specs/faq.md`, sin esperar a esta mejora.
+
+## D-026: Contexto de la pregunta frecuente, a pedido y en un campo aparte
+
+- **Fecha:** 2026-12-29T16:30-03:00 · **Estado:** vigente (el workflow, en borrador hasta que Pedro lo publique)
+- **Contexto:** D-016.3 enviaba automáticamente a n8n el contexto de la pregunta frecuente en la consulta siguiente, agregado al texto de la consulta. Eso chocaba con la salvaguarda (D-022 a D-024): un dato de la respuesta oficial sin herramientas se descartaba, y las revisiones analizaban el texto de la pregunta frecuente como si lo hubiera escrito el estudiante. Además, si el estudiante cambiaba de tema, el modelo recibía un contexto que no venía al caso.
+- **Decisión** (modifica D-016.3; el registro del par en la conversación no cambia):
+  1. **El contexto se envía a pedido:** debajo de la respuesta de una pregunta frecuente, el botón "Preguntar sobre esto" muestra una referencia encima del campo de texto, con una cruz para quitarla. La consulta siguiente lleva `faq_id` en `POST /messages`. Sin el botón, la consulta va como cualquier otra.
+  2. **Flask** comprueba que esa pregunta se eligió en la conversación y envía a n8n `faq: {question, answer}` con los textos guardados (lo que leyó el estudiante), aparte de `message`. Solo en esa consulta.
+  3. **Workflow:** si llega `faq`, los dos agentes la reciben al final de las instrucciones, no en el texto de la consulta, así que no queda en la memoria de n8n. La salvaguarda suma `respaldoFaq`, igual en "Revisar respuesta" y "Revisar reintento": de cada oración que `sinRespaldo` marcaría se quitan los tramos de 3 palabras seguidas copiados de la respuesta oficial, y sus enlaces; si lo que queda sigue marcado, la respuesta no queda verificada. Así, un dato que no está en la respuesta oficial, decir que no hay datos u ofrecer consultar siguen sin respaldo, aunque la oración repita otros datos oficiales.
+  4. **La respuesta de una pregunta frecuente tiene como máximo 1000 caracteres** (contexto de CPU, D-023).
+- **Alternativas descartadas:**
+  - Contexto automático (D-016.3 original): contexto que no viene al caso al cambiar de tema, y la salvaguarda aceptaría datos de la respuesta oficial en una respuesta sobre otro tema.
+  - Contexto en el texto de la consulta: la salvaguarda lo analiza como si lo escribiera el estudiante y lo guarda en la memoria.
+  - Esperar a que Flask maneje el contexto (D-025): postergado sin fecha.
+- **Consecuencias:**
+  - Sin el botón, una pregunta de seguimiento ("¿y hasta cuándo?") llega sin contexto, porque el par de la pregunta frecuente no está en la memoria de n8n.
+  - `respaldoFaq` se suma a las funciones que deben quedar iguales en los dos nodos de revisión.
+  - `respaldoFaq` no detecta datos oficiales recombinados ("abre el 15 de marzo" cuando el 15 es el cierre): cada tramo está en la respuesta oficial. Se acepta: el modelo suele copiarla casi entera.
+  - `faq_id` usa los textos guardados en la conversación aunque la pregunta frecuente se haya desactivado después: el estudiante ya los leyó. Si se desactiva por un error, el error ya se mostró.
+  - Elegir una pregunta frecuente mientras otra consulta espera respuesta intercala los mensajes; lo evita el frontend, que bloquea el envío durante la espera (D-004).
+  - **Riesgo:** el webhook de n8n no pide autenticación y su puerto está publicado en el host (US #20). Quien llegue a él puede enviar un `faq` propio, que entra en las instrucciones del agente y que `respaldoFaq` da por oficial. Afecta solo a esa sesión de n8n, no a lo que guarda Flask. Se resuelve al cerrar el webhook a la red interna o con un encabezado de autenticación (despliegue unificado, D-017).
+  - Si se adopta D-025, el campo `faq` se reemplaza por un turno marcado como confiable.

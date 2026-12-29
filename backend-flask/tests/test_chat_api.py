@@ -34,8 +34,11 @@ def agent(monkeypatch):
         reply = "Respuesta del agente"
         calls: list = []
 
-        def __call__(self, message, session_id):
-            self.calls.append({"message": message, "sessionId": session_id})
+        def __call__(self, message, session_id, faq=None):
+            call = {"message": message, "sessionId": session_id}
+            if faq is not None:
+                call["faq"] = faq
+            self.calls.append(call)
             if isinstance(self.reply, Exception):
                 raise self.reply
             if callable(self.reply):

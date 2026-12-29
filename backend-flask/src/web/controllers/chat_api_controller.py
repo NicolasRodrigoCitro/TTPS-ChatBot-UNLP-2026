@@ -7,13 +7,15 @@ from flask import Blueprint, current_app, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from src.core.conversation import chat_service
-from src.core.conversation.errors import ChatError
+from src.core.conversation.errors import ChatError, InvalidRequest
 from src.core.database import db
 
 logger = logging.getLogger(__name__)
 
 API_PREFIX = "/api/v1/chat"
 MAX_MESSAGE_LENGTH = 1000
+# Tope de la columna `faqs.id` (integer de PostgreSQL).
+MAX_FAQ_ID = 2**31 - 1
 # Tope del cuerpo de las peticiones de esta API (el backoffice no cambia: sube PDF).
 MAX_BODY_BYTES = 16 * 1024
 
@@ -23,16 +25,12 @@ HTTP_STATUS_BY_CODE = {
     "invalid_request": 400,
     "invalid_message": 400,
     "conversation_not_found": 404,
+    "faq_not_found": 404,
     "request_cancelled": 409,
     "agent_unavailable": 502,
     "agent_timeout": 504,
     "internal_error": 500,
 }
-
-
-class InvalidRequest(ChatError):
-    code = "invalid_request"
-    expose_detail = True
 
 
 class InvalidMessage(ChatError):
@@ -45,6 +43,17 @@ def _error_response(code: str, message: str, status: int, conversation_id=None):
     if conversation_id is not None:
         body["conversation_id"] = str(conversation_id)
     return jsonify(body), status
+
+
+def _parse_optional_uuid(value, field: str):
+    return None if value is None else _parse_uuid(value, field)
+
+
+def _parse_faq_id(value, field: str = "faq_id") -> int:
+    # bool es subclase de int: se rechaza aparte.
+    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= MAX_FAQ_ID:
+        raise InvalidRequest(f"'{field}' debe ser un entero positivo")
+    return value
 
 
 def _parse_uuid(value, field: str) -> uuid.UUID:
@@ -132,17 +141,16 @@ def send_message():
     if not text or len(text) > MAX_MESSAGE_LENGTH:
         raise InvalidMessage(f"'message' debe tener entre 1 y {MAX_MESSAGE_LENGTH} caracteres")
 
-    raw_conversation_id = data.get("conversation_id")
-    conversation_id = (
-        None if raw_conversation_id is None
-        else _parse_uuid(raw_conversation_id, "conversation_id")
-    )
+    conversation_id = _parse_optional_uuid(data.get("conversation_id"), "conversation_id")
     request_id = _parse_uuid(data.get("request_id"), "request_id")
     retry = data.get("retry", False)
     if not isinstance(retry, bool):
         raise InvalidRequest("'retry' debe ser booleano")
+    # "Preguntar sobre esto": la pregunta frecuente elegida antes en la conversación (D-026).
+    raw_faq_id = data.get("faq_id")
+    faq_id = None if raw_faq_id is None else _parse_faq_id(raw_faq_id)
 
-    result = chat_service.send_message(text, conversation_id, request_id, retry)
+    result = chat_service.send_message(text, conversation_id, request_id, retry, faq_id)
     return jsonify({
         "conversation_id": str(result.conversation.id),
         "user_message": chat_service.serialize_message(result.user_message),
@@ -154,9 +162,10 @@ def send_message():
 def get_conversation(conversation_id: str):
     parsed_id = _parse_uuid(conversation_id, "conversation_id")
     messages = chat_service.get_messages(parsed_id)
+    faq_ids = chat_service.faq_ids_by_message(messages)
     return jsonify({
         "conversation_id": str(parsed_id),
-        "messages": [chat_service.serialize_message(m) for m in messages],
+        "messages": [chat_service.serialize_message(m, faq_ids.get(m.id)) for m in messages],
     })
 
 
@@ -172,4 +181,32 @@ def cancel_request(request_id: str):
     conversation_id = chat_service.cancel_request(_parse_uuid(request_id, "request_id"))
     return jsonify({
         "conversation_id": str(conversation_id) if conversation_id else None,
+    })
+
+
+# --- Preguntas frecuentes (context/specs/faq.md) --------------------------------
+
+@chat_api_blueprint.get("/faqs")
+def list_faqs():
+    return jsonify({"faqs": [
+        {"id": faq.id, "question": faq.pregunta, "answer": faq.respuesta}
+        for faq in chat_service.published_faqs()
+    ]})
+
+
+@chat_api_blueprint.post("/faqs/<faq_id>/ask")
+def ask_faq(faq_id: str):
+    # En la ruta llega como texto; en el cuerpo de /messages tiene que ser un número.
+    parsed_faq_id = _parse_faq_id(int(faq_id) if faq_id.isascii() and faq_id.isdigit() else None, "id")
+    # El cuerpo es opcional, pero si viene tiene que ser un objeto JSON válido.
+    data = request.get_json(silent=True) if request.get_data() else {}
+    if not isinstance(data, dict):
+        raise InvalidRequest("el cuerpo debe ser un objeto JSON")
+    conversation_id = _parse_optional_uuid(data.get("conversation_id"), "conversation_id")
+
+    result = chat_service.ask_faq(parsed_faq_id, conversation_id)
+    return jsonify({
+        "conversation_id": str(result.conversation.id),
+        "user_message": chat_service.serialize_message(result.user_message, parsed_faq_id),
+        "reply": chat_service.serialize_message(result.reply, parsed_faq_id),
     })
