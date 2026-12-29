@@ -21,7 +21,7 @@
 
 ## Siguiente paso
 
-1. En `feature/faq`: crear las tablas en la base de Docker (`create-faq-tables`, no borra nada), y probar la API con `curl`. Luego, etapas 2 (backoffice), 3 (chat) y 4 (sugerencias) de `specs/faq.md`.
+1. En `feature/faq`: la etapa 1 está probada con el sistema levantado (tablas creadas en Docker). Siguen las etapas 2 (backoffice), 3 (chat) y 4 (sugerencias) de `specs/faq.md`.
 2. Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar
