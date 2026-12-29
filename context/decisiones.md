@@ -429,7 +429,7 @@
 
 ## D-026: Contexto de la pregunta frecuente, a pedido y en un campo aparte
 
-- **Fecha:** 2026-12-29T16:30-03:00 · **Estado:** vigente (el workflow, en borrador hasta que Pedro lo publique)
+- **Fecha:** 2026-12-29T16:30-03:00 · **Estado:** vigente (workflow publicado el 2026-12-29)
 - **Contexto:** D-016.3 enviaba automáticamente a n8n el contexto de la pregunta frecuente en la consulta siguiente, agregado al texto de la consulta. Eso chocaba con la salvaguarda (D-022 a D-024): un dato de la respuesta oficial sin herramientas se descartaba, y las revisiones analizaban el texto de la pregunta frecuente como si lo hubiera escrito el estudiante. Además, si el estudiante cambiaba de tema, el modelo recibía un contexto que no venía al caso.
 - **Decisión** (modifica D-016.3; el registro del par en la conversación no cambia):
   1. **El contexto se envía a pedido:** debajo de la respuesta de una pregunta frecuente, el botón "Preguntar sobre esto" muestra una referencia encima del campo de texto, con una cruz para quitarla. La consulta siguiente lleva `faq_id` en `POST /messages`. Sin el botón, la consulta va como cualquier otra.
@@ -446,5 +446,5 @@
   - `respaldoFaq` no detecta datos oficiales recombinados ("abre el 15 de marzo" cuando el 15 es el cierre): cada tramo está en la respuesta oficial. Se acepta: el modelo suele copiarla casi entera.
   - `faq_id` usa los textos guardados en la conversación aunque la pregunta frecuente se haya desactivado después: el estudiante ya los leyó. Si se desactiva por un error, el error ya se mostró.
   - Elegir una pregunta frecuente mientras otra consulta espera respuesta intercala los mensajes; lo evita el frontend, que bloquea el envío durante la espera (D-004).
-  - **Riesgo:** el webhook de n8n no pide autenticación y su puerto está publicado en el host (US #20). Quien llegue a él puede enviar un `faq` propio, que entra en las instrucciones del agente y que `respaldoFaq` da por oficial. Afecta solo a esa sesión de n8n, no a lo que guarda Flask. Se resuelve al cerrar el webhook a la red interna o con un encabezado de autenticación (despliegue unificado, D-017).
+  - **Riesgo:** el webhook de n8n no pide autenticación y su puerto está publicado en el host (US #20). Quien llegue a él puede enviar un `faq` propio, que entra en las instrucciones del agente y que `respaldoFaq` da por oficial. Afecta solo a esa sesión de n8n, no a lo que guarda Flask. Queda pendiente para el despliegue unificado (D-017): verificar que el webhook quede cerrado a la red interna o pida autenticación; anotado en `estado.md`.
   - Si se adopta D-025, el campo `faq` se reemplaza por un turno marcado como confiable.

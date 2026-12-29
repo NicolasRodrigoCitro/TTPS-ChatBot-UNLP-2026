@@ -1,6 +1,6 @@
 # Preguntas frecuentes: chat, backoffice y sugerencias
 
-- **Estado:** en curso: etapa 1 (modelo, API y contexto para n8n) implementada; el workflow, en borrador sin publicar
+- **Estado:** en curso: etapa 1 (modelo, API y contexto para n8n) implementada; el workflow, publicado (2026-12-29)
 - **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T16:30-03:00
 - **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
 
@@ -80,7 +80,7 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 - [x] Modelo `Faq` + tabla `faq_consultas`; comando `create-faq-tables`, que crea solo esas dos tablas y no borra nada.
 - [x] API pública (`GET /faqs`, `POST /faqs/<id>/ask`, `faq_id` en `/messages`) + contexto para n8n. Tests `pytest`.
-- [x] Workflow (D-026), en el borrador del workflow activo y en `chatbot_unlp_v9.3.json`. Falta publicarlo.
+- [x] Workflow (D-026), en `chatbot_unlp_v9.3.json` y publicado en n8n (2026-12-29).
 - [ ] Backoffice: CRUD y barra lateral. Tests de rutas (login, validación, límite de 6).
 - [ ] Frontend: bienvenida, lista, chips, "Ver todas", panel, elegir pregunta, "Preguntar sobre esto". Tests Vitest; prueba en el navegador (escritorio y móvil).
 - [ ] Sugerencias: interruptor (pausa y estado), filtros, agrupado, respuesta propuesta. Tests del filtrado y del agrupado con embeddings falsos.
