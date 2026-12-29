@@ -26,8 +26,17 @@ export class MessageComponent {
   readonly showRetry = input(false);
   /** Muestra la cruz para quitar la advertencia. */
   readonly dismissible = input(false);
+  /** Habilita "Preguntar sobre esto" en la respuesta de una pregunta frecuente (D-026). */
+  readonly canAskAbout = input(false);
   readonly retry = output<void>();
   readonly dismiss = output<void>();
+  readonly askAbout = output<number>();
+
+  /** Pregunta frecuente de la que vino el mensaje, si vino de una. */
+  readonly faqId = computed(() => {
+    const item = this.item();
+    return item.kind === 'user' || item.kind === 'assistant' ? item.faqId : undefined;
+  });
 
   readonly html = computed(() => {
     const item = this.item();

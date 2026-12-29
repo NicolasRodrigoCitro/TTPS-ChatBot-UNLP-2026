@@ -62,7 +62,11 @@ describe('AssistantLauncherComponent', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // El chat pide las preguntas frecuentes al montarse (specs/faq.md); aquí no importan.
+    http.match(`${API}/faqs`).forEach((req) => req.flush({ faqs: [] }));
+    http.verify();
+  });
 
   it('sin conversación muestra "¿Necesitas ayuda?" y no crea el chat hasta abrirlo', () => {
     setup();

@@ -9,7 +9,10 @@
       }
     </span>
   }
-  <div class="bubble" [class.dismissible]="dismissible()">
+  <div class="bubble" [class.dismissible]="dismissible()" [class.faq]="faqId() !== undefined">
+    @if (faqId() !== undefined && msg.kind === 'assistant') {
+      <p class="faq-tag">Pregunta frecuente</p>
+    }
     @if (dismissible()) {
       <button type="button" class="dismiss" (click)="dismiss.emit()" aria-label="Quitar aviso" title="Quitar aviso">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -30,6 +33,12 @@
       }
     }
     <div class="meta">
+      @if (faqId() !== undefined && msg.kind === 'assistant') {
+        <button type="button" class="ask-about" [disabled]="!canAskAbout()" (click)="askAbout.emit(faqId()!)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+          Preguntar sobre esto
+        </button>
+      }
       @if (showRetry()) {
         <button type="button" class="retry" (click)="retry.emit()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>

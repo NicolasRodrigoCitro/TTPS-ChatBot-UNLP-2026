@@ -17,6 +17,8 @@ export class ChatPage implements OnInit {
   private readonly content = viewChild(IonContent);
   private readonly composer = viewChild<ElementRef<HTMLTextAreaElement>>('composer');
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
+  private readonly sheetClose = viewChild<ElementRef<HTMLButtonElement>>('sheetClose');
+  private readonly sheetOpener = viewChild<ElementRef<HTMLButtonElement>>('sheetOpener');
 
   /** Muestra el botón Minimizar (dentro del widget, US #10 regla 4). */
   readonly minimizable = input(false);
@@ -33,6 +35,12 @@ export class ChatPage implements OnInit {
   readonly showCounter = computed(() => this.length() >= COUNTER_FROM);
   readonly canSend = computed(() => this.store.canSend(this.draft()));
   readonly inputLocked = computed(() => this.store.phase() !== 'idle' || this.store.restoreFailed());
+  /** Bienvenida fija: con mensajes, salvo si la recuperación falló (ahí solo se ve el error). */
+  readonly showWelcome = computed(
+    () => this.store.phase() !== 'loading' && this.store.items().length > 0 && !this.store.restoreFailed(),
+  );
+  /** Hoja con todas las preguntas frecuentes ("Ver todas"). */
+  readonly sheetOpen = signal(false);
 
   constructor() {
     // La vista se desplaza sola al último mensaje (US #6 regla 3).
@@ -50,6 +58,7 @@ export class ChatPage implements OnInit {
 
   ngOnInit(): void {
     this.store.restore();
+    this.store.loadFaqs();
   }
 
   /** Foco al abrir el asistente: el campo de consulta o, si está bloqueado, el título. */
@@ -78,6 +87,34 @@ export class ChatPage implements OnInit {
     }
     this.store.send(this.draft());
     this.draft.set('');
+  }
+
+  openSheet(): void {
+    this.sheetOpen.set(true);
+    setTimeout(() => this.sheetClose()?.nativeElement.focus());
+  }
+
+  /** Cierra la hoja y devuelve el foco a "Ver todas", para que Escape y Tab sigan dentro del asistente. */
+  closeSheet(): void {
+    this.sheetOpen.set(false);
+    setTimeout(() => (this.sheetOpener()?.nativeElement ?? this.title()?.nativeElement)?.focus());
+  }
+
+  chooseFromSheet(faqId: number): void {
+    this.sheetOpen.set(false);
+    this.store.askFaq(faqId);
+    setTimeout(() => this.focus());
+  }
+
+  /** "Preguntar sobre esto": muestra la referencia y deja el foco en el campo de consulta. */
+  askAbout(faqId: number): void {
+    this.store.askAbout(faqId);
+    setTimeout(() => this.composer()?.nativeElement.focus());
+  }
+
+  clearTopic(): void {
+    this.store.clearFaqTopic();
+    this.composer()?.nativeElement.focus();
   }
 
   async confirmNewConversation(): Promise<void> {

@@ -1,7 +1,7 @@
 # Preguntas frecuentes: chat, backoffice y sugerencias
 
-- **Estado:** en curso: etapas 1 (modelo, API y contexto para n8n; workflow publicado) y 2 (backoffice) implementadas
-- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T19:30-03:00
+- **Estado:** en curso: etapas 1 (modelo, API y contexto para n8n; workflow publicado) y 2 (backoffice) implementadas y probadas; etapa 3 (chat) implementada, falta probarla en el navegador
+- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T20:00-03:00
 - **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
 
 ## Objetivo
@@ -78,7 +78,7 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 - **Marca en el mensaje:** tabla aparte `faq_consultas(mensaje_id, faq_id)`, una fila por cada mensaje del par (con referencia a `mensajes.id`), que `create_all` crea sin tocar las tablas existentes. Alembic queda para después de integrar esta rama (D-017); entonces se podrá pasar a una columna `mensaje.faq_id`.
 - **Creación de tablas:** el comando `create-faq-tables` hace `create_all` solo de `faqs` y `faq_consultas` y saltea las que existen; no borra nada. Lo ejecuta Pedro. En una instalación nueva, el reinicio de la base también las crea.
 - **Agrupado:** coseno sobre embeddings con un umbral configurable y agrupado voraz en `numpy`. El umbral depende del modelo de embeddings: se calibra con datos de prueba.
-- **Frontend:** `FaqApiService` + estado en `ChatStore`; componentes de lista, chips, hoja y panel en `app/chat/`; estilos en `theme/assistant.scss`.
+- **Frontend:** llamadas en `ChatApiService` y estado en `ChatStore` (lista, elegir, referencia de "Preguntar sobre esto"); lista, chips, hoja y panel en la plantilla de `ChatPage`; marca y botón en `MessageComponent`; estilos en `theme/assistant.scss`.
 - **Descartado:** que el modelo lea todas las consultas y escriba las preguntas (no alcanza con un modelo de 3 o 4B, y el texto de los estudiantes entraría al prompt del generador); tarea en segundo plano para generar todo junto (no hay cola: la respuesta se pide por grupo, con un tiempo de espera como el del chat).
 
 ## Tareas
@@ -104,6 +104,13 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedido, con un campo aparte y `respaldoFaq` en la salvaguarda (D-026). Que Flask maneje todo el contexto quedó postergado (D-025, US #23).
 
 ## Cierre
+
+### Etapa 3 (2026-12-29)
+
+- `npm run lint`, `npm test` (116: 89 anteriores y 27 nuevos en `chat-store.faq.spec.ts` y `chat.page.faq.spec.ts`) y `npm run build` pasan. Los dos tests de vista existentes ahora descartan el pedido de preguntas frecuentes antes de `verify()`; sus aserciones no cambiaron.
+- **A confirmar por Pedro:** en la conversación vacía se mantiene "¿En qué puedo ayudarte?" (D-004.3, `desktop-expandido-vacio`) con la lista debajo, y la bienvenida aparece como primera burbuja en cuanto hay mensajes. La spec y `mobile-faq` / `desktop-widget-Afaq` la muestran también en la conversación vacía. Por eso el criterio de la bienvenida sigue sin marcar.
+- Revisión: la hoja deja inerte lo de atrás y devuelve el foco al cerrarse; si la conversación se pierde (D-008.3), los pares viejos dejan de ofrecer "Preguntar sobre esto"; elegir otra pregunta quita la referencia; sin bienvenida ni chips sobre una recuperación fallida; la bienvenida no se anuncia; `faq_not_found` dice "Esa pregunta frecuente ya no está disponible. Elige otra o escribe tu consulta."
+- **Sin probar en el navegador:** ver `frontend-chat.md`, "Sin probar", punto 10.
 
 ### Etapa 2 (2026-12-29)
 

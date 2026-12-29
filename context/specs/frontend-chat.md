@@ -1,8 +1,8 @@
 # Interfaz de chat
 
 - **Estado:** implementada. Falta parte de la prueba en el navegador (ver [Sin probar](#sin-probar)).
-- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-25T19:50-03:00
-- **Relacionado:** US #2, #3, #4, #6, #7, #8, #10, #14, #15 · D-003 a D-005, D-008 a D-011, D-013 a D-015, D-019 · contrato de la API en [backend-api-chat.md](backend-api-chat.md)
+- **Creada:** 2026-12-17T21:00-03:00 · **Actualizada:** 2026-12-29T20:00-03:00
+- **Relacionado:** US #2, #3, #4, #6, #7, #8, #10, #14, #15, #18 · D-003 a D-005, D-008 a D-011, D-013 a D-016, D-019, D-026 · preguntas frecuentes en [faq.md](faq.md) · contrato de la API en [backend-api-chat.md](backend-api-chat.md)
 
 Describe el comportamiento actual. El historial (incrementos, tareas, revisiones) está en git: `git log --follow -- context/specs/frontend-chat.md`.
 
@@ -69,6 +69,15 @@ El estudiante abre el asistente desde un botón flotante, envía consultas a `ba
 - La vista se desplaza al último mensaje al agregar uno y al terminar la recuperación.
 - Pie fijo: "Anónimo · La IA puede cometer errores" (RNF 05).
 
+### Preguntas frecuentes (US #18, D-016, D-026; en la rama `feature/faq`)
+
+- Se piden una vez, al montarse el chat (`GET /faqs`). Sin preguntas o con error: no hay sección, chips ni panel, y la bienvenida no invita a elegir.
+- **Conversación vacía:** debajo de "¿En qué puedo ayudarte?", "Preguntas frecuentes" con una tarjeta por pregunta (en pantalla completa de escritorio, en dos columnas).
+- **Con mensajes:** la bienvenida fija es la primera burbuja del hilo, fuera de la región que anuncia el lector de pantalla, y no se guarda (tampoco aparece sobre una recuperación fallida): "¡Hola! Soy el asistente virtual…" y, si hay preguntas, "Elige una pregunta frecuente o escribe la tuya." Sobre el campo de consulta, una fila de chips (se desplaza a lo ancho) y "Ver todas", que abre una hoja inferior propia de la página (no `<dialog>` ni `ion-modal`): cruz, fondo y Escape la cierran, sin minimizar el widget. Mientras está abierta, lo de atrás es inerte; al cerrarla, el foco vuelve a "Ver todas" (o al campo, si se eligió una pregunta). En pantalla completa de escritorio, en lugar de chips hay un panel lateral; en móvil, siempre chips.
+- **Elegir una pregunta:** `POST /faqs/<id>/ask` (fase `asking`, que bloquea como un envío, sin "Procesando"). El par llega del servidor y se muestra marcado: "Pregunta frecuente" sobre la respuesta, en Markdown. Errores: `faq_not_found` avisa "Esa pregunta frecuente ya no está disponible. Elige otra o escribe tu consulta." sin Reintentar y vuelve a pedir la lista; `conversation_not_found` olvida el ID y repite sin conversación (como D-008.3); sin conexión o `5xx`, Reintentar vuelve a elegirla.
+- **"Preguntar sobre esto"** debajo de esa respuesta: muestra "Sobre: ¿…?" encima del campo, con una cruz para quitarla (mientras está, no se ven los chips). La consulta siguiente lleva `faq_id` y la referencia desaparece; Reintentar repite el mismo `faq_id`. Si el servidor responde `conversation_not_found`, la consulta se reenvía en una conversación nueva sin `faq_id`. "Nueva conversación" y elegir otra pregunta quitan la referencia. Si la conversación se pierde, los pares anteriores dejan de ofrecer el botón (sus preguntas no son de la conversación nueva).
+- Elegir y "Preguntar sobre esto" se deshabilitan durante una consulta, la recuperación o si la recuperación falló.
+
 ## Botón flotante y ventana
 
 - **Página de prueba:** la ruta `''` muestra una página genérica, sin copiar Gestión Docente (D-004.1). El asistente está en `AppComponent`, sobre todas las páginas.
@@ -122,7 +131,7 @@ Paleta, tipografía e íconos: `referencias/diseno/identidad.md`. Pantallas: `re
 
 ## Verificación
 
-`npm run lint`, `npm test` y `npm run build` desde `frontend/`. Los tests cubren la tabla de errores, el vencimiento del ID, cada caso de la API en `ChatStore`, el Markdown y su sanitizado, la vista y el botón flotante. No tienen test propio los casos de minimizar durante un `404` con reenvío ni durante los 6 minutos agotados (misma lógica: aceptado).
+`npm run lint`, `npm test` y `npm run build` desde `frontend/`. Las preguntas frecuentes tienen sus tests en `chat-store.faq.spec.ts` y `chat.page.faq.spec.ts`. Los tests cubren la tabla de errores, el vencimiento del ID, cada caso de la API en `ChatStore`, el Markdown y su sanitizado, la vista y el botón flotante. No tienen test propio los casos de minimizar durante un `404` con reenvío ni durante los 6 minutos agotados (misma lógica: aceptado).
 
 Pedro probó en el navegador (2026-12-17) el chat, la recuperación, los errores, el widget, móvil, foco y Escape.
 
@@ -139,8 +148,9 @@ En el navegador, con el sistema levantado, en escritorio (≥ 1280 px) y móvil 
 7. Minimizar con conversación → `desktop-boton-en-curso` / `mobile-minimizado`.
 8. Consultar, minimizar y esperar la respuesta: aviso, punto blanco y anuncio del lector de pantalla.
 9. Tab por todos los botones (anillo de foco) y movimiento reducido del sistema (sin animaciones).
+10. Preguntas frecuentes (`feature/faq`) → `desktop-expandido-vacio`, `desktop-widget-Afaq` y `mobile-faq`: lista vacía, elegir, chips, "Ver todas", panel lateral, "Preguntar sobre esto" y su referencia.
 
 ## Fuera de alcance
 
-- Preguntas frecuentes (D-016) y caso "sin información": `no_info` se muestra como una respuesta normal (D-003).
+- Caso "sin información": `no_info` se muestra como una respuesta normal (D-003).
 - Sincronizar la conversación entre pestañas.

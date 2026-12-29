@@ -4,10 +4,12 @@ import { Observable, timeout } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
+  AskFaqResponse,
   ConversationIdResponse,
   ConversationResponse,
   SendMessageRequest,
   SendMessageResponse,
+  FaqsResponse,
 } from './chat-api.types';
 
 /** Llamadas a la API de chat. No guarda estado: eso lo hace `ChatStore`. */
@@ -33,6 +35,18 @@ export class ChatApiService {
   cancelRequest(requestId: string): Observable<ConversationIdResponse> {
     return this.http
       .post<ConversationIdResponse>(`${this.baseUrl}/requests/${encodeURIComponent(requestId)}/cancel`, null)
+      .pipe(timeout(this.timeoutMs));
+  }
+
+  /** Preguntas frecuentes publicadas, por orden (como mucho 6). */
+  getFaqs(): Observable<FaqsResponse> {
+    return this.http.get<FaqsResponse>(`${this.baseUrl}/faqs`).pipe(timeout(this.timeoutMs));
+  }
+
+  /** Registra en la conversación la pregunta frecuente elegida y su respuesta, sin pasar por el agente. */
+  askFaq(faqId: number, conversationId: string | null): Observable<AskFaqResponse> {
+    return this.http
+      .post<AskFaqResponse>(`${this.baseUrl}/faqs/${faqId}/ask`, { conversation_id: conversationId })
       .pipe(timeout(this.timeoutMs));
   }
 

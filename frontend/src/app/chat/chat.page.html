@@ -1,4 +1,5 @@
-<ion-header>
+<!-- Con la hoja abierta, lo de atrás es inerte: el foco queda en la hoja (aria-modal). -->
+<ion-header [attr.inert]="sheetOpen() ? '' : null">
   <ion-toolbar class="chat-toolbar">
     <div class="chat-bar">
       @if (minimizable()) {
@@ -36,8 +37,22 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="thread">
-  <div class="thread-inner" aria-live="polite">
+<ion-content class="thread" [attr.inert]="sheetOpen() ? '' : null">
+  <div class="thread-layout">
+  <div class="thread-inner">
+    @if (showWelcome()) {
+      <!-- Bienvenida fija al inicio de la conversación; no se guarda (D-016.4). Fuera de la región viva: no se anuncia. -->
+      <div class="welcome">
+        <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></span>
+        <div class="welcome-bubble">
+          <p>¡Hola! Soy el asistente virtual de la Facultad de Informática. Puedo ayudarte con consultas académicas e institucionales.</p>
+          @if (store.faqs().length) {
+            <p>Elige una pregunta frecuente o escribe la tuya.</p>
+          }
+        </div>
+      </div>
+    }
+    <div aria-live="polite">
     @if (store.phase() === 'loading') {
       <div class="recovering">
         <div class="skeleton" aria-hidden="true">
@@ -55,6 +70,19 @@
         <h2>¿En qué puedo ayudarte?</h2>
         <p>Consulta sobre cursadas, finales, cartelera y trámites de la Facultad de Informática.</p>
       </div>
+      @if (store.faqs().length) {
+        <section class="faq-list" aria-labelledby="faq-list-title">
+          <h3 id="faq-list-title">Preguntas frecuentes</h3>
+          <div class="faq-cards">
+            @for (faq of store.faqs(); track faq.id) {
+              <button type="button" class="faq-card" [disabled]="!store.canAskFaq()" (click)="store.askFaq(faq.id)">
+                <span>{{ faq.question }}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            }
+          </div>
+        </section>
+      }
     }
 
     @for (item of store.items(); track item.id) {
@@ -62,6 +90,7 @@
         <p class="notice">{{ item.text }}</p>
       } @else {
         <app-message [item]="item" [showRetry]="item === store.retryableItem()" (retry)="store.retry()"
+          [canAskAbout]="store.canAskFaq()" (askAbout)="askAbout($event)"
           [dismissible]="item.kind === 'error' && item !== store.retryableItem()" (dismiss)="store.dismiss(item)" />
       }
     }
@@ -75,10 +104,42 @@
         </div>
       </div>
     }
+    </div>
+  </div>
+  <!-- Pantalla completa en escritorio: panel lateral (el CSS lo oculta en móvil). -->
+  @if (expanded() && store.faqs().length && store.items().length && !store.restoreFailed()) {
+    <aside class="faq-side" aria-labelledby="faq-side-title">
+      <h3 id="faq-side-title">Preguntas frecuentes</h3>
+      @for (faq of store.faqs(); track faq.id) {
+        <button type="button" class="faq-card" [disabled]="!store.canAskFaq()" (click)="store.askFaq(faq.id)">
+          <span>{{ faq.question }}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      }
+    </aside>
+  }
   </div>
 </ion-content>
 
-<ion-footer class="composer-footer">
+<ion-footer class="composer-footer" [attr.inert]="sheetOpen() ? '' : null">
+  <!-- Con mensajes: chips y "Ver todas" (en pantalla completa de escritorio, el CSS los cambia por el panel). -->
+  @if (store.faqs().length && store.items().length && !store.faqTopic() && !store.restoreFailed()) {
+    <div class="faq-chips" role="group" aria-label="Preguntas frecuentes">
+      @for (faq of store.faqs(); track faq.id) {
+        <button type="button" class="faq-chip" [disabled]="!store.canAskFaq()" [title]="faq.question" (click)="store.askFaq(faq.id)">{{ faq.question }}</button>
+      }
+      <button #sheetOpener type="button" class="faq-chip all" (click)="openSheet()">Ver todas</button>
+    </div>
+  }
+  @if (store.faqTopic(); as topic) {
+    <div class="faq-topic">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+      <span>Sobre: <strong>{{ topic.question }}</strong></span>
+      <button type="button" (click)="clearTopic()" aria-label="Quitar la pregunta frecuente de la consulta" title="Quitar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  }
   <form class="composer" [class.locked]="inputLocked()" (submit)="$event.preventDefault(); submit()">
     <textarea #composer rows="1" name="query" aria-label="Consulta"
       [placeholder]="store.phase() === 'sending' ? 'Esperando respuesta…' : 'Escribe tu consulta…'"
@@ -104,3 +165,25 @@
     Anónimo · La IA puede cometer errores
   </p>
 </ion-footer>
+
+<!-- Hoja con todas las preguntas frecuentes (widget y móvil). Es parte de la página, no un diálogo del navegador. -->
+@if (sheetOpen() && store.faqs().length) {
+  <div class="faq-sheet" (keydown.escape)="$event.stopPropagation(); closeSheet()">
+    <div class="faq-sheet-backdrop" (click)="closeSheet()"></div>
+    <section class="faq-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="faq-sheet-title">
+      <span class="faq-sheet-handle" aria-hidden="true"></span>
+      <header>
+        <h2 id="faq-sheet-title">Preguntas frecuentes</h2>
+        <button #sheetClose type="button" class="faq-sheet-close" (click)="closeSheet()" aria-label="Cerrar preguntas frecuentes" title="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+      @for (faq of store.faqs(); track faq.id) {
+        <button type="button" class="faq-card" [disabled]="!store.canAskFaq()" (click)="chooseFromSheet(faq.id)">
+          <span>{{ faq.question }}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      }
+    </section>
+  </div>
+}
