@@ -1,8 +1,8 @@
 # Preguntas frecuentes: chat, backoffice y sugerencias
 
-- **Estado:** acordada (2026-12-19); falta implementar
-- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-19T20:00-03:00
-- **Relacionado:** US #18, #19, #22 · D-016, D-017, D-003, D-004.3, D-005, D-009, D-014 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
+- **Estado:** acordada (2026-12-19), con una decisión abierta desde el 2026-12-29; falta implementar
+- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T12:55-03:00
+- **Relacionado:** US #18, #19, #22 · D-016, D-017, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
 
 ## Objetivo
 
@@ -13,9 +13,9 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 - No hay código de preguntas frecuentes. El frontend viejo (`1ba421c`, `ec590f3`) apuntaba al mock y se borró en D-009: solo sirve de referencia visual.
 - **Datos:** `Mensaje` (`autor`, `contenido`, `fecha_hora`, `conversacion_id`) guarda todas las consultas; `SystemConfig` con `get_config`/`set_config` (`core/config_service.py`) guarda la configuración del sistema (la usa la pausa, `system_controller.py`).
 - **Esquema:** sin migraciones; `reset-db` hace `drop_all` + `create_all` y siembra datos (`core/database.py`).
-- **Agente:** `agent_client.ask_agent(message, session_id)`; la memoria de n8n es `Simple Memory` (en memoria, `sessionId`, 10 mensajes): **no lee la base de Flask**.
-- **Embeddings:** `utils/embeddings.py` (Hugging Face `multilingual-e5-large` o Ollama `nomic-embed-text`). `numpy` está disponible (transitiva de `qdrant-client`).
-- **Backoffice:** patrón de `document_controller.py` (blueprint + `login_required` + Jinja + `flash`), barra lateral en `partials/_sidebar.html`.
+- **Agente:** `agent_client.ask_agent(message, session_id)`; la memoria de n8n es `Simple Memory` (en memoria, por `sessionId`, ventana de 6 y hasta 1500 tokens, D-023): **no lee la base de Flask**. Una salvaguarda descarta las respuestas con datos que no salieron de una herramienta (D-022, D-024): ver [Decisiones abiertas](#decisiones-abiertas).
+- **Embeddings:** `utils/embeddings.py`, solo con Ollama (`nomic-embed-text`, D-022), que pide un prefijo por rol (`document` o `query`): para comparar consultas entre sí, el mismo en todas. `numpy` está disponible (transitiva de `qdrant-client`); si se importa directamente, declararla en `pyproject.toml`.
+- **Backoffice:** patrón de `document_controller.py` (blueprint + `login_required` + Jinja + `flash`), barra lateral en `base.html` (`partials/_sidebar.html` no se usa).
 - **Mockups:** `desktop-widget-Afaq` (hoja inferior en el widget), `desktop-expandido-*` (panel lateral), `mobile-faq`; chip en `identidad.md`.
 
 ## Requisitos y reglas
@@ -55,7 +55,7 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 ## Criterios de aceptación
 
 - [ ] Con 2 publicadas, 1 borrador y 1 inactiva, `GET /faqs` devuelve solo las 2 publicadas, por orden; con 7 publicadas posibles, el backoffice rechaza la séptima.
-- [ ] `POST /faqs/<id>/ask` sin conversación crea una y guarda el par marcado; con una inactiva → `404 conversation_not_found`; con una pregunta en borrador → `404 faq_not_found`. No llama a n8n.
+- [ ] `POST /faqs/<id>/ask` sin conversación crea una y guarda el par marcado; con una conversación dada de baja → `404 conversation_not_found`; con una pregunta en borrador → `404 faq_not_found`. No llama a n8n.
 - [ ] Tras elegir una pregunta, la consulta siguiente llega a n8n con el contexto de la pregunta y la respuesta; la anterior a esa, no.
 - [ ] En el chat: la lista en vacío, los chips y "Ver todas" con mensajes, el panel en pantalla completa; sin preguntas o con error al obtenerlas, no hay sección y se puede enviar.
 - [ ] La bienvenida aparece siempre y no se guarda; al recuperar la conversación, el par de la pregunta frecuente aparece en su lugar.
@@ -67,11 +67,11 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 ## Diseño
 
 - **Backend:** `core/faq/` (modelo, servicio, agrupado), `web/controllers/faq_controller.py` (backoffice), rutas públicas en `chat_api_controller.py`, contexto para n8n en `chat_service.py`.
-- **Marca en el mensaje:** tabla aparte `faq_consulta(mensaje_id, faq_id)`, que `create_all` crea sin tocar las tablas existentes. Alembic queda para después de integrar esta rama (D-017); entonces se podrá pasar a una columna `mensaje.faq_id`.
+- **Marca en el mensaje:** tabla aparte `faq_consulta(mensaje_id, faq_id)` (con referencia a `mensajes.id`), que `create_all` crea sin tocar las tablas existentes. Alembic queda para después de integrar esta rama (D-017); entonces se podrá pasar a una columna `mensaje.faq_id`.
 - **Creación de tablas:** un comando nuevo, sin borrado (`create_all` de las tablas de preguntas frecuentes), que ejecuta Pedro.
 - **Agrupado:** coseno sobre embeddings con un umbral configurable y agrupado voraz en `numpy`. El umbral depende del modelo de embeddings: se calibra con datos de prueba.
 - **Frontend:** `FaqApiService` + estado en `ChatStore`; componentes de lista, chips, hoja y panel en `app/chat/`; estilos en `theme/assistant.scss`.
-- **Descartado:** que el modelo lea todas las consultas y escriba las preguntas (no alcanza con `llama3.2` 3B, y el texto de los estudiantes entraría al prompt del generador); tarea en segundo plano para generar todo junto (no hay cola: la respuesta se pide por grupo, con un tiempo de espera como el del chat).
+- **Descartado:** que el modelo lea todas las consultas y escriba las preguntas (no alcanza con un modelo de 3 o 4B, y el texto de los estudiantes entraría al prompt del generador); tarea en segundo plano para generar todo junto (no hay cola: la respuesta se pide por grupo, con un tiempo de espera como el del chat).
 
 ## Tareas
 
@@ -92,7 +92,17 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 ## Decisiones abiertas
 
-Ninguna. Resueltas el 2026-12-19: registrar la pregunta elegida (D-016.3) y la tabla `faq_consulta` sin Alembic (D-016.6, D-017).
+**Cómo llega a n8n el contexto de la pregunta frecuente.** Agregarlo al texto de la consulta, como dice "Seguir preguntando", choca con la salvaguarda (comprobado el 2026-12-29 ejecutando el código de "Revisar respuesta" fuera de n8n):
+
+- Si el asistente responde con un dato de la respuesta oficial ("48 horas") sin usar herramientas, la salvaguarda lo descarta: no sabe que ese dato es confiable.
+- Los nodos de revisión y "Preparar reintento" analizan todo el `message`. Si el texto de la pregunta frecuente dice, por ejemplo, "según el reglamento", hasta un "gracias" se rechaza. El contexto también quedaría en la memoria de n8n como si lo hubiera escrito el estudiante.
+
+Opciones, a acordar con Pedro antes de tocar `chat_service.py`:
+
+1. **Recomendada:** enviar la pregunta frecuente en un campo aparte del cuerpo (`faq`). `message` sigue siendo solo el texto del estudiante; el workflow suma ese contexto al texto de los dos agentes y la salvaguarda acepta los datos que estén en él. Exige cambiar el workflow, probarlo en el borrador y repetir los casos del agente.
+2. No enviar contexto: la consulta siguiente se responde sin saber qué pregunta frecuente leyó. No cambia n8n, pero reabre D-016.3.
+
+Resueltas el 2026-12-19: registrar la pregunta elegida (D-016.3) y la tabla `faq_consulta` sin Alembic (D-016.6, D-017).
 
 ## Cierre
 

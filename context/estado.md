@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-28T13:06-03:00
+- **Actualizado:** 2026-12-29T12:55-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -13,17 +13,17 @@
 
 ## Estado actual
 
-- **Ramas:** `dev` incluye todo el MVP y el trabajo del agente (D-018 a D-023). `feature/faq` solo suma la spec de preguntas frecuentes (`specs/faq.md`) y quedó atrás de `dev`.
+- **Ramas:** `dev` incluye todo el MVP y el trabajo del agente (D-018 a D-024). `feature/faq` está al día con `dev` y solo suma la spec de preguntas frecuentes (`specs/faq.md`); falta implementarla.
 - **Frontend:** chat contra la API real, botón flotante, widget, pantalla completa, móvil e identidad visual (`specs/frontend-chat.md`). `lint` y `test` (89) pasan (2026-12-25).
 - **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar (`specs/backend-api-chat.md`). `pytest`: 87 pasan (2026-12-26).
-- **Agente:** `chatbot_unlp_v9.3.json`, publicado en n8n y probado en GPU (RTX 2060). Resultados en `specs/agente-casos-prueba.md`.
+- **Agente:** `chatbot_unlp_v9.3.json`, publicado en n8n (2026-12-28) y probado en GPU (RTX 2060). Los documentos están recargados y sin huérfanos. Resultados en `specs/agente-casos-prueba.md`.
 - **Taiga:** 19 historias (#2 a #11, #13 a #20 y #22), ninguna cerrada. La relación con los RF y los mockups está en `referencias/trazabilidad.md`.
 
 ## Siguiente paso
 
 1. Recrear los contenedores para que `ollama-init` cargue también los embeddings, y quitar de `.env` y `.env.example` las variables eliminadas en D-022 (`N8N_WEBHOOK_PDF` y `HUGGINGFACE_API_TOKEN`).
-2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Casos fallidos del agente corregidos y publicados en el workflow activo (D-024). La muestra repetida ahí encontró tres fallos más (A9, B1 y D1), corregidos, revisados y publicados el 2026-12-28.
-3. `feature/faq`: actualizarla con `dev` e implementar la spec (D-016). Después, Alembic y el despliegue unificado (D-017).
+2. En `feature/faq`: resolver la decisión abierta de `specs/faq.md` (cómo llega a n8n el contexto de la pregunta frecuente) e implementar la spec (D-016).
+3. Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar
 
@@ -33,7 +33,7 @@
 
 ## Pendientes
 
-- **Taiga** (los aplica una persona, D-001): en la US #10 siguen la pestaña propia (regla 2, escenario 1 y escenario 4; D-013) y el texto del aviso en móvil, que también está en la US #15 (D-010); en la US #3, la regla 2 dice 90 y 100 s, y hoy son 350 y 360 (D-019).
+- **Taiga** (los aplica una persona, D-001): en la US #10 siguen la pestaña propia (regla 2, escenario 1 y escenario 4; D-013) y el texto del aviso en móvil, que también está en la US #15 (D-010); en la US #3, la regla 2 dice 90 y 100 s, y hoy son 350 y 360 (D-019); en las US #18 y #19, los cambios de D-016 (propuestos en sus comentarios).
 - **Fuera del MVP (D-003):** ajustes del backoffice; caso "sin información" (US #3 esc. 3, necesita que n8n devuelva `{estado, respuesta}`); datos personales escritos por el estudiante; pasar a Flask el contexto de la conversación (D-005).
 - **RNF 03 (US #20):** `admin123` sigue escrita en `core/database.py` y `docker-compose.yml`; también hay URLs fijas en las herramientas de n8n y en `utils/embeddings.py`, y el webhook de n8n no pide autenticación.
 
