@@ -5,8 +5,10 @@ from src.web.controllers.auth_controller import login_required
 from src.utils.pdf_chunker import process_pdf_file
 from src.utils.embeddings import EmbeddingService  
 from src.utils.qdrant_service import QdrantService  
+from src.utils.document_dedup import content_fingerprint, dedupe_hits, find_near_duplicate
 import os
 import hashlib
+from sqlalchemy import func
 from werkzeug.utils import secure_filename
 
 UPLOAD_FOLDER = os.path.join(os.getcwd(), 'data')
@@ -14,9 +16,61 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx', 'txt', 'md'}
 
+# Fragmentos que devuelve /document/api/search (el agente usa los primeros).
+MAX_SEARCH_RESULTS = 5
+
 def allowed_file(filename):
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+MAX_TITLE_LENGTH = Document.__table__.c.title.type.length
+
+
+def normalize_title(title):
+    """Título sin espacios al principio, al final ni repetidos."""
+    return " ".join((title or "").split())
+
+
+def title_error(title):
+    """Motivo por el que no se acepta un título ya normalizado, o None si es válido."""
+    if not title:
+        return "El título es obligatorio."
+    if len(title) > MAX_TITLE_LENGTH:
+        return f"El título no puede superar los {MAX_TITLE_LENGTH} caracteres."
+    if not any(c.isalnum() for c in title):
+        return "El título debe tener al menos una letra o un número."
+    if db.session.query(Document).filter(func.lower(Document.title) == func.lower(title)).first():
+        return f"El título '{title}' ya está en uso. Por favor elige otro."
+    return None
+
+
+class DuplicateContentError(Exception):
+    """El contenido del PDF ya está indexado en otro documento."""
+
+    def __init__(self, match):
+        document_id, indexed_title = match
+        super().__init__(f"contenido duplicado del documento {document_id}")
+        self.document_id = document_id
+        self.indexed_title = indexed_title
+
+
+REPLACE_HINT = " Si es una versión nueva, elimina antes el documento anterior."
+
+
+def duplicate_message(error, new_document_id):
+    """Mensaje para el administrador cuando el contenido ya está indexado."""
+    existing = None
+    if error.document_id != new_document_id:
+        existing = db.session.get(Document, error.document_id)
+    # Tras reset-db, un documento nuevo puede tener el id de chunks viejos: se compara el título.
+    if existing and (error.indexed_title is None or error.indexed_title == existing.title):
+        return (f"El contenido de este archivo ya está cargado en el documento '{existing.title}'. "
+                "No se permite cargar el mismo contenido dos veces." + REPLACE_HINT)
+    title = f" como '{error.indexed_title}'" if error.indexed_title else ""
+    return (f"El contenido de este archivo ya está indexado para el asistente{title}, aunque no figura "
+            f"en el listado (document_id {error.document_id} en Qdrant). Pide que se elimine ese índice "
+            "antes de volver a cargarlo (backend-flask/README.md).")
+
 
 def calculate_file_hash(file_stream):
     """Calcula el hash SHA256 de un archivo para verificar duplicados por contenido."""
@@ -37,26 +91,24 @@ def index():
 @document_blueprint.get("/create")
 @login_required
 def create():
-    return render_template("document/create.html", active_page='documentos')
+    return render_template("document/create.html", active_page='documentos', max_title_length=MAX_TITLE_LENGTH)
 
 @document_blueprint.post("/create")
 @login_required
 def create_post():
     # 1. Obtener datos
-    title = request.form.get("title")
+    title = normalize_title(request.form.get("title"))
     description = request.form.get("description")
     
     # Validaciones básicas
     if not description:
         flash("La descripción es obligatoria", "danger")
-        return render_template("document/create.html", active_page='documentos')
+        return redirect(url_for("document.create"))
 
-    # Validación: Nombre único (Título)
-    if title:
-        existing_doc = db.session.query(Document).filter(Document.title == title).first()
-        if existing_doc:
-            flash(f"El nombre '{title}' ya está en uso. Por favor elige otro.", "danger")
-            return redirect(url_for("document.create"))
+    error = title_error(title)
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("document.create"))
 
     if "file" not in request.files:
         flash("No se envió ningún archivo", "danger")
@@ -128,34 +180,55 @@ def create_post():
                         save_path,
                         metadata={
                             'document_id': new_doc.id,
-                            'title': title or filename,
+                            'title': title,
                             'description': description,
                             'uploaded_by': session["user_id"],
                             'filename': filename
                         }
                     )
                     print(f"✅ Generados {len(chunks)} chunks estructurados")
-                    
-                    # 3.2 Generar embeddings
+
+                    # 3.2 Contenido repetido: misma huella (antes de los embeddings, que son lo lento)
+                    texts = [chunk['text'] for chunk in chunks]
+                    fingerprint = content_fingerprint(texts)
+                    for chunk in chunks:
+                        chunk['metadata']['content_fingerprint'] = fingerprint
+                    qdrant_service = QdrantService()
+                    duplicate = qdrant_service.find_document_by_fingerprint(fingerprint)
+                    if duplicate is not None:
+                        raise DuplicateContentError(duplicate)
+
+                    # 3.3 Generar embeddings
                     print(f"🔄 Generando embeddings...")
                     embedding_service = EmbeddingService()
-                    texts = [chunk['text'] for chunk in chunks]
-                    embeddings = embedding_service.get_embeddings(texts, batch_size=10, prefix="passage: ")
+                    embeddings = embedding_service.get_embeddings(texts, batch_size=10, role="document")
                     print(f"✅ Embeddings generados")
-                    
-                    # 3.3 Insertar en Qdrant
+
+                    # 3.4 Contenido casi idéntico a un documento indexado sin huella
+                    duplicate = find_near_duplicate(qdrant_service, chunks, embeddings)
+                    if duplicate is not None:
+                        raise DuplicateContentError(duplicate)
+
+                    # 3.5 Insertar en Qdrant
                     print(f"📤 Insertando en Qdrant...")
-                    qdrant_service = QdrantService()
                     success = qdrant_service.insert_chunks(chunks, embeddings, batch_size=100)
                     
                     if not success:
                         raise Exception("Error insertando chunks en Qdrant")
                     
-                    # 3.4 Todo OK - commit
+                    # 3.6 Todo OK - commit
                     db.session.commit()
                     flash(f"✅ Documento procesado correctamente. Se generaron {len(chunks)} secciones.", "success")
                     print(f"🎉 Documento {new_doc.id} procesado completamente")
                     
+                except DuplicateContentError as e:
+                    message = duplicate_message(e, new_doc.id)
+                    db.session.rollback()
+                    if save_path and os.path.exists(save_path):
+                        os.remove(save_path)
+                    flash(message, "warning")
+                    return redirect(url_for("document.create"))
+
                 except Exception as e:
                     print(f"❌ Error procesando PDF: {e}")
                     import traceback
@@ -254,7 +327,7 @@ def view_chunks(id):
     
     try:
         qdrant_service = QdrantService()
-        chunks = qdrant_service.get_chunks_by_document(doc.id, limit=200)
+        chunks = qdrant_service.get_chunks_by_document(doc.id, limit=1000)
         
         chunks_data = []
         for chunk in chunks:
@@ -262,10 +335,9 @@ def view_chunks(id):
             chunks_data.append({
                 'section_title': payload.get('section_title', 'Sin título'),
                 'section_hierarchy': payload.get('section_hierarchy', ''),
-                'section_level': payload.get('section_level', 0),
                 'chunk_length': payload.get('chunk_length', 0),
                 'chunk_index': payload.get('chunk_index', 0),
-                'text_preview': payload.get('text', '')[:200] + '...'
+                'text': payload.get('pageContent', '')
             })
         
         # Ordenar por chunk_index
@@ -282,7 +354,7 @@ def view_chunks(id):
         print(f"Error obteniendo chunks: {e}")
         import traceback
         traceback.print_exc()
-        flash("No se pudieron cargar los chunks del documento.", "warning")
+        flash("No se pudieron cargar los fragmentos del documento.", "warning")
         return redirect(url_for("document.index"))
     
 @document_blueprint.get("/api/list", strict_slashes=False)
@@ -331,7 +403,7 @@ def api_search_chunks():
         
         # 1. Generar embedding de la query
         embedding_service = EmbeddingService()
-        query_embedding = embedding_service.get_embedding(query, prefix="query: ")
+        query_embedding = embedding_service.get_embedding(query, role="query")
         
         # 2. Buscar en Qdrant
         qdrant_service = QdrantService()
@@ -393,7 +465,8 @@ def api_search_chunks():
             else:
                 expandidos.append(hit)
 
-        # 5. Deduplicar por chunk_index + document_id
+        # 5. Deduplicar por chunk_index + document_id y por texto (el mismo contenido
+        #    puede estar en dos documentos, o repetido dentro de uno)
         vistos_ids = set()
         resultados_final = []
         for hit in expandidos:
@@ -402,11 +475,9 @@ def api_search_chunks():
                 vistos_ids.add(uid)
                 resultados_final.append(hit)
 
-        resultados_qdrant = resultados_final
-
-        # Solo limitar a 4 si no hubo expansión de secciones
-        if not secciones_expandidas:
-            resultados_qdrant = resultados_qdrant[:4]
+        # Siempre se limita: con la expansión de secciones llegaban más de 20 fragmentos, que
+        # desbordaban el contexto del modelo (D-018).
+        resultados_qdrant = dedupe_hits(resultados_final)[:MAX_SEARCH_RESULTS]
 
         # 6. Formatear respuesta
         resultados = []
@@ -422,7 +493,8 @@ def api_search_chunks():
                 "jerarquia": payload.get('section_hierarchy', ''),
                 "document_id": payload.get('document_id'),
                 "chunk_index": payload.get('chunk_index'),
-                "archivo": payload.get('filename', 'Desconocido')
+                "archivo": payload.get('filename', 'Desconocido'),
+                "titulo": payload.get('title') or payload.get('filename', '')
             })
 
         return {

@@ -53,11 +53,15 @@ class RequestRegistry:
 
     Alcanza porque Flask corre en un único proceso (`python app.py`). Con varios
     procesos habría que llevarlo a la base u otro almacenamiento compartido.
+
+    La cancelación de una consulta en curso vale hasta que termina, por más que n8n
+    tarde. El vencimiento es para las que llegan antes que su envío.
     """
 
     def __init__(self, cancelled_ttl_seconds: float = 300, max_cancelled: int = 10_000):
         self._lock = threading.Lock()
         self._in_flight: dict[uuid.UUID, uuid.UUID] = {}
+        self._cancelled_in_flight: set[uuid.UUID] = set()
         self._cancelled: dict[uuid.UUID, float] = {}
         self._ttl = cancelled_ttl_seconds
         # El endpoint de cancelar es público: el tope evita que el registro crezca sin límite.
@@ -70,6 +74,7 @@ class RequestRegistry:
     def finish(self, request_id: uuid.UUID) -> None:
         with self._lock:
             self._in_flight.pop(request_id, None)
+            self._cancelled_in_flight.discard(request_id)
 
     def cancel(self, request_id: uuid.UUID) -> Optional[uuid.UUID]:
         """Marca la consulta como cancelada (aunque todavía no haya llegado) y
@@ -84,10 +89,14 @@ class RequestRegistry:
                     # Se descarta la más antigua (los dict conservan el orden de inserción).
                     del self._cancelled[next(iter(self._cancelled))]
             self._cancelled[request_id] = now + self._ttl
+            if request_id in self._in_flight:
+                self._cancelled_in_flight.add(request_id)
             return self._in_flight.get(request_id)
 
     def is_cancelled(self, request_id: uuid.UUID) -> bool:
         with self._lock:
+            if request_id in self._cancelled_in_flight:
+                return True
             until = self._cancelled.get(request_id)
             return until is not None and until > time.monotonic()
 

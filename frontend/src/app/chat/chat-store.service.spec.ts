@@ -179,7 +179,7 @@ describe('ChatStore', () => {
       expect(kinds()).toEqual(['user', 'assistant']);
     });
 
-    it('a los 100 s aborta la petición y avisa al backend para cancelarla', () => {
+    it('a los 6 minutos aborta la petición y avisa al backend para cancelarla', () => {
       vi.useFakeTimers();
       store.send('Hola');
       const req = expectSend();

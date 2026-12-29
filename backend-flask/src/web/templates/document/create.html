@@ -18,8 +18,8 @@
         <form method="POST" action="{{ url_for('document.create_post') }}" enctype="multipart/form-data">
             
             <div class="mb-3">
-                <label class="form-label">Título (Opcional)</label>
-                <input type="text" name="title" class="form-control" placeholder="Ej: Calendario 2026">
+                <label class="form-label">Título (Obligatorio)</label>
+                <input type="text" name="title" class="form-control" required maxlength="{{ max_title_length }}" placeholder="Ej: Calendario 2026">
             </div>
 
             <div class="mb-3">

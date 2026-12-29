@@ -20,7 +20,7 @@ export type ChatFailure =
       kind: 'error';
       text: string;
       retryable: boolean;
-      /** Se agotaron los 100 s del frontend: hay que avisar al backend. */
+      /** Se agotaron los 6 minutos del frontend: hay que avisar al backend. */
       clientTimeout: boolean;
       conversationId?: string;
     };

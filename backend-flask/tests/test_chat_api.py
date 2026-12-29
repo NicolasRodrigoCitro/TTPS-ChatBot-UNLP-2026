@@ -335,6 +335,39 @@ def test_cancelled_requests_expire():
     assert not registry.is_cancelled(request_id)
 
 
+def test_cancel_in_flight_lasts_until_request_finishes():
+    """n8n puede tardar más que el vencimiento: la cancelación de una consulta en curso
+    no vence ni se descarta por el tope."""
+    registry = chat_service.RequestRegistry(cancelled_ttl_seconds=0, max_cancelled=1)
+    request_id, conversation_id = uuid.uuid4(), uuid.uuid4()
+    registry.start(request_id, conversation_id)
+
+    assert registry.cancel(request_id) == conversation_id
+    registry.cancel(uuid.uuid4())
+    assert registry.is_cancelled(request_id)
+
+    registry.finish(request_id)
+    assert not registry.is_cancelled(request_id)
+
+
+def test_late_reply_of_cancelled_request_is_discarded(client, session, agent, monkeypatch):
+    """La respuesta llega después del vencimiento de la cancelación (US #14)."""
+    monkeypatch.setattr(chat_service, "registry",
+                        chat_service.RequestRegistry(cancelled_ttl_seconds=0))
+    request_id = str(uuid.uuid4())
+
+    def cancel_via_http(message, session_id):
+        client.post(f"{API}/requests/{request_id}/cancel")
+        return "Respuesta tardía que se descarta"
+
+    agent.reply = cancel_via_http
+    response = client.post(f"{API}/messages", json={"message": "Hola", "request_id": request_id})
+
+    assert response.status_code == 409
+    assert [m.autor for m in messages_of(session, response.get_json()["conversation_id"])] == [
+        "USUARIO"]
+
+
 # --- Recuperar ---------------------------------------------------------------------
 
 def test_get_conversation_in_order(client, agent):

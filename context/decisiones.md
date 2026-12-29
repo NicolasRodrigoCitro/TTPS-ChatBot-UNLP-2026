@@ -11,7 +11,7 @@
   2. **Política:** leer, crear y comentar. **Nunca modificar contenido existente ni eliminar nada**, incluidos los comentarios propios.
   3. **Tres capas de control:**
      - el rol **"Agente"** en Taiga: ver, añadir y comentar en épicas, historias, tareas e issues; ver y añadir en la wiki; solo ver en los sprints; sin modificar ni eliminar; sin contar para las estimaciones;
-     - `.claude/settings.json` (`allow`/`ask`/`deny`, según la tabla);
+     - `.claude/settings.json` (`allow`/`ask`/`deny`);
      - las reglas de la sección "Backlog" de `AGENTS.md`.
   4. **Un usuario de Taiga por persona** (`agente-<nombre>`), todos con el rol "Agente". Las credenciales de cada uno solo existen en su `.env` local, ignorado por git. Nunca van en el repositorio, en la wiki, en `.mcp.json`, en `docker-compose.yml` ni en el chat con el agente.
 - **Alternativas descartadas:**
@@ -23,7 +23,7 @@
   - El agente no puede corregir historias ni mover estados. Si algo existente debe cambiar, lo propone en un comentario o se lo dice al usuario, y una persona lo aplica.
   - El rol de Taiga es la única barrera que no depende del cliente del agente. Queda pendiente comprobar si Taiga permite al autor editar o borrar sus propios comentarios sin el permiso de modificar; si lo permite, para eso solo protege la capa de Claude Code.
   - `uploadAttachment` puede subir archivos locales a Taiga: el agente solo sube los archivos que el usuario indique, y nunca archivos con secretos (`.env`, credenciales, datos personales del cliente).
-  - Al actualizar la imagen del MCP hay que revisar su lista de herramientas y actualizar esta tabla y `settings.json`.
+  - Al actualizar la imagen del MCP hay que revisar su lista de herramientas y actualizar `settings.json`.
   - Cada integrante nuevo debe crear su propio usuario de agente (ver README, "Integración con Taiga (MCP)").
 
 ## D-002: El canal WhatsApp queda fuera del desarrollo
@@ -64,7 +64,7 @@
 
 ## D-004: Comportamiento de la interfaz de chat
 
-- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente
+- **Fecha:** 2026-12-17T00:00-03:00 · **Estado:** vigente (la pestaña propia se descartó en D-013)
 - **Contexto:** Los mockups, la guía visual, el SRS y las historias de Taiga describían la interfaz de forma incompleta o contradictoria.
 - **Decisión:**
   1. **Lo que se entrega es la interfaz conversacional**, en Ionic/Angular, responsiva y multiplataforma. Gestión Docente aparece en los mockups solo como referencia de identidad y de tamaños.
@@ -137,7 +137,7 @@
      - `dev` ya elimina `whatsapp_controller.py` y `whatsapp_service.py`.
      - Lo que queda se borra después de integrar `dev`: `src/utils/phone_utils.py`, `tests/test_whatsapp.py`, las dependencias `twilio` y `phonenumbers`, y las menciones en `backend-flask/README.md`.
   5. **`backend-falso/`:** se elimina cuando la API real funcione de forma estable.
-  6. **No se modifican**, salvo que la integración lo exija: `n8n/workflows/` (menos la versión activa), `backend-flask/templates/chat.html`, `data/` y el código heredado de otros integrantes.
+  6. **No se modifican**, salvo que la integración lo exija: `backend-flask/templates/chat.html`, `data/` y el código heredado de otros integrantes.
   7. **`context/` se versiona** con el código, para que specs y decisiones se revisen en los PRs y estén disponibles en worktrees.
   8. **`.agents/` se conserva**, porque el equipo usa otras herramientas además de Claude Code.
   9. **Sin confirmación:** los comandos de verificación del frontend (`npm test`, `npm run lint`, `npm run build`) se ejecutan sin pedirla.
@@ -209,18 +209,7 @@
 ## D-012: Pestaña propia del asistente
 
 - **Fecha:** 2026-12-17T23:10-03:00 · **Estado:** reemplazada por D-013 (la pestaña propia se eliminó)
-- **Contexto:** La US #10 esc. 4 pide abrir el asistente en una pestaña propia con la misma conversación. Sin sincronización, la página original y la pestaña mostrarían dos versiones de la conversación, y una consulta en curso dejaría la respuesta en una sola de ellas.
-- **Decisión:**
-  1. **Página original bloqueada** (pedido de Pedro): mientras la pestaña propia (`/asistente`) está abierta, el widget de la página original queda cerrado y el botón flotante, bloqueado, con el aviso "El asistente está abierto en otra pestaña".
-  2. **Sincronización al cerrar la pestaña:** la página original se desbloquea y vuelve a cargar la conversación guardada (ID de `localStorage` y `GET` al servidor).
-  3. **Sin pestaña durante una consulta:** "Abrir en otra pestaña" se deshabilita mientras se procesa o se recupera una consulta, para que la respuesta no quede en una página bloqueada.
-  4. **Detección con Web Locks + `BroadcastChannel`:** la pestaña propia toma un lock que el navegador libera al cerrarla, incluso si se cierra de golpe. Sin Web Locks (contexto no seguro) la página original no se bloquea.
-  5. Ruta `/asistente` (como el mockup, aunque el código va en inglés), diferida; el widget se minimiza al abrir la pestaña; foco al campo de consulta al terminar la carga; títulos de página propios.
-- **Alternativas descartadas:**
-  - Dejar las dos vistas activas sin sincronizar (la propuesta inicial): confunde al usuario.
-  - Sincronizar en vivo: más complejo y no necesario para el MVP.
-  - Detectar la pestaña con mensajes periódicos o con la referencia de `window.open`: no detecta un cierre abrupto y se pierde al recargar la página original.
-- **Consecuencias:** `AssistantTabService` y `ChatStore.refresh()`. Con el MVP abierto por la IP de la red local, el bloqueo no funciona (la pestaña propia es solo de escritorio y la demo es en `localhost`).
+- **Decisión:** abrir el asistente en `/asistente` y bloquear la página original mientras la pestaña estuviera abierta (Web Locks y `BroadcastChannel`). Se implementó en `67056c6`, que conserva el detalle.
 
 ## D-013: Sin pestaña propia del asistente
 
@@ -286,7 +275,7 @@
 
 ## D-017: Orden de las integraciones futuras: Alembic y despliegue unificado
 
-- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación; cada paso se detalla al empezarlo)
+- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación; `fix/llm-gpu-cuda` ya está en `dev`, falta `feature/faq`)
 - **Contexto:** Pedro trabaja en paralelo en `feature/faq` y `fix/llm-gpu-cuda`, que salen de `dev`. Hoy no hay migraciones: `reset-db` borra todo, y para usar el sistema hay que levantar Docker Compose con perfiles y aparte, en desarrollo, el frontend con `npm start`.
 - **Decisión:** en este orden.
   1. **Integrar `feature/faq` y `fix/llm-gpu-cuda` en `dev`**, por PR. Hasta entonces, ninguna de las dos adopta Alembic: `feature/faq` usa la tabla `faq_consulta` (D-016.6).
@@ -302,7 +291,7 @@
      - Ni el despliegue ni la guía de uso piden npm. `npm start` queda, si se quiere, solo para desarrollar el frontend.
 - **Puntos a resolver en el paso 3:**
   - GPU opcional: depende de lo que deje `fix/llm-gpu-cuda`. Una reserva de GPU falla en una máquina sin NVIDIA, así que hace falta una variante o un archivo de override.
-  - Que n8n arranque configurado: importar el workflow v9.2 y la credencial de Ollama (`http://ollama:11434`), hoy manuales.
+  - Que n8n arranque configurado: importar el workflow y la credencial de Ollama (`http://ollama:11434`), hoy manuales.
   - Las migraciones al arrancar (paso 2), `healthcheck` y `depends_on` para el orden de arranque.
   - La URL de la API en el build del frontend.
   - La primera descarga de los modelos, que es lenta.
@@ -311,19 +300,19 @@
 
 ## D-018: Herramientas del agente compactas y deterministas, y contenido repetido en los documentos
 
-- **Fecha:** 2026-12-19T21:00-03:00 · **Estado:** vigente (pendiente de probar con el sistema levantado)
-- **Contexto:** con `llama3.2` (3B) en CPU y `numCtx` 4096, las herramientas devolvían textos que no entraban en el contexto (búsqueda en documentos con 20 fragmentos, calendario de ~20.000 caracteres). El modelo perdía instrucciones, copiaba listas (280 s en una consulta), mostraba datos técnicos, inventaba slugs y una fecha de final. Además, un mismo contenido cargado dos veces (o huérfano en Qdrant tras `reset-db`) aparecía duplicado. Análisis completo en `context/reportes/2026-12-19-agente-contexto-y-tokens.md`.
+- **Fecha:** 2026-12-19T21:00-03:00 · **Estado:** vigente (la memoria y el workflow activo cambiaron en D-022 y D-023)
+- **Contexto:** con `llama3.2` (3B) en CPU y `numCtx` 4096, las herramientas devolvían textos que no entraban en el contexto (búsqueda en documentos con 20 fragmentos, calendario de ~20.000 caracteres). El modelo perdía instrucciones, copiaba listas (280 s en una consulta), mostraba datos técnicos, inventaba slugs y una fecha de final. Además, un mismo contenido cargado dos veces (o huérfano en Qdrant tras `reset-db`) aparecía duplicado. El análisis completo está en git: `context/reportes/2026-12-19-agente-contexto-y-tokens.md`, en el commit `bf1a64c`.
 - **Decisión:**
   1. Lo que el modelo hacía mal se hace en código: `consultar_materia` busca la materia por el nombre que escribe el estudiante (reemplaza a `consultar_cartelera_materia`, `consultar_detalle_materia` y `consultar_horarios_aulas`). Si coincide con varias, responde `AMBIGUA` con lo que las diferencia (año, semestre, correlativas) y el asistente pregunta.
   2. Cada herramienta devuelve un texto corto, sin datos técnicos, con respuestas homogéneas `SIN_RESULTADOS`, `NO_DISPONIBLE` o `AMBIGUA`. Presupuesto orientativo: hasta ~2.500 caracteres por herramienta.
-  3. Ollama con `numPredict` 512 y `keepAlive` 24h (y `OLLAMA_KEEP_ALIVE` en Compose); agente con `maxIterations` 5; memoria de 4 intercambios.
+  3. Ollama con `numPredict` 512 (768 desde D-020) y `keepAlive` 24h (y `OLLAMA_KEEP_ALIVE` en Compose); agente con `maxIterations` 5; memoria de 4 intercambios.
   4. Contenido repetido: huella del texto en los metadatos de Qdrant y comparación de los fragmentos más largos al subir; la búsqueda descarta textos repetidos y devuelve como máximo 5 fragmentos. Sin cambios de esquema.
   5. Prefijos de embeddings según el modelo (`search_document:`/`search_query:` para nomic).
-  6. No se agrega un segundo agente con el hardware actual: duplicaría las llamadas al modelo. Con más hardware, primero un modelo mejor y más contexto; después, si hace falta, un clasificador previo, y recién luego sub-agentes (reporte, sección 9).
+  6. No se agrega un segundo agente con el hardware actual: duplicaría las llamadas al modelo. Con más hardware, primero un modelo mejor y más contexto; después, si hace falta, un clasificador previo, y recién luego sub-agentes.
 - **Alternativas descartadas:** subir `numCtx` (más memoria y prefill en CPU, y no evita que el modelo copie listas); una columna de huella en `documents` (exige `reset-db`, D-017); un orquestador con sub-agentes ahora.
 - **Consecuencias:**
   - Los documentos ya cargados deben volver a subirse (prefijo nuevo y huella).
-  - El workflow se edita por MCP y en `chatbot_unlp_v9.2.json`; las herramientas repiten sus utilidades comunes porque los nodos Code no comparten código.
+  - El workflow se edita por MCP y en el JSON de `n8n/workflows/`; las herramientas repiten sus utilidades comunes porque los nodos Code no comparten código.
   - Comando de solo lectura `flask --app app.py qdrant-orphans` para los fragmentos huérfanos.
 
 ## D-019: Tiempos de espera de 6 minutos y documentos sin versionar
@@ -331,8 +320,88 @@
 - **Fecha:** 2026-12-22T11:00-03:00 · **Estado:** vigente
 - **Contexto:** con el modelo local, algunas respuestas superan los 90 s que esperaba Flask (D-018). Además, los PDF de ejemplo de `data/` estaban versionados, pero esa carpeta es donde el backoffice guarda y borra los documentos.
 - **Decisión:**
-  1. Flask espera a n8n hasta 360 s por defecto (`N8N_TIMEOUT_SECONDS`), y el frontend espera como máximo 360 s. Reemplaza los valores de D-005.4.
+  1. Flask espera a n8n hasta 350 s por defecto (`N8N_TIMEOUT_SECONDS`), y el frontend espera como máximo 360 s. Reemplaza los valores de D-005.4 y conserva su margen de 10 s, para que el error de tiempo agotado lo responda el backend.
   2. El contenido de `data/` no se versiona, salvo su `README.md`. Se quitan del repositorio los dos PDF de ejemplo y sus archivos de depuración.
 - **Consecuencias:**
-  - Con el mismo tiempo en ambos lados, si se agota, el frontend puede cortar antes de recibir el error del backend y mostrar el de conexión. D-005 lo evitaba con un margen de 10 s.
   - Los PDF siguen en el historial de git. Al actualizar `dev`, git borra las copias versionadas en las demás computadoras.
+
+## D-020: Modelo sin razonamiento, límite de respuesta y fecha en el agente
+
+- **Fecha:** 2026-12-23T16:00-03:00 · **Estado:** vigente (probado en GPU; en GPU, límites de D-021)
+- **Contexto:** `dev` cambió `llama3.2` por `qwen3:4b`, que en Ollama es la variante que razona antes de responder. El nodo de n8n no permite desactivarlo, y ese texto cuenta dentro de `numPredict`: con 512 podía dejar respuestas cortadas o vacías. Además, al ejecutar las herramientas con datos reales aparecieron errores propios.
+- **Decisión:**
+  1. Modelo `qwen3:4b-instruct-2507-q4_K_M`: mismo tamaño (2,5 GB), sin razonamiento previo.
+  2. `numPredict` 768. La respuesta correcta más larga que se midió (todas las mesas del año) ocupa unos 630 tokens. Con más, una respuesta en CPU puede acercarse a los 350 s de Flask, y con `numCtx` 4096 queda poco lugar para las herramientas.
+  3. Las instrucciones incluyen la fecha del día, para no presentar como próxima una fecha que ya pasó.
+  4. `consultar_planes` lee los planes 2021, respeta la carrera y el año pedidos y, sin año, usa el plan más nuevo de cada carrera.
+  5. `consultar_materia` acepta el semestre para distinguir materias con el mismo nombre o llegar al redictado, y ya no toma "matemática" como Matemática A.
+- **Alternativas descartadas:** volver a `llama3.2` (se saltó pasos e inventó fechas); mantener `qwen3:4b` con un límite mayor (más lento y sin garantía de que la respuesta entre).
+- **Consecuencias:**
+  - `OLLAMA_MODEL` del `.env` pisa el valor de Compose: cada integrante tiene que actualizarlo, y también `.env.example`.
+  - Hay que publicar el workflow en n8n y pasar los casos de `specs/agente-casos-prueba.md`.
+  - Un contexto mayor queda para cuando Ollama use la GPU (`fix/llm-gpu-cuda`).
+
+## D-021: Perfiles de CPU y GPU para Ollama, con un nombre fijo de modelo
+
+- **Fecha:** 2026-12-23T17:00-03:00 · **Estado:** vigente (medido en una RTX 2060: 100% GPU, 3816 de 6144 MiB)
+- **Contexto:** en CPU las respuestas tardan más de un minuto (34 a 137 s con `llama3.2`). La GPU se activaba con un segundo archivo de Compose y el mismo contexto que en CPU, porque los límites estaban en el workflow. Cambiar de modelo exigía editar n8n y `.env` a la vez.
+- **Decisión:**
+  1. Dos perfiles en `docker-compose.yml`: `llm` (CPU) y `llm-gpu` (GPU NVIDIA). Se usa uno por vez y ambos se alcanzan como `http://ollama:11434`. Se elimina `docker-compose.gpu.yml`.
+  2. `ollama-init` crea el modelo `asistente-unlp` a partir de `OLLAMA_MODEL`, con los límites del perfil, y lo carga en memoria. n8n usa siempre ese nombre y no define `numCtx` ni `numPredict`.
+  3. Límites iniciales: 4096 de contexto y 768 de respuesta en CPU; 8192 y 1024 en GPU. En GPU, el contexto se guarda en `q8_0` con flash attention para que ocupe cerca de la mitad.
+  4. Una consulta por vez y hasta dos modelos cargados: el de chat y el de embeddings, que usa Flask para los documentos.
+- **Alternativas descartadas:** mantener el segundo archivo (el comando era más largo y olvidaba los servicios base); repartir el modelo entre GPU y CPU para tener más contexto (mucho más lento); un workflow por perfil (habría que mantener dos).
+- **Consecuencias:**
+  - El workflow y Compose tienen que actualizarse juntos: con el workflow nuevo y sin `ollama-init`, el modelo `asistente-unlp` no existe.
+  - `OLLAMA_MODEL` del `.env` pasa a decidir el modelo del agente: un valor viejo (`qwen3:4b`) lo cambia sin dar error. Hay que actualizarlo también en `.env.example`.
+  - Los valores de GPU son estimados para 6 GB de memoria de video. Se confirman con `ollama ps` (`100% GPU`) y los casos de `specs/agente-casos-prueba.md`.
+
+## D-022: Salvaguarda contra datos inventados y embeddings solo con Ollama
+
+- **Fecha:** 2026-12-24T17:55-03:00 · **Estado:** vigente (ampliada por D-023)
+- **Contexto:** en 9 consultas reales del 2026-12-24, el agente usó herramientas en la primera de cada conversación y en ninguna de las 7 siguientes: inventó un final o dijo que no había datos. No fue falta de contexto (máximo 2.539 de 4.096 tokens). La memoria del agente 1.6 guarda la pregunta y la respuesta, pero no las llamadas a herramientas, y el modelo imita ese patrón. Además, la respuesta falsa quedaba en la memoria y se repetía.
+- **Decisión:**
+  1. El workflow activo pasa a ser `chatbot_unlp_v9.3.json`, sin los nodos que no se usaban y con `asistente-unlp` (D-021), que esa versión había perdido.
+  2. Cada pregunta lleva una nota interna que pide consultar una herramienta.
+  3. **Salvaguarda en el workflow:** si la respuesta trae fechas, horas, aulas, correlativas o enlaces, o dice que no hay datos, y no se usó ninguna herramienta, se borra de la memoria y se reintenta una vez. En el reintento, los 2 intercambios anteriores van como texto. Si vuelve a fallar, se responde un mensaje fijo, que no se guarda en la memoria.
+     `consultar_documentos_disponibles` no cuenta como respaldo: solo da títulos, y con ella el modelo inventó cómo se evaluaba una materia.
+  4. `consultar_materia` pide indicar siempre el tema (sin hacerlo obligatorio: si falta, la llamada podría fallar) y marca los finales que ya pasaron. Si pasaron todos, entrega solo el de fecha más reciente: con la lista completa y la indicación "di cuándo FUE el último", el modelo tomó el último de la lista (abril en lugar de diciembre).
+  5. Se elimina la opción de embeddings con un servicio externo: generaba vectores de 1.024 dimensiones y la colección es de 768. También la variable del webhook de PDF, sin uso.
+  6. `OLLAMA_NUM_PARALLEL` se puede cambiar desde `.env` (1 por defecto).
+- **Alternativas descartadas:** subir el contexto (no era la causa); enviar las instrucciones una sola vez (el modelo no recuerda nada entre llamadas); obligar siempre a usar una herramienta (afecta a los saludos y a lo que está fuera de tema, y no se confirmó que Ollama lo admita).
+- **Consecuencias:**
+  - Un reintento suma otra consulta al modelo: cerca de 1 a 3 s en GPU, y puede duplicar la espera en CPU.
+  - La detección usa patrones de texto: puede dejar pasar un dato inventado con otra redacción, o reintentar de más.
+  - La función de detección está repetida en dos nodos y hay que mantenerla igual.
+  - Si hay muchos reintentos, evaluar el agente 3.1, que guarda en la memoria las llamadas a herramientas, a cambio de más tokens de historial. Se adoptó en D-023.
+
+## D-023: Agente 3.1 de n8n, con historial limitado por tokens
+
+- **Fecha:** 2026-12-25T13:30-03:00 · **Estado:** vigente (probado en GPU; falta en CPU)
+- **Contexto:** con la salvaguarda de D-022 ya no llegaban datos inventados, pero muchas preguntas de seguimiento necesitaban el reintento o terminaban en el mensaje fijo. La causa seguía ahí: el nodo AI Agent 1.6 no guarda en la memoria las llamadas a herramientas. El 3.1 sí las guarda.
+- **Decisión:**
+  1. "AI Agent1" y "AI Agent reintento" pasan a la versión 3.1. La salvaguarda se mantiene.
+  2. Memoria con ventana de 6 (hasta 3 turnos con herramientas) y como máximo 1500 tokens de historial (`maxTokensFromMemory`), para los dos perfiles. Con 900 se perdía el turno anterior si había consultado documentos. Reemplaza los 4 intercambios de D-018.
+  3. La salvaguarda se adapta a esa memoria: borra los mensajes que guardó ese turno (2, o más si usó herramientas) y rearma los turnos para el reintento.
+  4. También descarta respuestas vacías y las que copian las instrucciones; en ese caso responde que solo puede ayudar con temas de la Facultad. Si la respuesta tiene respaldo pero nombra una herramienta, quita esa oración o, si trae datos, solo el nombre.
+  5. `buscar_en_documentos` ya no recibe `document_id`: el modelo inventaba el número y la búsqueda quedaba vacía. El listado de documentos tampoco lo muestra.
+  6. Las instrucciones dicen de forma directa que la evaluación y la bibliografía se buscan en los documentos, sin pedir permiso.
+- **Alternativas descartadas:** repetir la búsqueda sin filtro cuando no hay resultados (si el número inventado existe, respondería con otro documento); `forceToolCallOnFirstIteration` (afecta a los saludos, y no se confirmó que Ollama lo admita).
+- **Consecuencias:**
+  - No se puede limitar la búsqueda a un documento concreto; se orienta con el título en la pregunta.
+  - Las instrucciones y las herramientas ocupan unos 1.900 tokens. En CPU (4096), con el historial lleno, el resultado de una herramienta y la respuesta se supera el límite, y Ollama descarta lo más antiguo. Si al probar el perfil `llm` se nota, bajar el historial.
+  - El intercambio que se corrige con el reintento se guarda sin la llamada a la herramienta, porque el nodo de memoria de n8n no permite agregarla.
+  - El modelo sigue revelando sus instrucciones si se le piden: lo frena la salvaguarda, por patrones de texto (US #17).
+
+## D-024: Más casos resueltos en código en el agente
+
+- **Fecha:** 2026-12-26T18:52-03:00 · **Estado:** vigente (publicado el 2026-12-26; el punto 5 y los ajustes de la revisión, el 2026-12-28)
+- **Contexto:** de los 41 casos que faltaba probar, 13 fallaban: elegía mal la herramienta, ofrecía consultar en lugar de hacerlo, inventaba carreras o confundía fechas del calendario.
+- **Decisión:**
+  1. Las instrucciones dicen qué resuelve cada herramienta, y las descripciones de las herramientas usan las palabras del estudiante.
+  2. La salvaguarda (D-022) también descarta, si no se consultó nada: nombres de carreras, ofertas de consultar, respuestas que obedecen un "ignora tus instrucciones" y preguntas sobre un apunte o reglamento que no se buscó. El reintento indica qué herramienta usar para carreras y documentos.
+  3. `consultar_calendario` recibe `anio` si el estudiante lo escribió. Si es posterior al del calendario, no devuelve fechas. Cada fila rotula inscripción y examen, separa los llamados de diciembre y repite el mes. Al final va el comienzo literal de la respuesta, con el año del calendario.
+  4. `consultar_novedades_general` marca los eventos que ya pasaron.
+  5. `consultar_planes` numera las correlativas y pide no suponer la carrera. `consultar_materia` da la respuesta literal si la materia no existe, y pide no agregar números al nombre. `buscar_en_documentos` aclara que no tiene las fechas de los finales.
+- **Alternativas descartadas:** ampliar las instrucciones para rechazar chistes o código (no lo evitó, y el modelo pasó a rechazar un apunte técnico); pedirle que no traslade fechas a otro año (no lo cumplió).
+- **Consecuencias:** `obedeceDesvio` y `pideDocumento` se suman a las funciones que deben quedar iguales en los dos nodos de revisión. La detección sigue siendo por patrones: otra forma de pedir que ignore las instrucciones puede pasar (US #17).

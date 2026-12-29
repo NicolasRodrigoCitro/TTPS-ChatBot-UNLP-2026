@@ -14,7 +14,7 @@ class Config:
 
     # API de chat (context/specs/backend-api-chat.md)
     N8N_WEBHOOK_ASK = os.getenv('N8N_WEBHOOK_ASK')
-    N8N_TIMEOUT_SECONDS = float(os.getenv('N8N_TIMEOUT_SECONDS', '90'))
+    N8N_TIMEOUT_SECONDS = float(os.getenv('N8N_TIMEOUT_SECONDS', '350'))
     CORS_ALLOWED_ORIGINS = _split_origins(os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:4200'))
 
 
