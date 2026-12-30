@@ -39,20 +39,7 @@
 
 <ion-content class="thread" [attr.inert]="sheetOpen() ? '' : null">
   <div class="thread-layout">
-  <div class="thread-inner">
-    @if (showWelcome()) {
-      <!-- Bienvenida fija al inicio de la conversación; no se guarda (D-016.4). Fuera de la región viva: no se anuncia. -->
-      <div class="welcome">
-        <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg></span>
-        <div class="welcome-bubble">
-          <p>¡Hola! Soy el asistente virtual de la Facultad de Informática. Puedo ayudarte con consultas académicas e institucionales.</p>
-          @if (store.faqs().length) {
-            <p>Elige una pregunta frecuente o escribe la tuya.</p>
-          }
-        </div>
-      </div>
-    }
-    <div aria-live="polite">
+  <div class="thread-inner" aria-live="polite">
     @if (store.phase() === 'loading') {
       <div class="recovering">
         <div class="skeleton" aria-hidden="true">
@@ -104,7 +91,6 @@
         </div>
       </div>
     }
-    </div>
   </div>
   <!-- Pantalla completa en escritorio: panel lateral (el CSS lo oculta en móvil). -->
   @if (expanded() && store.faqs().length && store.items().length && !store.restoreFailed()) {

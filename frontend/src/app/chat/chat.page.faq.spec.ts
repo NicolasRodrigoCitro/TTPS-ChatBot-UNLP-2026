@@ -60,25 +60,22 @@ describe('ChatPage: preguntas frecuentes', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => http.verify());
 
-  it('en la conversación vacía muestra la lista, y al elegir una aparece el par marcado con la bienvenida', () => {
+  it('en la conversación vacía muestra la lista, y al elegir una el hilo empieza con el par marcado, sin saludo', () => {
     setup();
     expect(one('.faq-list h3')?.textContent).toContain('Preguntas frecuentes');
     expect(all('.faq-list .faq-card').map((b) => b.textContent?.trim())).toEqual(FAQS.map((f) => f.question));
-    expect(one('.welcome')).toBeNull();
-
     choose();
 
     expect(one('.faq-list')).toBeNull();
-    const welcome = one('.welcome')!.textContent!;
-    expect(welcome).toContain('¡Hola! Soy el asistente virtual de la Facultad de Informática.');
-    expect(welcome).toContain('Elige una pregunta frecuente o escribe la tuya.');
+    expect(fixture.nativeElement.textContent).not.toContain('Soy el asistente virtual');
+    expect(one('.thread-inner app-message .row')!.classList).toContain('user');
     expect(all('app-message .row.user .text').map((p) => p.textContent)).toEqual([FAQS[0].question]);
     expect(one('app-message .faq-tag')?.textContent).toContain('Pregunta frecuente');
     expect(one('app-message .markdown strong')?.textContent).toBe('2 al 10 de marzo');
     expect(one('button.ask-about')?.textContent).toContain('Preguntar sobre esto');
   });
 
-  it('sin preguntas no hay sección ni chips, y la bienvenida no invita a elegir', () => {
+  it('sin preguntas no hay sección ni chips', () => {
     setup([]);
     expect(one('.faq-list')).toBeNull();
 
@@ -92,7 +89,6 @@ describe('ChatPage: preguntas frecuentes', () => {
     fixture.detectChanges();
 
     expect(one('.faq-chips')).toBeNull();
-    expect(one('.welcome')?.textContent).not.toContain('Elige una pregunta frecuente');
     expect(one('button.ask-about')).toBeNull();
   });
 
@@ -135,7 +131,7 @@ describe('ChatPage: preguntas frecuentes', () => {
     expect(document.activeElement).toBe(one('.faq-chip.all'));
   });
 
-  it('si la recuperación falla, no muestra la bienvenida ni los chips sobre el error', () => {
+  it('si la recuperación falla, no muestra los chips sobre el error', () => {
     TestBed.resetTestingModule();
     localStorage.setItem('chat.conversation', JSON.stringify({ id: CONV, lastActivity: Date.now() }));
     TestBed.configureTestingModule({
@@ -151,15 +147,7 @@ describe('ChatPage: preguntas frecuentes', () => {
     fixture.detectChanges();
 
     expect(one('app-message .row.error')).not.toBeNull();
-    expect(one('.welcome')).toBeNull();
     expect(one('.faq-chips')).toBeNull();
-  });
-
-  it('la bienvenida queda fuera de la región que lee el lector de pantalla', () => {
-    setup();
-    choose();
-    expect(one('.welcome')!.closest('[aria-live]')).toBeNull();
-    expect(one('app-message')!.closest('[aria-live]')).not.toBeNull();
   });
 
   it('elegir en la hoja la cierra y registra la pregunta', () => {

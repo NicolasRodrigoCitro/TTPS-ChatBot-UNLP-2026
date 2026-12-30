@@ -157,14 +157,6 @@ app-message .dismiss:hover { opacity: 1; background: var(--chat-red-line); }
 app-message .retry:focus-visible, app-message .dismiss:focus-visible { outline: 2px solid var(--chat-red); outline-offset: 2px; }
 
 /* ---------- Preguntas frecuentes (specs/faq.md; identidad: tarjetas y chips) ---------- */
-/* Bienvenida fija al inicio de la conversación (D-016.4). */
-app-chat .welcome { display: flex; align-items: flex-end; gap: 8px; margin: 12px 0; }
-app-chat .welcome-bubble {
-  max-width: 85%; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--chat-border);
-  color: var(--chat-text); font-size: 14px; line-height: 1.5;
-}
-app-chat .welcome-bubble p { margin: 0; }
-app-chat .welcome-bubble p + p { margin-top: 8px; }
 /* Lista en la conversación vacía. */
 app-chat .faq-list { max-width: 560px; margin: 0 auto 16px; }
 app-chat .faq-list h3, app-chat .faq-side h3 {
@@ -324,7 +316,7 @@ app-chat textarea { caret-color: var(--chat-red); }
 @supports (caret-animation: manual) {
   app-chat textarea:focus { caret-animation: manual; animation: assistant-caret 1.06s step-end infinite; }
 }
-app-message, app-chat .notice, app-chat .typing, app-chat .recovering, app-chat .empty, app-chat .welcome, app-chat .faq-list { animation: assistant-enter .22s ease-out; }
+app-message, app-chat .notice, app-chat .typing, app-chat .recovering, app-chat .empty, app-chat .faq-list { animation: assistant-enter .22s ease-out; }
 
 @keyframes assistant-pop-in { from { opacity: 0; transform: translateY(8px) scale(.9); } }
 @keyframes assistant-enter { from { opacity: 0; transform: translateY(6px); } }

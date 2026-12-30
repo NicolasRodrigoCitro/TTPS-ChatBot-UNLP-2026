@@ -35,10 +35,6 @@ export class ChatPage implements OnInit {
   readonly showCounter = computed(() => this.length() >= COUNTER_FROM);
   readonly canSend = computed(() => this.store.canSend(this.draft()));
   readonly inputLocked = computed(() => this.store.phase() !== 'idle' || this.store.restoreFailed());
-  /** Bienvenida fija: con mensajes, salvo si la recuperación falló (ahí solo se ve el error). */
-  readonly showWelcome = computed(
-    () => this.store.phase() !== 'loading' && this.store.items().length > 0 && !this.store.restoreFailed(),
-  );
   /** Hoja con todas las preguntas frecuentes ("Ver todas"). */
   readonly sheetOpen = signal(false);
 

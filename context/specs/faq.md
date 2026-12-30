@@ -28,7 +28,7 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 ### Chat (US #18)
 
-- **Bienvenida** (D-016.4, reemplaza D-004.3): burbuja fija del asistente al inicio, no se guarda: "¡Hola! Soy el asistente virtual de la Facultad de Informática. Puedo ayudarte con consultas académicas e institucionales." + "Elige una pregunta frecuente o escribe la tuya." (la segunda línea solo si hay preguntas).
+- **Bienvenida** (D-016.4, revisada el 2026-12-30): sin burbuja de saludo. La conversación vacía muestra "¿En qué puedo ayudarte?" (D-004.3) y la lista; al elegir una pregunta, el hilo empieza con la pregunta del estudiante.
 - Conversación vacía: lista; con mensajes: chips + "Ver todas" (hoja inferior en widget y móvil); pantalla completa en escritorio: panel lateral.
 - Sin preguntas o con error al obtenerlas: no se muestra la sección; el chat funciona igual.
 - **Elegir una pregunta** (cambia la regla 3 de la US #18; D-016.3): se registra en la conversación como un par pregunta/respuesta marcado como pregunta frecuente, sin consultar al modelo. Crea la conversación si no existe. Deshabilitado mientras se procesa una consulta.
@@ -66,7 +66,7 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 - [x] Con "Preguntar sobre esto" (`faq_id`), la consulta llega a n8n con la pregunta y la respuesta guardadas en la conversación; la siguiente sin `faq_id`, no. Un `faq_id` que no se eligió en la conversación → `400` y no se guarda nada.
 - [x] En n8n, con `faq`, una respuesta sin herramientas que repite datos de la respuesta oficial queda verificada; una que agrega un dato que no está en ella, no. Sin `faq`, el comportamiento no cambia.
 - [ ] En el chat: la lista en vacío, los chips y "Ver todas" con mensajes, el panel en pantalla completa; sin preguntas o con error al obtenerlas, no hay sección y se puede enviar.
-- [ ] La bienvenida aparece siempre y no se guarda; al recuperar la conversación, el par de la pregunta frecuente aparece en su lugar.
+- [x] Sin burbuja de saludo: la conversación vacía muestra "¿En qué puedo ayudarte?" y la lista; al recuperar la conversación, el par de la pregunta frecuente aparece en su lugar.
 - [x] El backoffice crea, edita, publica y desactiva; sin pregunta o respuesta no guarda y dice qué falta; sin sesión redirige al login.
 - [ ] Con el interruptor apagado no se pueden pedir sugerencias, y el estado del sistema lo muestra.
 - [ ] Con consultas de prueba (3 conversaciones parecidas, 1 con un correo, 1 desde una pregunta frecuente), se forma un grupo de 3 sin las excluidas; con menos de 3, se informa que no hay grupos.
@@ -87,7 +87,7 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 - [x] API pública (`GET /faqs`, `POST /faqs/<id>/ask`, `faq_id` en `/messages`) + contexto para n8n. Tests `pytest`.
 - [x] Workflow (D-026), en `chatbot_unlp_v9.3.json` y publicado en n8n (2026-12-29).
 - [x] Backoffice: CRUD y barra lateral. Tests de rutas (login, validación, límite de 6).
-- [ ] Frontend: bienvenida, lista, chips, "Ver todas", panel, elegir pregunta, "Preguntar sobre esto". Tests Vitest; prueba en el navegador (escritorio y móvil).
+- [ ] Frontend: lista, chips, "Ver todas", panel, elegir pregunta, "Preguntar sobre esto". Tests Vitest; prueba en el navegador (escritorio y móvil).
 - [ ] Sugerencias: interruptor (pausa y estado), filtros, agrupado, respuesta propuesta. Tests del filtrado y del agrupado con embeddings falsos.
 - [ ] Documentación: `backend-api-chat.md` (endpoints nuevos), `frontend-chat.md`, decisiones, `estado.md`.
 
@@ -107,9 +107,9 @@ Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedi
 
 ### Etapa 3 (2026-12-29)
 
-- `npm run lint`, `npm test` (116: 89 anteriores y 27 nuevos en `chat-store.faq.spec.ts` y `chat.page.faq.spec.ts`) y `npm run build` pasan. Los dos tests de vista existentes ahora descartan el pedido de preguntas frecuentes antes de `verify()`; sus aserciones no cambiaron.
-- **A confirmar por Pedro:** en la conversación vacía se mantiene "¿En qué puedo ayudarte?" (D-004.3, `desktop-expandido-vacio`) con la lista debajo, y la bienvenida aparece como primera burbuja en cuanto hay mensajes. La spec y `mobile-faq` / `desktop-widget-Afaq` la muestran también en la conversación vacía. Por eso el criterio de la bienvenida sigue sin marcar.
-- Revisión: la hoja deja inerte lo de atrás y devuelve el foco al cerrarse; si la conversación se pierde (D-008.3), los pares viejos dejan de ofrecer "Preguntar sobre esto"; elegir otra pregunta quita la referencia; sin bienvenida ni chips sobre una recuperación fallida; la bienvenida no se anuncia; `faq_not_found` dice "Esa pregunta frecuente ya no está disponible. Elige otra o escribe tu consulta."
+- `npm run lint`, `npm test` (115 tras quitar la bienvenida; eran 116: 89 anteriores y 27 nuevos en `chat-store.faq.spec.ts` y `chat.page.faq.spec.ts`) y `npm run build` pasan. Los dos tests de vista existentes ahora descartan el pedido de preguntas frecuentes antes de `verify()`; sus aserciones no cambiaron.
+- **Bienvenida (decidido por Pedro, 2026-12-30):** se quitó la burbuja de saludo; queda "¿En qué puedo ayudarte?" (D-004.3). `mobile-faq` y `desktop-widget-Afaq` la muestran: en eso no se siguen. Tests: 115.
+- Revisión: la hoja deja inerte lo de atrás y devuelve el foco al cerrarse; si la conversación se pierde (D-008.3), los pares viejos dejan de ofrecer "Preguntar sobre esto"; elegir otra pregunta quita la referencia; sin chips sobre una recuperación fallida; `faq_not_found` dice "Esa pregunta frecuente ya no está disponible. Elige otra o escribe tu consulta."
 - **Sin probar en el navegador:** ver `frontend-chat.md`, "Sin probar", punto 10.
 
 ### Etapa 2 (2026-12-29)
