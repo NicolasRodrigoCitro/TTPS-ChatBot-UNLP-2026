@@ -56,7 +56,7 @@ Asignación propuesta según el nombre y el contenido de cada mockup. Revisarla 
 
 | Tema | Fuentes en conflicto | Resolución |
 |---|---|---|
-| Preguntas frecuentes | Los mockups las tienen; el SRS no | Fuera del MVP; propuesta en curso en `feature/faq` (D-016) |
+| Preguntas frecuentes | Los mockups las tienen; el SRS no | Fuera del MVP; propuesta para el cliente, implementada (D-016) |
 | Abortar consulta | Mockups y guía visual frente al SRS (RF 03) y la US #7 | Entra en el MVP (D-004) |
 | Textos de error | SRS y mockup frente a la US #3 | Se usan los textos de la US #3 (D-004) |
 | Ionic 7 / Angular 14+ | SRS (2.4) frente al frontend (Ionic 9 / Angular 22) | Se acepta para el MVP (D-003) |

@@ -275,7 +275,7 @@
 
 ## D-017: Orden de las integraciones futuras: Alembic y despliegue unificado
 
-- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación; `fix/llm-gpu-cuda` ya está en `dev`, falta `feature/faq`)
+- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación; `fix/llm-gpu-cuda` ya está en `dev`; `feature/faq` se integra por PR y se elimina)
 - **Contexto:** Pedro trabaja en paralelo en `feature/faq` y `fix/llm-gpu-cuda`, que salen de `dev`. Hoy no hay migraciones: `reset-db` borra todo, y para usar el sistema hay que levantar Docker Compose con perfiles y aparte, en desarrollo, el frontend con `npm start`.
 - **Decisión:** en este orden.
   1. **Integrar `feature/faq` y `fix/llm-gpu-cuda` en `dev`**, por PR. Hasta entonces, ninguna de las dos adopta Alembic: `feature/faq` usa la tabla `faq_consulta` (D-016.6).
@@ -456,7 +456,7 @@
 
 ## D-027: Backoffice de preguntas frecuentes: activa o inactiva, posiciones en un panel y borrado lógico
 
-- **Fecha:** 2026-12-30T17:00-03:00 · **Estado:** vigente (en `feature/faq`)
+- **Fecha:** 2026-12-30T17:00-03:00 · **Estado:** vigente
 - **Contexto:** al probar la etapa 2, Pedro encontró confuso el `orden` (valores mayores que 6, empieza en 0, repetidos sin que se vea qué pasa) y que "Borrador" e "Inactiva" no se distinguían para el administrador. Pidió además eliminar y acciones sobre varias. Se acordó con mockups (`referencias/diseno/propuestas/faq-backoffice.html`, alternativa B y correcciones).
 - **Decisión** (modifica la sección Backoffice de `specs/faq.md`):
   1. **Dos estados, Activa e Inactiva**, como los botones "Activar" y "Desactivar". Las nuevas quedan inactivas.

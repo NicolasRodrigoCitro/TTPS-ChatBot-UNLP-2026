@@ -69,7 +69,7 @@ El estudiante abre el asistente desde un botón flotante, envía consultas a `ba
 - La vista se desplaza al último mensaje al agregar uno y al terminar la recuperación.
 - Pie fijo: "Anónimo · La IA puede cometer errores" (RNF 05).
 
-### Preguntas frecuentes (US #18, D-016, D-026; en la rama `feature/faq`)
+### Preguntas frecuentes (US #18, D-016, D-026)
 
 - Se piden una vez, al montarse el chat (`GET /faqs`). Sin preguntas o con error: no hay sección, chips ni panel.
 - **Conversación vacía:** debajo de "¿En qué puedo ayudarte?", "Preguntas frecuentes" con una tarjeta por pregunta (en pantalla completa de escritorio, en dos columnas).
@@ -148,7 +148,7 @@ En el navegador, con el sistema levantado, en escritorio (≥ 1280 px) y móvil 
 7. Minimizar con conversación → `desktop-boton-en-curso` / `mobile-minimizado`.
 8. Consultar, minimizar y esperar la respuesta: aviso, punto blanco y anuncio del lector de pantalla.
 9. Tab por todos los botones (anillo de foco) y movimiento reducido del sistema (sin animaciones).
-10. Preguntas frecuentes (`feature/faq`) → `desktop-expandido-vacio`, `desktop-widget-Afaq` y `mobile-faq`: lista vacía, elegir, chips, "Ver todas", panel lateral, "Preguntar sobre esto" y su referencia.
+10. Preguntas frecuentes → `desktop-expandido-vacio`, `desktop-widget-Afaq` y `mobile-faq`: lista vacía, elegir, chips, "Ver todas", panel lateral, "Preguntar sobre esto" y su referencia.
 
 ## Fuera de alcance
 

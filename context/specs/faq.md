@@ -2,11 +2,11 @@
 
 - **Estado:** en curso: etapas 1 (modelo, API y contexto para n8n; workflow publicado) y 2 (backoffice) implementadas y probadas; etapa 3 (chat) implementada, falta probarla en el navegador; backoffice rehecho con panel de posiciones y borrado lógico (D-027), falta probarlo en el navegador; etapa 4 (sugerencias) implementada, falta probarla con el sistema levantado y calibrar el umbral
 - **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-30T22:30-03:00
-- **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-027, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
+- **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-027, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md`
 
 ## Objetivo
 
-El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta al instante y puede seguir preguntando sobre ella. El administrador las gestiona en el backoffice y, con la función activada, recibe propuestas armadas a partir de las consultas reales, que revisa antes de activarlas. Es una **propuesta para el cliente** (no tiene RF en el SRS): se construye en `feature/faq` sin afectar el MVP de `dev`.
+El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta al instante y puede seguir preguntando sobre ella. El administrador las gestiona en el backoffice y, con la función activada, recibe propuestas armadas a partir de las consultas reales, que revisa antes de activarlas. Es una **propuesta para el cliente** (no tiene RF en el SRS): se construyó en una rama aparte, sin afectar el MVP, y se integra en `dev` por PR.
 
 ## Contexto
 
