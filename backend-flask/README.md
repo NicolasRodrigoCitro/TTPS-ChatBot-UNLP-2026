@@ -1,6 +1,6 @@
 # Backend Flask
 
-Backoffice para administradores y API interna del sistema: autenticación, administradores, carga de documentos (fragmentado, embeddings e indexado en Qdrant), conversaciones (RF 07 a RF 11), estado de servicios y modo pausa. También la API pública de chat para el frontend (contrato en [`context/specs/backend-api-chat.md`](../context/specs/backend-api-chat.md)).
+Backoffice para administradores y API interna del sistema: autenticación, administradores, carga de documentos (fragmentado, embeddings e indexado en Qdrant), conversaciones (RF 07 a RF 11), estado de servicios y modo pausa. En la rama `feature/faq`, además, preguntas frecuentes y sus sugerencias. También la API pública de chat para el frontend (contrato en [`context/specs/backend-api-chat.md`](../context/specs/backend-api-chat.md)).
 
 La documentación general (arquitectura, Docker, n8n, variables de entorno) está en el [README de la raíz](../README.md).
 
@@ -77,3 +77,20 @@ curl -X POST "http://localhost:6333/collections/docs/points/delete?wait=true" \
 ### Contenido repetido
 
 Al subir un documento, el backoffice rechaza el contenido que ya está indexado (huella del texto en `metadata.content_fingerprint` y comparación de los fragmentos más largos), y la búsqueda descarta los fragmentos con el mismo texto (`src/utils/document_dedup.py`). Una versión nueva muy parecida a la anterior (por ejemplo, la propuesta del año siguiente con las mismas secciones largas) también se rechaza: hay que eliminar antes la anterior.
+
+## Preguntas frecuentes (rama `feature/faq`)
+
+Spec: [`context/specs/faq.md`](../context/specs/faq.md). Las tablas `faqs` y `faq_consultas` no las crea una base existente: las crea este comando, que no borra nada ni toca otras tablas. También agrega las columnas nuevas de `faqs` si faltan (D-027), así que se vuelve a ejecutar tras actualizar la rama.
+
+```bash
+docker compose exec flask flask --app app.py create-faq-tables
+```
+
+- **Backoffice:** sección "Preguntas frecuentes" (`/faq/`): panel de 6 posiciones, listado con selección múltiple, activar, desactivar y eliminar (lógico).
+- **Sugerencias** (US #22): se activan en "Pausa del sistema" y se piden en "Preguntas frecuentes → Sugerencias". Agrupan las consultas de un rango con embeddings de Ollama. El umbral de similitud (`FAQ_SUGGESTION_SIMILARITY`, 0.80) se calibra con:
+
+```bash
+docker compose exec flask python scripts/calibrar_sugerencias_faq.py
+```
+
+La lista de malas palabras que excluyen una consulta está en `src/core/faq/malas_palabras.txt`.

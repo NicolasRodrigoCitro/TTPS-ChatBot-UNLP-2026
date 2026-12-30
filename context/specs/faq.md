@@ -6,15 +6,15 @@
 
 ## Objetivo
 
-El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta al instante y puede seguir preguntando sobre ella. El administrador las gestiona en el backoffice y, con la función activada, recibe propuestas armadas a partir de las consultas reales, que revisa antes de publicar. Es una **propuesta para el cliente** (no tiene RF en el SRS): se construye en `feature/faq` sin afectar el MVP de `dev`.
+El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta al instante y puede seguir preguntando sobre ella. El administrador las gestiona en el backoffice y, con la función activada, recibe propuestas armadas a partir de las consultas reales, que revisa antes de activarlas. Es una **propuesta para el cliente** (no tiene RF en el SRS): se construye en `feature/faq` sin afectar el MVP de `dev`.
 
 ## Contexto
 
-- No hay código de preguntas frecuentes. El frontend viejo (`1ba421c`, `ec590f3`) apuntaba al mock y se borró en D-009: solo sirve de referencia visual.
+- Al escribir la spec no había código de preguntas frecuentes. El frontend viejo (`1ba421c`, `ec590f3`) apuntaba al mock y se borró en D-009: solo sirve de referencia visual.
 - **Datos:** `Mensaje` (`autor`, `contenido`, `fecha_hora`, `conversacion_id`) guarda todas las consultas; `SystemConfig` con `get_config`/`set_config` (`core/config_service.py`) guarda la configuración del sistema (la usa la pausa, `system_controller.py`).
 - **Esquema:** sin migraciones; `reset-db` hace `drop_all` + `create_all` y siembra datos (`core/database.py`).
 - **Agente:** `agent_client.ask_agent(message, session_id)`; la memoria de n8n es `Simple Memory` (en memoria, por `sessionId`, ventana de 6 y hasta 1500 tokens, D-023): **no lee la base de Flask**. Una salvaguarda descarta las respuestas con datos que no salieron de una herramienta (D-022, D-024): ver [Decisiones abiertas](#decisiones-abiertas).
-- **Embeddings:** `utils/embeddings.py`, solo con Ollama (`nomic-embed-text`, D-022), que pide un prefijo por rol (`document` o `query`): para comparar consultas entre sí, el mismo en todas. `numpy` está disponible (transitiva de `qdrant-client`); si se importa directamente, declararla en `pyproject.toml`.
+- **Embeddings:** `utils/embeddings.py`, solo con Ollama (`nomic-embed-text`, D-022), que pide un prefijo por rol (`document` o `query`): para comparar consultas entre sí, el mismo en todas. `numpy` venía como transitiva de `qdrant-client`; las sugerencias la importan, así que quedó declarada en `pyproject.toml`.
 - **Backoffice:** patrón de `document_controller.py` (blueprint + `login_required` + Jinja + `flash`), barra lateral en `base.html` (`partials/_sidebar.html` no se usa).
 - **Mockups:** `desktop-widget-Afaq` (hoja inferior en el widget), `desktop-expandido-*` (panel lateral), `mobile-faq`; chip en `identidad.md`.
 
@@ -36,8 +36,8 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 ### API pública (se suma a `/api/v1/chat`, mismas reglas de errores y CORS)
 
-- `GET /api/v1/chat/faqs` → `200 {"faqs": [{"id", "question", "answer"}]}` (publicadas, por orden, máx. 6).
-- `POST /api/v1/chat/faqs/<id>/ask` con `{"conversation_id": uuid | null}` → `200` con la misma forma que el envío de mensajes (`conversation_id` y los dos mensajes). Errores: `404 faq_not_found` (inexistente o no publicada), `404 conversation_not_found`, `400` de validación.
+- `GET /api/v1/chat/faqs` → `200 {"faqs": [{"id", "question", "answer"}]}` (activas y no eliminadas, por posición, máx. 6).
+- `POST /api/v1/chat/faqs/<id>/ask` con `{"conversation_id": uuid | null}` → `200` con la misma forma que el envío de mensajes (`conversation_id` y los dos mensajes). Errores: `404 faq_not_found` (inexistente, inactiva o eliminada), `404 conversation_not_found`, `400` de validación.
 - `POST /api/v1/chat/messages` suma `faq_id` opcional, y todos los mensajes, el campo `faq_id` (`null` si no vienen de una pregunta frecuente). Detalle en `backend-api-chat.md`, secciones 1, 2, 5 y 6.
 
 ### Backoffice (US #19)
@@ -72,7 +72,7 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 
 ## Criterios de aceptación
 
-- [x] `GET /faqs` devuelve solo las publicadas, por orden y como mucho 6.
+- [x] `GET /faqs` devuelve solo las activas (no eliminadas), por posición y como mucho 6.
 - [x] Con 6 activas, el backoffice no activa una séptima (lo dice); en el panel, reemplazar una sí.
 - [x] `POST /faqs/<id>/ask` sin conversación crea una y guarda el par marcado; con una conversación dada de baja → `404 conversation_not_found`; con una pregunta inactiva o eliminada → `404 faq_not_found`. No llama a n8n.
 - [x] Con "Preguntar sobre esto" (`faq_id`), la consulta llega a n8n con la pregunta y la respuesta guardadas en la conversación; la siguiente sin `faq_id`, no. Un `faq_id` que no se eligió en la conversación → `400` y no se guarda nada.
@@ -86,10 +86,10 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 
 ## Diseño
 
-- **Backend:** `core/faq/` (modelo y, en la etapa 4, agrupado; el servicio del chat está en `chat_service.py`), `web/controllers/faq_controller.py` (backoffice), rutas públicas en `chat_api_controller.py`, contexto para n8n en `chat_service.py`.
+- **Backend:** `core/faq/` (modelo en `faq.py`; filtros y agrupado en `suggestions.py`; el servicio del chat está en `chat_service.py`), `web/controllers/faq_controller.py` (backoffice, con `static/scripts/faq_positions.js`), `web/controllers/faq_suggestion_controller.py` (sugerencias), rutas públicas en `chat_api_controller.py`, contexto para n8n en `chat_service.py`.
 - **Marca en el mensaje:** tabla aparte `faq_consultas(mensaje_id, faq_id)`, una fila por cada mensaje del par (con referencia a `mensajes.id`), que `create_all` crea sin tocar las tablas existentes. Alembic queda para después de integrar esta rama (D-017); entonces se podrá pasar a una columna `mensaje.faq_id`.
 - **Creación de tablas:** el comando `create-faq-tables` hace `create_all` solo de `faqs` y `faq_consultas` y saltea las que existen, y agrega `faqs.fecha_eliminacion` si falta (`ADD COLUMN IF NOT EXISTS`, D-027); no borra nada ni toca otras tablas. Lo ejecuta Pedro. En una instalación nueva, el reinicio de la base también las crea.
-- **Agrupado:** coseno sobre embeddings con un umbral configurable y agrupado voraz en `numpy`. El umbral depende del modelo de embeddings: se calibra con datos de prueba.
+- **Agrupado:** coseno sobre embeddings con un umbral configurable y agrupado voraz en `numpy`. El umbral depende del modelo de embeddings: se calibra con `scripts/calibrar_sugerencias_faq.py`.
 - **Frontend:** llamadas en `ChatApiService` y estado en `ChatStore` (lista, elegir, referencia de "Preguntar sobre esto"); lista, chips, hoja y panel en la plantilla de `ChatPage`; marca y botón en `MessageComponent`; estilos en `theme/assistant.scss`.
 - **Descartado:** que el modelo lea todas las consultas y escriba las preguntas (no alcanza con un modelo de 3 o 4B, y el texto de los estudiantes entraría al prompt del generador); tarea en segundo plano para generar todo junto (no hay cola: la respuesta se pide por grupo, con un tiempo de espera como el del chat).
 
@@ -102,7 +102,7 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 - [x] Backoffice rehecho (D-027): Activa/Inactiva, panel de posiciones, selección múltiple, borrado lógico. Tests de rutas; prueba en el navegador pendiente.
 - [ ] Frontend: lista, chips, "Ver todas", panel, elegir pregunta, "Preguntar sobre esto". Tests Vitest; prueba en el navegador (escritorio y móvil).
 - [x] Sugerencias: interruptor (pausa y estado), filtros, agrupado, respuesta propuesta. Tests del filtrado y del agrupado con embeddings falsos. Falta probar con Ollama y n8n, y calibrar el umbral.
-- [ ] Documentación: `backend-api-chat.md` (endpoints nuevos), `frontend-chat.md`, decisiones, `estado.md`.
+- [x] Documentación: `backend-api-chat.md` (endpoints nuevos), `frontend-chat.md`, decisiones, `estado.md`, READMEs (raíz y `backend-flask`), referencias y trazabilidad.
 
 ## Fuera de alcance
 
@@ -150,7 +150,7 @@ Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedi
 - Sin CSRF, como el resto del backoffice: deuda anotada en `estado.md` (US #20).
 - La barra lateral real está en `base.html`; `partials/_sidebar.html` no se usa.
 - **Sin probar en el navegador:** la sección con el sistema levantado.
-- **Límite aceptado:** dos administradores que publican a la vez pueden dejar 7 publicadas; la API igual muestra 6.
+- **Límite aceptado:** dos administradores que publican a la vez pueden dejar 7 publicadas; la API igual muestra 6. (Reemplazado por D-027: ahora gana el último que guarda posiciones.)
 
 ### Etapa 1 (2026-12-29)
 

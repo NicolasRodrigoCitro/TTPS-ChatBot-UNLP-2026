@@ -22,6 +22,7 @@ Si una fuente de menor rango contradice a una de mayor rango, no se resuelve en 
 | Guía visual | [diseno/guia-visual.png](diseno/guia-visual.png) | Drive /Identidad | Paleta, tipografía, íconos y componentes (original) |
 | Identidad (texto) | [diseno/identidad.md](diseno/identidad.md) | Transcripción de la guía visual | Versión consultable de la guía; si difiere, manda la imagen |
 | Mockups | [diseno/mockups/](diseno/mockups/) | Drive /Mockups | Pantallas de referencia del chat, en `desktop-*` y `mobile-*` |
+| Propuestas | [diseno/propuestas/](diseno/propuestas/) | Elaboración propia (agente) | Mockups HTML de cambios acordados con Pedro: `faq-backoffice.html` (backoffice de preguntas frecuentes, D-027; se eligió la alternativa B, con correcciones que el archivo no refleja) |
 
 ## Mockups
 

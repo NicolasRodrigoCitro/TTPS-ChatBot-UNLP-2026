@@ -34,6 +34,7 @@ Administrador ─► backoffice (Flask/Jinja) ─────┤                
 | Frontend                       | Chat contra la API real de `backend-flask`: envío, procesando, cancelar, errores con Reintentar, Markdown, recuperación de la conversación (24 h en el dispositivo), nueva conversación, botón flotante, widget, pantalla completa, móvil e identidad visual. Spec: [`context/specs/frontend-chat.md`](context/specs/frontend-chat.md) |
 | `backend-flask`                | Backoffice con login, administradores, carga de documentos (fragmentado, embeddings, Qdrant), estado de servicios y modo pausa. API pública de chat en `/api/v1/chat` (US #16): enviar, recuperar, cancelar y cerrar. Contrato: [`context/specs/backend-api-chat.md`](context/specs/backend-api-chat.md)                               |
 | Conversaciones (RF 07 a RF 11) | Modelos, listado con filtros y favoritos, detalle y título automático                                                                                                                                                                                                                                          |
+| Preguntas frecuentes (`feature/faq`) | Propuesta para el cliente, sin RF: lista, chips y "Preguntar sobre esto" en el chat; backoffice con panel de posiciones; sugerencias a partir de las consultas reales. Spec: [`context/specs/faq.md`](context/specs/faq.md) |
 | n8n                            | Workflow activo `chatbot_unlp_v9.3.json` (en n8n: "Ingesta Universal PDFs - Optimizado"): agente con Ollama, memoria de los últimos turnos por `sessionId` (hasta 1500 tokens), 9 herramientas y una salvaguarda contra datos inventados (D-022 a D-024). Se configura según [Configurar n8n](#configurar-n8n) |
 
 El estado detallado, el siguiente paso y los problemas conocidos están en [`context/estado.md`](context/estado.md).
@@ -70,6 +71,7 @@ cp .env.example .env
 | `N8N_HOST`, `N8N_URL`, `N8N_WEBHOOK_ASK` | Conexión de Flask con n8n. `N8N_WEBHOOK_ASK` es el webhook del agente, el único que usa la API de chat: `http://n8n:5678/webhook/chatbot-unlp` |
 | `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL`      | Opcional, inferencia local. `OLLAMA_MODEL` decide el modelo del agente: usar `qwen3:4b-instruct-2507-q4_K_M`, no `qwen3:4b` (D-020). Ver [Modelo de IA: CPU o GPU](#modelo-de-ia-cpu-o-gpu) |
 | `OLLAMA_NUM_PARALLEL` | Opcional, consultas que atiende a la vez cada modelo (1 por defecto; las demás esperan). Cada una reserva su propio contexto en memoria: subirlo solo si sobra |
+| `FAQ_SUGGESTION_SIMILARITY`, `FAQ_SUGGESTION_MIN_CONVERSATIONS` | Opcional, solo en `feature/faq`: umbral de similitud (0.80) y mínimo de conversaciones (3) de las sugerencias de preguntas frecuentes. Ver `backend-flask/README.md` |
 | `TAIGA_API_URL`, `TAIGA_USERNAME`, `TAIGA_PASSWORD`         | Opcional, solo para el MCP de Taiga de los agentes                                                                                                                                        |
 
 `.env` está en `.gitignore`: nunca se versiona (RNF 03).
@@ -196,6 +198,7 @@ docker compose up -d                       # en segundo plano
 docker compose logs -f flask               # logs de un servicio
 docker compose exec flask python -m src.core.test_carga_db   # cargar conversaciones de ejemplo
 docker compose up --build flask            # reconstruir Flask tras cambios
+docker compose exec flask flask --app app.py create-faq-tables   # feature/faq: tablas de preguntas frecuentes, sin borrar nada
 docker compose down                        # parar los servicios base
 docker compose --profile "" --profile llm down   # parar todo, con Ollama (o --profile llm-gpu)
 docker compose stop ollama                 # parar Ollama (ollama-gpu con el perfil llm-gpu)

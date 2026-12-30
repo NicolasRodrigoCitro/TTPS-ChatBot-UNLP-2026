@@ -252,18 +252,18 @@
 
 ## D-016: Preguntas frecuentes como propuesta, registradas en la conversación
 
-- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente
+- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (el punto 3 lo modificó D-026; el 2 y el 4, D-027 y la revisión del 2026-12-30)
 - **Contexto:** Con el MVP estable se retoman las preguntas frecuentes (D-003, D-009). La gestión desde el backoffice no estaba definida, y Pedro propuso que un agente arme las preguntas a partir de las consultas reales. Spec: `specs/faq.md`.
 - **Decisión:**
   1. **Dos etapas, como propuesta para el cliente** (no hay RF en el SRS), en la rama `feature/faq`. Primero, la carga manual en el backoffice (US #18, #19). Después, las sugerencias a partir de las consultas reales (US #22).
-  2. **Modelo:** cada pregunta frecuente tiene estado (`BORRADOR`, `PUBLICADA`, `INACTIVA`), origen (`MANUAL`, `SUGERIDA`) y orden numérico. No se borra: se desactiva. El chat muestra como mucho 6 publicadas, y el backoffice no deja publicar una séptima.
+  2. **Modelo:** cada pregunta frecuente tiene estado (`BORRADOR`, `PUBLICADA`, `INACTIVA`), origen (`MANUAL`, `SUGERIDA`) y orden numérico. No se borra: se desactiva. El chat muestra como mucho 6 publicadas, y el backoffice no deja publicar una séptima. **Modificado por D-027:** estados Activa e Inactiva, `orden` = posición 1 a 6 elegida en un panel, y eliminar (lógico).
   3. **Elegir una pregunta frecuente se registra en la conversación**, como un par pregunta y respuesta marcado, sin consultar al modelo. Si la última respuesta es de una pregunta frecuente, Flask agrega en la consulta siguiente, solo en lo que envía a n8n, el contexto de esa pregunta y su respuesta, porque la memoria de n8n no lee la base de Flask. Reemplaza la regla 3 de la US #18 y lo que decía D-003.2 ("no se guardan en la conversación").
   4. **Bienvenida:** ~~burbuja fija del asistente al inicio, que no se guarda~~. **Revisado (2026-12-30, Pedro):** sin burbuja de saludo; la conversación vacía mantiene "¿En qué puedo ayudarte?" (D-004.3) con la lista, y al elegir una pregunta el hilo empieza con la del estudiante.
   5. **Sugerencias:**
      - Hay un interruptor en la página de pausa, visible en el estado del sistema y apagado por defecto. Se generan solo a pedido de un administrador.
      - Las consultas se agrupan por similitud de embeddings, sin modelo de lenguaje, con filtros fijos: datos personales detectables, malas palabras, consultas cortas y consultas que vienen de una pregunta frecuente. Un grupo es frecuente si reúne al menos 3 conversaciones distintas.
      - La respuesta propuesta la redacta el agente actual, por grupo y a pedido.
-     - Todo queda en borrador hasta que un administrador lo revise, lo edite y lo publique.
+     - Todo queda en borrador hasta que un administrador lo revise, lo edite y lo publique (con D-027: inactiva hasta que la active).
   6. **Sin Alembic por ahora (D-017):** la marca de pregunta frecuente va en una tabla aparte (`faq_consulta`), que se crea sin tocar las tablas existentes.
 - **Alternativas descartadas:**
   - Que el modelo lea todas las consultas y escriba las preguntas: no alcanza con `llama3.2` 3B, y el texto de los estudiantes entraría al prompt del generador.

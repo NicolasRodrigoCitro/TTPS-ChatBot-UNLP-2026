@@ -106,7 +106,7 @@ Respuesta `200`:
 ### 5. Preguntas frecuentes — `GET /api/v1/chat/faqs` (D-016)
 
 - Respuesta `200`: `{ "faqs": [ { "id": 7, "question": "…", "answer": "texto en Markdown" } ] }`.
-- Solo las publicadas, por `orden` y luego por `id`, como mucho 6. Sin ninguna: `{ "faqs": [] }`.
+- Solo las activas y no eliminadas, por `orden` (su posición en el panel del backoffice, D-027) y luego por `id`, como mucho 6. Sin ninguna: `{ "faqs": [] }`.
 - El frontend ya tiene la respuesta, pero no la muestra sin pasar por la sección 6: así queda registrada.
 
 ### 6. Elegir una pregunta frecuente — `POST /api/v1/chat/faqs/<faq_id>/ask` (D-016.3)
@@ -122,7 +122,7 @@ Respuesta `200`:
 |---|---|---|---|---|
 | `invalid_request` | 400 | JSON inválido, falta `message` o `request_id`, tipos o UUID mal formados, `faq_id` que no se eligió en la conversación; también rutas inexistentes (404), métodos no permitidos (405) y cuerpos de más de 16 KiB (413) de la API | "No pudimos procesar tu consulta en este momento." | No |
 | `invalid_message` | 400 | `message` vacío tras recortar o de más de 1000 caracteres | Igual que el anterior (el frontend ya lo impide, D-004) | No |
-| `faq_not_found` | 404 | La pregunta frecuente elegida ya no está publicada | "No pudimos procesar tu consulta en este momento."; vuelve a pedir el listado (sección 5) | No |
+| `faq_not_found` | 404 | La pregunta frecuente elegida ya no está activa o se eliminó | "Esa pregunta frecuente ya no está disponible. Elige otra o escribe tu consulta."; vuelve a pedir el listado (sección 5) | No |
 | `conversation_not_found` | 404 | `conversation_id` inexistente | Ninguno: olvida el ID; en `GET` muestra la conversación vacía; en `POST` reenvía la consulta sin `conversation_id`, sin mostrar error (D-008.3) | — |
 | `request_cancelled` | 409 | La consulta se canceló mientras esperaba a n8n | Ninguno (el frontend ya muestra "abortada") | — |
 | `agent_timeout` | 504 | n8n no respondió en `N8N_TIMEOUT_SECONDS` | "No pudimos procesar tu consulta en este momento." (US #3 esc. 2) | Sí |
