@@ -133,7 +133,7 @@ Paleta, tipografía e íconos: `referencias/diseno/identidad.md`. Pantallas: `re
 
 `npm run lint`, `npm test` y `npm run build` desde `frontend/`. Las preguntas frecuentes tienen sus tests en `chat-store.faq.spec.ts` y `chat.page.faq.spec.ts`. Los tests cubren la tabla de errores, el vencimiento del ID, cada caso de la API en `ChatStore`, el Markdown y su sanitizado, la vista y el botón flotante. No tienen test propio los casos de minimizar durante un `404` con reenvío ni durante los 6 minutos agotados (misma lógica: aceptado).
 
-Pedro probó en el navegador (2026-12-17) el chat, la recuperación, los errores, el widget, móvil, foco y Escape.
+Pedro probó en el navegador (2026-12-17) el chat, la recuperación, los errores, el widget, móvil, foco y Escape. El 2026-12-30, las preguntas frecuentes: lista vacía, elegir, chips, "Ver todas", panel lateral, "Preguntar sobre esto" y su referencia.
 
 ### Sin probar
 
@@ -148,7 +148,6 @@ En el navegador, con el sistema levantado, en escritorio (≥ 1280 px) y móvil 
 7. Minimizar con conversación → `desktop-boton-en-curso` / `mobile-minimizado`.
 8. Consultar, minimizar y esperar la respuesta: aviso, punto blanco y anuncio del lector de pantalla.
 9. Tab por todos los botones (anillo de foco) y movimiento reducido del sistema (sin animaciones).
-10. Preguntas frecuentes → `desktop-expandido-vacio`, `desktop-widget-Afaq` y `mobile-faq`: lista vacía, elegir, chips, "Ver todas", panel lateral, "Preguntar sobre esto" y su referencia.
 
 ## Fuera de alcance
 

@@ -22,16 +22,15 @@
 ## Siguiente paso
 
 1. **Integrar las preguntas frecuentes en `dev`** (PR) y eliminar la rama. El workflow del repositorio es el publicado en n8n (2026-12-30). "Preguntar sobre esto" y la respuesta propuesta ya se probaron en el chat y en el backoffice.
-2. De las preguntas frecuentes queda (quien actualice una instalación existente, ver `README.md`):
-   - calibrar el umbral de las sugerencias con `scripts/calibrar_sugerencias_faq.py`;
-   - probar en el navegador el backoffice rehecho (D-027), el chat y las sugerencias (ver "Sin probar").
-3. Después, Alembic y el despliegue unificado (D-017).
+   - [x] Umbral de las sugerencias calibrado (2026-12-30).
+   - [x] Backoffice rehecho (D-027), chat y sugerencias probados en el navegador (2026-12-30).
+   - Quien actualice una instalación existente: ver `README.md`.
+2. Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar
 
 - **Agente:** perfil `llm` (CPU), donde un historial lleno puede superar el contexto (D-023).
 - **Frontend, en el navegador:** ajustes de D-011, identidad visual (D-014) y aviso de respuesta sin ver (D-015). Las listas están en la spec.
-- **Preguntas frecuentes, en el navegador**: el backoffice rehecho (panel, selección, modales; `specs/faq.md`, Cierre), todo el chat (`frontend-chat.md`, "Sin probar", punto 10) y las sugerencias (`specs/faq.md`, Cierre, etapa 4).
 - **API de chat, con el sistema levantado:** validaciones, CORS y tiempo agotado con `curl`.
 
 ## Pendientes

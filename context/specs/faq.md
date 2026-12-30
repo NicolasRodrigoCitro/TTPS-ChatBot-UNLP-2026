@@ -1,6 +1,6 @@
 # Preguntas frecuentes: chat, backoffice y sugerencias
 
-- **Estado:** en curso: etapas 1 (modelo, API y contexto para n8n; workflow publicado) y 2 (backoffice) implementadas y probadas; etapa 3 (chat) implementada, falta probarla en el navegador; backoffice rehecho con panel de posiciones y borrado lógico (D-027), falta probarlo en el navegador; etapa 4 (sugerencias) implementada, falta probarla con el sistema levantado y calibrar el umbral
+- **Estado:** implementada y probada con el sistema levantado (2026-12-30): modelo, API y contexto para n8n, backoffice (D-027), chat y sugerencias
 - **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-30T22:30-03:00
 - **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-027, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md`
 
@@ -81,8 +81,8 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 - [x] Sin burbuja de saludo: la conversación vacía muestra "¿En qué puedo ayudarte?" y la lista; al recuperar la conversación, el par de la pregunta frecuente aparece en su lugar.
 - [x] El backoffice crea, edita, activa, desactiva y elimina (lógico), de a una o varias; ordena en el panel y en el formulario; sin pregunta o respuesta no guarda y dice qué falta; sin sesión redirige al login.
 - [x] Con el interruptor apagado no se pueden pedir sugerencias, y el estado del sistema lo muestra.
-- [x] Con consultas de prueba (3 conversaciones parecidas, 1 con un correo, 1 desde una pregunta frecuente), se forma un grupo de 3 sin las excluidas; con menos de 3, se informa que no hay grupos. (Con embeddings falsos; con Ollama, sin probar.)
-- [x] La respuesta propuesta crea una `SUGERIDA` inactiva y no aparece en el chat hasta activarse; con n8n caído, se ve el aviso. (Con el agente falso; con n8n, sin probar.)
+- [x] Con consultas de prueba (3 conversaciones parecidas, 1 con un correo, 1 desde una pregunta frecuente), se forma un grupo de 3 sin las excluidas; con menos de 3, se informa que no hay grupos. (Tests con embeddings falsos; con Ollama, probado por el usuario.)
+- [x] La respuesta propuesta crea una `SUGERIDA` inactiva y no aparece en el chat hasta activarse; con n8n caído, se ve el aviso. (Tests con el agente falso; con n8n, probado por el usuario.)
 
 ## Diseño
 
@@ -101,7 +101,7 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 - [x] Backoffice: CRUD y barra lateral. Tests de rutas (login, validación, límite de 6).
 - [x] Backoffice rehecho (D-027): Activa/Inactiva, panel de posiciones, selección múltiple, borrado lógico. Tests de rutas; prueba en el navegador pendiente.
 - [ ] Frontend: lista, chips, "Ver todas", panel, elegir pregunta, "Preguntar sobre esto". Tests Vitest; prueba en el navegador (escritorio y móvil).
-- [x] Sugerencias: interruptor (pausa y estado), filtros, agrupado, respuesta propuesta. Tests del filtrado y del agrupado con embeddings falsos. Falta probar con Ollama y n8n, y calibrar el umbral.
+- [x] Sugerencias: interruptor (pausa y estado), filtros, agrupado, respuesta propuesta. Tests del filtrado y del agrupado con embeddings falsos. Probado con Ollama y n8n, y umbral calibrado (2026-12-30).
 - [x] Documentación: `backend-api-chat.md` (endpoints nuevos), `frontend-chat.md`, decisiones, `estado.md`, READMEs (raíz y `backend-flask`), referencias y trazabilidad.
 
 ## Fuera de alcance
@@ -140,8 +140,8 @@ Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedi
 - `pytest`: 233 pasan (55 nuevos en `tests/test_faq_suggestions.py`, entre ellos el escenario del criterio completo: filtros, agrupado con embeddings falsos, rango de fechas en hora de Argentina, exclusión de las consultas de preguntas frecuentes y del bot, interruptor y estado, página, aviso sin Ollama, escapado, propuesta con el agente falso, agente caído, respuesta demasiado larga, validación y origen).
 - **Dependencia:** `numpy` declarada en `pyproject.toml` (ya estaba en `poetry.lock` por `qdrant-client`; el lock solo cambió su hash).
 - **Variables nuevas** en `docker-compose.yml`, con valores por defecto: `FAQ_SUGGESTION_SIMILARITY` y `FAQ_SUGGESTION_MIN_CONVERSATIONS`.
-- **Umbral sin calibrar:** 0.80 es una estimación. `scripts/calibrar_sugerencias_faq.py` compara pares parecidos y distintos con Ollama y sugiere un valor.
-- **Sin probar con el sistema levantado:** embeddings reales, la respuesta del agente (tiempo y contenido, incluido el mensaje de "no pude verificar" de la salvaguarda), la página en el navegador.
+- **Umbral calibrado por el usuario (2026-12-30).** El valor por defecto del repositorio es 0.80 (`FAQ_SUGGESTION_SIMILARITY`). `scripts/calibrar_sugerencias_faq.py` compara pares parecidos y distintos con Ollama y sugiere un valor.
+- **Probado por el usuario con el sistema levantado (2026-12-30):** embeddings reales, la respuesta del agente (tiempo y contenido, incluido el mensaje de "no pude verificar" de la salvaguarda), la página en el navegador.
 - Revisión: el filtro de datos personales ya no descarta fechas ni montos con `$`; fechas fuera de 2000–2999 se rechazan (antes daban `500`); un error de la propuesta vuelve siempre a la página de sugerencias (no al `Referer`); el interruptor avisa si no se pudo guardar; se valida que lleguen tantos embeddings como textos.
 - **Límites aceptados:** el pedido de respuesta espera al agente hasta el tiempo del chat (350 s) con la página cargando; los embeddings se piden en lotes de 32 con 120 s cada uno y sin tope global, así que un rango con miles de consultas puede tardar minutos; un grupo ya convertido en pregunta frecuente sigue apareciendo mientras haya consultas en el rango (no se compara con las existentes).
 
@@ -151,7 +151,7 @@ Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedi
 - `faq_positions.js` y el script del listado, probados fuera del navegador (jsdom) sobre las páginas que genera Flask: elegir y reemplazar, mover, sacar, descartar, aviso de cambios, la pregunta que se edita con su texto en vivo, barra de selección y los dos modales con sus campos `ids`.
 - **Hay que ejecutar `create-faq-tables` otra vez** en la base de Docker: agrega `fecha_eliminacion`. Sin eso fallan con `500` la sección del backoffice y también `GET /faqs` y `POST /faqs/<id>/ask` (el chat oculta las preguntas frecuentes).
 - Revisión: un arrastre cancelado ya no deja una elección pendiente; el foco se conserva al redibujar el panel; casilleros y preguntas son `div role="button"` (Firefox no arrastra `<button>`); desactivar cuenta solo las que estaban activas; un error del formulario conserva lo movido en el panel; el aviso "Está activa" mira si ocupa una posición; la API filtra también `fecha_eliminacion`.
-- **Sin probar en el navegador:** arrastrar y soltar real (también en Firefox), foco y teclado, el aspecto del panel en escritorio y en el ancho del formulario.
+- **Probado por el usuario con el sistema levantado (2026-12-30):** arrastrar y soltar real (también en Firefox), foco y teclado, el aspecto del panel en escritorio y en el ancho del formulario.
 - **Aceptado:** los cambios del panel sin guardar se pierden al salir de la página sin aviso.
 - **Límite aceptado:** dos administradores que guardan posiciones a la vez: gana el último.
 
@@ -160,14 +160,14 @@ Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedi
 - `npm run lint`, `npm test` (115 tras quitar la bienvenida; eran 116: 89 anteriores y 27 nuevos en `chat-store.faq.spec.ts` y `chat.page.faq.spec.ts`) y `npm run build` pasan. Los dos tests de vista existentes ahora descartan el pedido de preguntas frecuentes antes de `verify()`; sus aserciones no cambiaron.
 - **Bienvenida (decidido por Pedro, 2026-12-30):** se quitó la burbuja de saludo; queda "¿En qué puedo ayudarte?" (D-004.3). `mobile-faq` y `desktop-widget-Afaq` la muestran: en eso no se siguen. Tests: 115.
 - Revisión: la hoja deja inerte lo de atrás y devuelve el foco al cerrarse; si la conversación se pierde (D-008.3), los pares viejos dejan de ofrecer "Preguntar sobre esto"; elegir otra pregunta quita la referencia; sin chips sobre una recuperación fallida; `faq_not_found` dice "Esa pregunta frecuente ya no está disponible. Elige otra o escribe tu consulta."
-- **Sin probar en el navegador:** ver `frontend-chat.md`, "Sin probar", punto 10.
+- **Probado por el usuario con el sistema levantado (2026-12-30):** lista vacía, elegir, chips, "Ver todas", panel lateral, "Preguntar sobre esto" y su referencia.
 
 ### Etapa 2 (2026-12-29)
 
 - `pytest`: 150 pasan (36 nuevos en `tests/test_faq_backoffice.py`): login en todas las rutas, validaciones, límite de 6, publicar y desactivar reflejado en `GET /api/v1/chat/faqs`, escapado y saltos de línea (`\r\n` se guarda como `\n`, para que el límite de 1000 coincida con el del navegador).
 - Sin CSRF, como el resto del backoffice: deuda anotada en `estado.md` (US #20).
 - La barra lateral real está en `base.html`; `partials/_sidebar.html` no se usa.
-- **Sin probar en el navegador:** la sección con el sistema levantado.
+- **Probado por el usuario con el sistema levantado (2026-12-30):** la sección en el navegador.
 - **Límite aceptado:** dos administradores que publican a la vez pueden dejar 7 publicadas; la API igual muestra 6. (Reemplazado por D-027: ahora gana el último que guarda posiciones.)
 
 ### Etapa 1 (2026-12-29)
@@ -180,4 +180,4 @@ Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedi
   - Sin `faq`, una muestra de cada grupo: B1 (también con la versión final, 497), D1, E1 (con reintento, como antes), F1 y H2 (mensaje de alcance). Todos aprobados.
   - **No se repitieron los 52 casos:** sin `faq` las instrucciones son idénticas (la expresión agrega un texto vacío) y `respaldoFaq` devuelve `false`, así que la salvaguarda decide igual que antes.
 - **Con el sistema levantado** (2026-12-29, Pedro): tras `create-faq-tables` en la base de Docker, `GET /faqs` devuelve `{"faqs": []}` y `POST /faqs/1/ask` con `{}` responde `faq_not_found`, como se esperaba con la tabla vacía. Que respondan sin error `500` confirma que las tablas existen.
-- **Sin probar con el sistema levantado:** elegir una pregunta publicada y "Preguntar sobre esto" de punta a punta. Se prueba con el backoffice (etapa 2) o el chat (etapa 3), cuando se puedan cargar preguntas.
+- **Probado por el usuario con el sistema levantado (2026-12-30):** elegir una pregunta publicada y "Preguntar sobre esto" de punta a punta.
