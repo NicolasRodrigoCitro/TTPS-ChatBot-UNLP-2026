@@ -21,7 +21,7 @@
 
 ## Siguiente paso
 
-1. **Reconstruir Flask** y probar de punta a punta "Preguntar sobre esto" y la respuesta propuesta (D-026, revisión; workflow publicado el 2026-12-30). Sin reconstruirlo, las sugerencias no envían `faq_draft`.
+1. **Publicar en n8n el borrador** en el que el reintento busca en los documentos (`specs/faq.md`, Cierre) y volver a pedir la respuesta propuesta desde el backoffice. "Preguntar sobre esto" ya se probó en el chat (2026-12-30).
 2. En `feature/faq`, las 4 etapas están implementadas. Para probarlas con el sistema levantado:
    - reconstruir Flask (dependencia `numpy` declarada) y volver a ejecutar `create-faq-tables`, que agrega `faqs.fecha_eliminacion` (sin ella fallan el backoffice, `GET /faqs` y `/ask`);
    - calibrar el umbral de las sugerencias con `scripts/calibrar_sugerencias_faq.py`;

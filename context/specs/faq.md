@@ -117,6 +117,14 @@ Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedi
 
 ## Cierre
 
+### Ajuste: respuesta propuesta que está en un documento (2026-12-30)
+
+- **Problema:** con "Tienes información sobre la enseñanza de mátematica en 2025?", el modelo decía que no había información sin buscar, también en el reintento (535 y 536). La salvaguarda lo descartaba y la propuesta quedaba vacía. En el chat pasaba lo mismo (537). El documento estaba cargado y la búsqueda lo encontraba (538 y 539).
+- **Cambio, solo en "Preparar reintento":** si la primera respuesta niega datos sin haber buscado y la pregunta es de lo que suele estar en un documento (enseñanza, evaluación, contenidos, bibliografía, "información sobre…"), el reintento pide buscar en los documentos, en la misma pregunta. En la nota interna sola no alcanzaba (540 a 542). No se pide si la pregunta nombra algo de otra herramienta ni si pide ignorar las instrucciones: después de una búsqueda, la salvaguarda da la respuesta por verificada.
+- **Resultados:** con la versión final, en el borrador (igual al archivo, sin publicar): esta pregunta como sugerencia (561) y en el chat (562), C2 (563), H2 (564) y F4 (565), aprobados. Con la versión anterior del pedido, que se agregaba en más casos: la sugerencia 4 de 4 (548 a 550 y 556), el chat (551), F6 (553), F1 (555), D4 (557), H1 (558), A2 (559) y "¿qué bibliografía usa?" después de F1 (560); una pregunta sin documento (becas, 554) responde que no hay información, sin inventar. El resto de los casos generales no se repitió: el cambio solo actúa en el reintento.
+- **Fuera de n8n** (Node): 40 de 40 casos, entre ellos los que encontró la revisión.
+- **Límite:** una pregunta que está en un documento, pero que no usa ninguna de esas palabras, puede seguir quedando sin propuesta.
+
 ### Ajuste: "Preguntar sobre esto" y respuesta propuesta (2026-12-30)
 
 - **Problema:** el modelo ignoraba la pregunta frecuente (ejecuciones 500 a 502), y la propuesta copiaba una indicación interna de la herramienta (499). Cambios en D-026, revisión del punto 3.
