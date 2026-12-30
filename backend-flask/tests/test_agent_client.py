@@ -108,3 +108,17 @@ def test_sends_faq_apart_from_the_message_only_when_given(config, n8n_url):
         {"message": "¿Y hasta cuándo?", "sessionId": "abc", "faq": faq},
         {"message": "Otra consulta", "sessionId": "abc"},
     ]
+
+
+def test_sends_faq_draft_only_when_asked(config, n8n_url):
+    # US #22: la respuesta propuesta se pide lista para publicar.
+    config(f"{n8n_url}/ok")
+    FakeN8n.received.clear()
+
+    ask_agent("¿Finales de Objetos 1?", "abc", faq_draft=True)
+    ask_agent("Otra consulta", "abc")
+
+    assert FakeN8n.received == [
+        {"message": "¿Finales de Objetos 1?", "sessionId": "abc", "faq_draft": True},
+        {"message": "Otra consulta", "sessionId": "abc"},
+    ]

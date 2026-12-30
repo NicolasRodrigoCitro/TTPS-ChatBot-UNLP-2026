@@ -54,8 +54,8 @@ def enabled(session):
 def agent(monkeypatch):
     calls = []
 
-    def fake(message, session_id, faq=None):
-        calls.append((message, session_id, faq))
+    def fake(message, session_id, faq=None, faq_draft=False):
+        calls.append((message, session_id, faq, faq_draft))
         return "Se hace en **SIU Guaraní**."
 
     monkeypatch.setattr(faq_suggestion_controller.agent_client, "ask_agent", fake)
@@ -339,8 +339,8 @@ def test_propose_creates_an_inactive_suggested_faq_with_a_new_session(client, se
     assert (faq.pregunta, faq.respuesta, faq.estado, faq.origen) == (
         "¿Cómo me inscribo?", "Se hace en **SIU Guaraní**.", "INACTIVA", "SUGERIDA")
     assert response.headers["Location"].endswith(f"/faq/{faq.id}/edit")
-    message, session_id, faq_context = agent[0]
-    assert message == "¿Cómo me inscribo?" and faq_context is None
+    message, session_id, faq_context, faq_draft = agent[0]
+    assert message == "¿Cómo me inscribo?" and faq_context is None and faq_draft is True
     uuid.UUID(session_id)
     client.post("/faq/suggestions/propose", data={"pregunta": "¿Cómo me inscribo?"})
     assert agent[1][1] != session_id
@@ -349,7 +349,7 @@ def test_propose_creates_an_inactive_suggested_faq_with_a_new_session(client, se
 
 @pytest.mark.parametrize("error", [AgentTimeout("lento"), AgentUnavailable("caído")])
 def test_agent_failure_offers_the_form_to_write_it_by_hand(client, session, admin, enabled, monkeypatch, error):
-    def fail(message, session_id, faq=None):
+    def fail(message, session_id, faq=None, faq_draft=False):
         raise error
 
     monkeypatch.setattr(faq_suggestion_controller.agent_client, "ask_agent", fail)

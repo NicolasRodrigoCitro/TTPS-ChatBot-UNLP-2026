@@ -96,10 +96,11 @@ def propose():
 
     try:
         # Sesión nueva: la memoria de n8n no mezcla esta consulta con ninguna conversación.
-        answer = agent_client.ask_agent(question, str(uuid.uuid4())).strip()
+        answer = agent_client.ask_agent(question, str(uuid.uuid4()), faq_draft=True).strip()
     except (AgentTimeout, AgentUnavailable) as error:
         current_app.logger.warning("Sugerencias: el agente no respondió: %s", error)
-        flash("El agente no respondió, así que no hay respuesta propuesta. Puedes escribirla a mano.", "warning")
+        flash("El agente no respondió o no pudo verificar los datos, así que no hay respuesta propuesta. "
+              "Puedes escribirla a mano.", "warning")
         return _manual_form(question, "")
 
     answer = answer.replace("\r\n", "\n")

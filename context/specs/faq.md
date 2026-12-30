@@ -1,7 +1,7 @@
 # Preguntas frecuentes: chat, backoffice y sugerencias
 
 - **Estado:** en curso: etapas 1 (modelo, API y contexto para n8n; workflow publicado) y 2 (backoffice) implementadas y probadas; etapa 3 (chat) implementada, falta probarla en el navegador; backoffice rehecho con panel de posiciones y borrado lógico (D-027), falta probarlo en el navegador; etapa 4 (sugerencias) implementada, falta probarla con el sistema levantado y calibrar el umbral
-- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-30T21:00-03:00
+- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-30T22:30-03:00
 - **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-027, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
 
 ## Objetivo
@@ -67,7 +67,7 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
   - Interruptor en la pausa del sistema (tarjeta propia, `POST /faq/suggestions/settings`) y estado "Activadas"/"Desactivadas" en el estado del sistema.
   - Consultas: mensajes `USUARIO` del rango sin fila en `faq_consultas`, de conversaciones activas o dadas de baja. Datos personales: correo, DNI (7 u 8 dígitos, con o sin puntos), teléfono (con característica, o local como `4555-1234`), legajo `12345/6` o "legajo" con número; antes se quitan las fechas (`15/03/2026`, `2026-03-15`, `15.03.2026`) y los montos con `$`. Ante la duda se descarta: `1.500.000` sin `$` cuenta como DNI. Malas palabras: `core/faq/malas_palabras.txt`, palabras completas sin tildes ni mayúsculas.
   - Agrupado: textos iguales (sin distinguir mayúsculas, tildes ni espacios extra) se embeben una vez; prefijo `clustering: ` de nomic-embed-text; voraz por centroide, empezando por los más repetidos; hasta 2000 textos distintos por pedido (si hay más, se avisa). Representativa: la más repetida y, a igualdad, la más cercana al centro. Umbral `FAQ_SUGGESTION_SIMILARITY` (0.80, entre 0 y 1) y mínimo `FAQ_SUGGESTION_MIN_CONVERSATIONS` (3, al menos 2), por variables de entorno.
-  - Respuesta propuesta: a la pregunta (editable, ≤ 200) se le pide al agente una respuesta con `sessionId` nuevo, sin guardar nada en conversaciones. Si llega bien, se crea inactiva y `SUGERIDA` y se abre su edición para revisarla. Si el agente falla, o la respuesta pasa de 1000 caracteres, se abre el formulario de nueva pregunta con lo que haya y origen `SUGERIDA`, para completarla o acortarla a mano.
+  - Respuesta propuesta: a la pregunta (editable, ≤ 200) se le pide al agente una respuesta con `sessionId` nuevo, sin guardar nada en conversaciones. Si llega bien, se crea inactiva y `SUGERIDA` y se abre su edición para revisarla. El pedido lleva `faq_draft: true`: el agente responde solo con los datos, sin preguntas ni ofrecimientos, y sin respuesta verificada devuelve vacío (D-026, revisión). Si el agente falla o no pudo verificar, o la respuesta pasa de 1000 caracteres, se abre el formulario de nueva pregunta con lo que haya y origen `SUGERIDA`, para completarla o acortarla a mano.
   - Descartar una propuesta es eliminarla (D-027).
 
 ## Criterios de aceptación
@@ -116,6 +116,16 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedido, con un campo aparte y `respaldoFaq` en la salvaguarda (D-026). Que Flask maneje todo el contexto quedó postergado (D-025, US #23).
 
 ## Cierre
+
+### Ajuste: "Preguntar sobre esto" y respuesta propuesta (2026-12-30)
+
+- **Problema:** el modelo ignoraba la pregunta frecuente (ejecuciones 500 a 502), y la propuesta copiaba una indicación interna de la herramienta (499). Cambios en D-026, revisión del punto 3.
+- **Workflow, en el borrador y sin publicar** (igual al archivo, comparado nodo por nodo). Con la versión final: cursadas (527), correlativas (528, con reintento), "¿hasta qué hora?" (529) y propuesta de finales (530). Con la anterior, que solo difiere en la salvaguarda y en el recorte del historial: propuesta de correlativas (519), seguimiento sin el botón (523) y muestra general A2, F1, H2, B1 y E1 (520 a 522, 524 y 525), todos aprobados. Horarios (505) y otra materia (507) aprobaron con una versión anterior del borrador.
+- **Fuera de n8n** (Node, con el código del archivo): 76 de 76 casos en los dos nodos de revisión, entre ellos los que encontró la revisión: fecha o aula inventada junto a una hora oficial, otro año, hora oficial aplicada a otra cosa y negar lo que la respuesta oficial afirma; todos rechazados.
+- `pytest`: 234 pasan (1 nuevo: `faq_draft` se envía solo al pedirlo). Los dobles de `ask_agent` de `test_faq_suggestions.py` aceptan el parámetro nuevo.
+- **No se repitieron los 52 casos:** sin `faq` ni `faq_draft`, el modelo recibe el mismo texto que antes.
+- **Límites:** "gracias" con la referencia puesta repite la respuesta oficial (526). Una fecha pasada sin año ("la semana del 17/8") puede salir en futuro. Una propuesta puede decir solo que no hay datos publicados (si el agente consultó y no encontró): el administrador la elimina. `respaldoFaq` rechaza "17 de agosto" si la respuesta oficial dice "17/8".
+- **Sin probar:** de punta a punta desde el chat y el backoffice, con el workflow publicado.
 
 ### Etapa 4 (2026-12-30)
 

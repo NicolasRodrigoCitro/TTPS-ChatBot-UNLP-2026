@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-30T22:00-03:00
+- **Actualizado:** 2026-12-30T22:30-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -15,17 +15,18 @@
 
 - **Ramas:** `dev` incluye todo el MVP y el trabajo del agente (D-018 a D-024). `feature/faq` suma las preguntas frecuentes (`specs/faq.md`, D-016, D-026 y D-027): etapas 1 (modelo, API y contexto para n8n), 2 (backoffice, rehecho en D-027), 3 (chat) y 4 (sugerencias) de 4.
 - **Frontend:** chat contra la API real, botón flotante, widget, pantalla completa, móvil e identidad visual (`specs/frontend-chat.md`). `lint` y `test` (89) pasan (2026-12-25); en `feature/faq`, 115 con las preguntas frecuentes (2026-12-29).
-- **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar (`specs/backend-api-chat.md`). En `feature/faq`, además, preguntas frecuentes y `faq_id`. `pytest`: 150 pasan (2026-12-29); en `feature/faq`, 233 (2026-12-30).
+- **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar (`specs/backend-api-chat.md`). En `feature/faq`, además, preguntas frecuentes y `faq_id`. `pytest`: 150 pasan (2026-12-29); en `feature/faq`, 234 (2026-12-30).
 - **Agente:** `chatbot_unlp_v9.3.json`, publicado en n8n (2026-12-28) y probado en GPU (RTX 2060). Con el contexto de la pregunta frecuente (D-026), publicado el 2026-12-29: la versión publicada recibe `faq`, pero Flask solo lo envía desde `feature/faq`. Los documentos están recargados y sin huérfanos. Resultados en `specs/agente-casos-prueba.md`.
 - **Taiga:** 20 historias (#2 a #11, #13 a #20, #22 y #23), ninguna cerrada. La relación con los RF y los mockups está en `referencias/trazabilidad.md`.
 
 ## Siguiente paso
 
-1. En `feature/faq`, las 4 etapas están implementadas. Para probarlas con el sistema levantado:
+1. **Publicar en n8n el borrador** "Pregunta frecuente citada y salvaguarda revisada" (D-026, revisión) y reconstruir Flask: corrige "Preguntar sobre esto" y la respuesta propuesta. Hasta entonces siguen fallando.
+2. En `feature/faq`, las 4 etapas están implementadas. Para probarlas con el sistema levantado:
    - reconstruir Flask (dependencia `numpy` declarada) y volver a ejecutar `create-faq-tables`, que agrega `faqs.fecha_eliminacion` (sin ella fallan el backoffice, `GET /faqs` y `/ask`);
    - calibrar el umbral de las sugerencias con `scripts/calibrar_sugerencias_faq.py`;
    - probar en el navegador el backoffice rehecho (D-027), el chat y las sugerencias (ver "Sin probar").
-2. Después, Alembic y el despliegue unificado (D-017).
+3. Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar
 

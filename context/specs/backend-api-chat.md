@@ -58,7 +58,7 @@ Secuencia en el servidor:
 2. Con `conversation_id`: buscar la conversación; si no existe, `404 conversation_not_found` (no se guarda nada). Con `faq_id`, buscar en esa conversación la pregunta frecuente y su respuesta guardadas; si no están, `400 invalid_request` (no se guarda nada). Sin `conversation_id`: crear `Conversacion` con `titulo = generar_titulo_conversacion(message)`.
 3. Guardar el `Mensaje` `USUARIO`, actualizar `fecha_ultima_interaccion` y **hacer commit antes de llamar a n8n**: el mensaje queda registrado aunque luego haya timeout, error o cancelación (D-005, US #16 escenario 6).
 4. Registrar `request_id → conversation_id` como consulta en curso.
-5. `POST N8N_WEBHOOK_ASK` con `{"message": <texto>, "sessionId": "<conversation_id>"}`, más `"faq": {"question", "answer"}` si vino `faq_id` (D-026); tiempo de espera `N8N_TIMEOUT_SECONDS` (350 por defecto) de lectura y 5 s de conexión.
+5. `POST N8N_WEBHOOK_ASK` con `{"message": <texto>, "sessionId": "<conversation_id>"}`, más `"faq": {"question", "answer"}` si vino `faq_id` (D-026; las sugerencias del backoffice usan el mismo webhook con `"faq_draft": true`, `specs/faq.md`); tiempo de espera `N8N_TIMEOUT_SECONDS` (350 por defecto) de lectura y 5 s de conexión.
 6. Si la consulta fue cancelada mientras tanto: no se guarda nada más y se responde `409 request_cancelled` (nadie la lee: el cliente ya abortó).
 7. Según el resultado de n8n:
    - `200` con `output` string no vacío → `Mensaje` `BOT`, estado `OK`, contenido = `output`. Respuesta `200`.

@@ -429,19 +429,24 @@
 
 ## D-026: Contexto de la pregunta frecuente, a pedido y en un campo aparte
 
-- **Fecha:** 2026-12-29T16:30-03:00 · **Estado:** vigente (workflow publicado el 2026-12-29)
+- **Fecha:** 2026-12-29T16:30-03:00 · **Estado:** vigente, con el punto 3 revisado el 2026-12-30 (revisión en el borrador de n8n, sin publicar)
 - **Contexto:** D-016.3 enviaba automáticamente a n8n el contexto de la pregunta frecuente en la consulta siguiente, agregado al texto de la consulta. Eso chocaba con la salvaguarda (D-022 a D-024): un dato de la respuesta oficial sin herramientas se descartaba, y las revisiones analizaban el texto de la pregunta frecuente como si lo hubiera escrito el estudiante. Además, si el estudiante cambiaba de tema, el modelo recibía un contexto que no venía al caso.
 - **Decisión** (modifica D-016.3; el registro del par en la conversación no cambia):
   1. **El contexto se envía a pedido:** debajo de la respuesta de una pregunta frecuente, el botón "Preguntar sobre esto" muestra una referencia encima del campo de texto, con una cruz para quitarla. La consulta siguiente lleva `faq_id` en `POST /messages`. Sin el botón, la consulta va como cualquier otra.
   2. **Flask** comprueba que esa pregunta se eligió en la conversación y envía a n8n `faq: {question, answer}` con los textos guardados (lo que leyó el estudiante), aparte de `message`. Solo en esa consulta.
   3. **Workflow:** si llega `faq`, los dos agentes la reciben al final de las instrucciones, no en el texto de la consulta, así que no queda en la memoria de n8n. La salvaguarda suma `respaldoFaq`, igual en "Revisar respuesta" y "Revisar reintento": de cada oración que `sinRespaldo` marcaría se quitan los tramos de 3 palabras seguidas copiados de la respuesta oficial, y sus enlaces; si lo que queda sigue marcado, la respuesta no queda verificada. Así, un dato que no está en la respuesta oficial, decir que no hay datos u ofrecer consultar siguen sin respaldo, aunque la oración repita otros datos oficiales.
   4. **La respuesta de una pregunta frecuente tiene como máximo 1000 caracteres** (contexto de CPU, D-023).
+- **Revisión del punto 3 (2026-12-30):** al final de las instrucciones, el modelo ignoraba la pregunta frecuente: a "Y sobre las cursadas?" después de "finales de objetos 1?" preguntaba de qué materia (2 de 2; igual con "¿y los horarios?").
+  - La pregunta y la respuesta van **citadas en el turno del estudiante**, antes de su consulta; las instrucciones solo dicen cómo usarlas. Queda en la memoria de n8n, así que una consulta posterior sin el botón conserva el tema. La salvaguarda no cambia de entrada: analiza `message`, que sigue siendo solo el texto del estudiante.
+  - `respaldoFaq` acepta también una hora o una fecha dd/mm sueltas de la respuesta oficial ("Hasta las 13 horas"), si la oración no habla de otra cosa y, en las fechas, con el mismo año. Un "no" cuenta como copiado solo junto con las dos palabras que siguen: antes pasaba "Objetos 1 no tiene correlativas", inventado.
+  - Al estudiante no le llega el parámetro de una herramienta ("con el tema «finales»").
+  - **Sugerencias (US #22):** Flask envía `faq_draft: true`. El agente responde solo con los datos, para publicar, y sin respuesta verificada devuelve vacío: el administrador la escribe a mano, en lugar de recibir "No pude verificar…" como propuesta.
 - **Alternativas descartadas:**
   - Contexto automático (D-016.3 original): contexto que no viene al caso al cambiar de tema, y la salvaguarda aceptaría datos de la respuesta oficial en una respuesta sobre otro tema.
-  - Contexto en el texto de la consulta: la salvaguarda lo analiza como si lo escribiera el estudiante y lo guarda en la memoria.
+  - Contexto en el campo `message`: la salvaguarda lo analiza como si lo escribiera el estudiante. (La revisión lo agrega dentro del workflow, sin tocar `message`.)
   - Esperar a que Flask maneje el contexto (D-025): postergado sin fecha.
 - **Consecuencias:**
-  - Sin el botón, una pregunta de seguimiento ("¿y hasta cuándo?") llega sin contexto, porque el par de la pregunta frecuente no está en la memoria de n8n.
+  - Sin usar nunca el botón, una pregunta de seguimiento ("¿y hasta cuándo?") llega sin contexto, porque el par de la pregunta frecuente no está en la memoria de n8n.
   - `respaldoFaq` se suma a las funciones que deben quedar iguales en los dos nodos de revisión.
   - `respaldoFaq` no detecta datos oficiales recombinados ("abre el 15 de marzo" cuando el 15 es el cierre): cada tramo está en la respuesta oficial. Se acepta: el modelo suele copiarla casi entera.
   - `faq_id` usa los textos guardados en la conversación aunque la pregunta frecuente se haya desactivado después: el estudiante ya los leyó. Si se desactiva por un error, el error ya se mostró.
