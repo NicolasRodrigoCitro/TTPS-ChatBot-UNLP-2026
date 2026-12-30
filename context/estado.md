@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-30T22:30-03:00
+- **Actualizado:** 2026-12-30T19:30-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -21,7 +21,7 @@
 
 ## Siguiente paso
 
-1. **Publicar en n8n el borrador** en el que el reintento busca en los documentos (`specs/faq.md`, Cierre) y volver a pedir la respuesta propuesta desde el backoffice. "Preguntar sobre esto" ya se probó en el chat (2026-12-30).
+1. **Pasar `feature/faq` a `dev`** (PR). El workflow del repositorio es el publicado en n8n (2026-12-30). "Preguntar sobre esto" y la respuesta propuesta ya se probaron en el chat y en el backoffice.
 2. En `feature/faq`, las 4 etapas están implementadas. Para probarlas con el sistema levantado:
    - reconstruir Flask (dependencia `numpy` declarada) y volver a ejecutar `create-faq-tables`, que agrega `faqs.fecha_eliminacion` (sin ella fallan el backoffice, `GET /faqs` y `/ask`);
    - calibrar el umbral de las sugerencias con `scripts/calibrar_sugerencias_faq.py`;
