@@ -29,11 +29,11 @@ Proyecto `TTPS` (ID 1814508, slug `nicolasrodrigocitro-ttps`). La capa es la eti
 | #14 | Cancelar una consulta en curso | 2026-12-17 | frontend, backend | RF 03 (extensión) | `*-abortada` | Creada por el agente (D-004) |
 | #15 | Recuperar la conversación en curso al volver | 2026-12-17 | frontend, backend | RF 01 | `desktop-boton-en-curso`, `mobile-minimizado` | Creada por el agente (D-005) |
 | #16 | API de chat para la interfaz conversacional | 2026-12-17 | backend | RF 00, RF 01, RF 06, RF 07 | — | Historia técnica; el contrato va en `context/specs/` (D-005) |
-| #17 | Mitigar inyección de prompts y consultas fuera del ámbito de la Facultad | 2026-12-17 | ia, backend | RNF 02 | — | Creada por el agente |
-| #18 | Ver y consultar preguntas frecuentes en el chat | 2026-12-17 | frontend, backend | Sin RF | `desktop-widget-Afaq`, `mobile-faq` | Prioridad baja, fuera del MVP (D-003) |
-| #19 | Gestionar preguntas frecuentes desde el backoffice | 2026-12-17 | backoffice | Sin RF | — | Prioridad baja, fuera del MVP (D-003) |
+| #17 | Mitigar inyección de prompts y consultas fuera del ámbito de la Facultad | 2026-12-28 | ia, backend | RNF 02 | — | Creada por el agente. Escenarios 1 a 3: casos H1 a H3 del agente. El 4 (instrucciones en un documento) no tiene caso |
+| #18 | Ver y consultar preguntas frecuentes en el chat | 2026-12-29 | frontend, backend | Sin RF | `desktop-widget-Afaq`, `mobile-faq` | Primera etapa de D-016, que cambia las reglas 3 y 4 (comentario en Taiga) |
+| #19 | Gestionar preguntas frecuentes desde el backoffice | 2026-12-29 | backoffice | Sin RF | — | Primera etapa de D-016 (comentario en Taiga). D-027 la cambia: Activa/Inactiva, posiciones 1 a 6 en un panel, selección múltiple y borrado lógico (comentario en Taiga, 2026-12-30) |
 | #20 | Credenciales, URLs y endpoints en variables de entorno | 2026-12-17 | infra, backend, frontend | RNF 03 | — | Después del MVP (D-003) |
-| #22 | Proponer preguntas frecuentes a partir de las consultas reales | 2026-12-25 | — | Sin RF | — | Segunda etapa de D-016 |
+| #22 | Proponer preguntas frecuentes a partir de las consultas reales | 2026-12-29 | backoffice, backend, ia | Sin RF | — | Segunda etapa de D-016. Con D-027, "borrador" y "publicar" pasan a "inactiva" y "activar" (comentario en Taiga, 2026-12-30) |
 
 ## RF → mockups (base para completar la tabla anterior)
 
@@ -56,7 +56,7 @@ Asignación propuesta según el nombre y el contenido de cada mockup. Revisarla 
 
 | Tema | Fuentes en conflicto | Resolución |
 |---|---|---|
-| Preguntas frecuentes | Mockups y frontend las tienen; el SRS y las historias no | Fuera del MVP; propuesta en curso en `feature/faq` (D-016) |
+| Preguntas frecuentes | Los mockups las tienen; el SRS no | Fuera del MVP; propuesta para el cliente, implementada (D-016) |
 | Abortar consulta | Mockups y guía visual frente al SRS (RF 03) y la US #7 | Entra en el MVP (D-004) |
 | Textos de error | SRS y mockup frente a la US #3 | Se usan los textos de la US #3 (D-004) |
 | Ionic 7 / Angular 14+ | SRS (2.4) frente al frontend (Ionic 9 / Angular 22) | Se acepta para el MVP (D-003) |

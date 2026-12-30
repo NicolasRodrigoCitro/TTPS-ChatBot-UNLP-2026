@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for
 from src.web.controllers.auth_controller import login_required
 from src.core.config_service import get_config, set_config
+from src.core.faq.suggestions import suggestions_enabled
 
 system_blueprint = Blueprint("system", __name__, url_prefix="/system")
 
@@ -31,5 +32,6 @@ def pause():
         "system/pause.html", 
         active_page="pausa", # Para que se ilumine en el sidebar
         is_paused=current_status, 
-        message=current_message
+        message=current_message,
+        faq_suggestions_enabled=suggestions_enabled(),
     )

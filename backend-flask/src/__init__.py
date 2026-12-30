@@ -1,6 +1,7 @@
 from flask import Flask, redirect, url_for
+from sqlalchemy import text
 from src.core.config import config_by_name
-from src.core.database import db, reset_db 
+from src.core.database import Base, db, reset_db
 from src.web.controllers.auth_controller import authentication_blueprint
 from src.web.controllers.user_controller import user_blueprint
 from src.web.controllers.document_controller import document_blueprint
@@ -8,12 +9,15 @@ from src.web.controllers.system_controller import system_blueprint
 from src.web.controllers.status_controller import status_blueprint
 from src.web.controllers.conversation_controller import conversation_blueprint
 from src.web.controllers.chat_api_controller import chat_api_blueprint
+from src.web.controllers.faq_controller import faq_blueprint
+from src.web.controllers.faq_suggestion_controller import faq_suggestion_blueprint
 
 #Importar todos los modelos al iniciar la app para registrarlos en Base.metadata
 from src.core.auth.user import User  
 from src.core.conversation.response_state import EstadoRespuesta  
 from src.core.conversation.conversation import Conversacion  
 from src.core.conversation.message import Mensaje  
+from src.core.faq.faq import Faq, FaqConsulta
 
 from src.core.board.document import Document
 import os
@@ -42,6 +46,8 @@ def create_app(env='development', static_folder=None):
     app.register_blueprint(status_blueprint)
     app.register_blueprint(conversation_blueprint)
     app.register_blueprint(chat_api_blueprint)
+    app.register_blueprint(faq_blueprint)
+    app.register_blueprint(faq_suggestion_blueprint)
     
     @app.route('/')
     def root():
@@ -51,6 +57,20 @@ def create_app(env='development', static_folder=None):
     @app.cli.command('reset-db')
     def reset_db_command():
         reset_db()
+
+    @app.cli.command('create-faq-tables')
+    def create_faq_tables_command():
+        """Crea las tablas de preguntas frecuentes si faltan, y sus columnas nuevas.
+
+        No borra nada ni toca otras tablas: create_all saltea las que ya existen, y la
+        columna que agregó D-027 se añade solo si falta. Hasta adoptar Alembic, los cambios
+        de esquema son solo tablas nuevas (D-016, D-017).
+        """
+        engine = db.get_engine()
+        Base.metadata.create_all(engine, tables=[Faq.__table__, FaqConsulta.__table__])
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE faqs ADD COLUMN IF NOT EXISTS fecha_eliminacion TIMESTAMP WITHOUT TIME ZONE"))
+        print("Tablas de preguntas frecuentes listas: faqs, faq_consultas.")
 
     @app.cli.command('qdrant-orphans')
     def qdrant_orphans_command():

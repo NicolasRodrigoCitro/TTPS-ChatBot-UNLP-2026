@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-28T13:06-03:00
+- **Actualizado:** 2026-12-30T19:30-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -13,17 +13,19 @@
 
 ## Estado actual
 
-- **Ramas:** `dev` incluye todo el MVP y el trabajo del agente (D-018 a D-023). `feature/faq` solo suma la spec de preguntas frecuentes (`specs/faq.md`) y quedó atrás de `dev`.
-- **Frontend:** chat contra la API real, botón flotante, widget, pantalla completa, móvil e identidad visual (`specs/frontend-chat.md`). `lint` y `test` (89) pasan (2026-12-25).
-- **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar (`specs/backend-api-chat.md`). `pytest`: 87 pasan (2026-12-26).
-- **Agente:** `chatbot_unlp_v9.3.json`, publicado en n8n y probado en GPU (RTX 2060). Resultados en `specs/agente-casos-prueba.md`.
-- **Taiga:** 19 historias (#2 a #11, #13 a #20 y #22), ninguna cerrada. La relación con los RF y los mockups está en `referencias/trazabilidad.md`.
+- **Ramas:** `dev` incluye todo el MVP, el trabajo del agente (D-018 a D-024) y las preguntas frecuentes con sus sugerencias (`specs/faq.md`, D-016, D-026 y D-027), que llegan con el PR de `feature/faq`; esa rama se elimina al integrarla.
+- **Frontend:** chat contra la API real, botón flotante, widget, pantalla completa, móvil e identidad visual (`specs/frontend-chat.md`). `lint`, `test` (115) y `build` pasan (2026-12-30).
+- **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar, más preguntas frecuentes y `faq_id` (`specs/backend-api-chat.md`). `pytest`: 234 pasan (2026-12-30).
+- **Agente:** `chatbot_unlp_v9.3.json`, publicado en n8n (2026-12-28) y probado en GPU (RTX 2060). Con el contexto de la pregunta frecuente (D-026), publicado el 2026-12-29 y corregido el 2026-12-30. Los documentos están recargados y sin huérfanos. Resultados en `specs/agente-casos-prueba.md`.
+- **Taiga:** 20 historias (#2 a #11, #13 a #20, #22 y #23), ninguna cerrada. La relación con los RF y los mockups está en `referencias/trazabilidad.md`.
 
 ## Siguiente paso
 
-1. Recrear los contenedores para que `ollama-init` cargue también los embeddings, y quitar de `.env` y `.env.example` las variables eliminadas en D-022 (`N8N_WEBHOOK_PDF` y `HUGGINGFACE_API_TOKEN`).
-2. Documentos ya recargados y sin huérfanos (D-018, 2026-12-26). Casos fallidos del agente corregidos y publicados en el workflow activo (D-024). La muestra repetida ahí encontró tres fallos más (A9, B1 y D1), corregidos, revisados y publicados el 2026-12-28.
-3. `feature/faq`: actualizarla con `dev` e implementar la spec (D-016). Después, Alembic y el despliegue unificado (D-017).
+1. **Integrar las preguntas frecuentes en `dev`** (PR) y eliminar la rama. El workflow del repositorio es el publicado en n8n (2026-12-30). "Preguntar sobre esto" y la respuesta propuesta ya se probaron en el chat y en el backoffice.
+   - [x] Umbral de las sugerencias calibrado (2026-12-30).
+   - [x] Backoffice rehecho (D-027), chat y sugerencias probados en el navegador (2026-12-30).
+   - Quien actualice una instalación existente: ver `README.md`.
+2. Después, Alembic y el despliegue unificado (D-017).
 
 ## Sin probar
 
@@ -33,9 +35,11 @@
 
 ## Pendientes
 
-- **Taiga** (los aplica una persona, D-001): en la US #10 siguen la pestaña propia (regla 2, escenario 1 y escenario 4; D-013) y el texto del aviso en móvil, que también está en la US #15 (D-010); en la US #3, la regla 2 dice 90 y 100 s, y hoy son 350 y 360 (D-019).
+- **Taiga** (los aplica una persona, D-001): en la US #10 siguen la pestaña propia (regla 2, escenario 1 y escenario 4; D-013) y el texto del aviso en móvil, que también está en la US #15 (D-010); en la US #3, la regla 2 dice 90 y 100 s, y hoy son 350 y 360 (D-019); en las US #18 y #19, los cambios de D-016 (propuestos en sus comentarios); en las US #19 y #22, los de D-027 (propuestos en sus comentarios del 2026-12-30).
 - **Fuera del MVP (D-003):** ajustes del backoffice; caso "sin información" (US #3 esc. 3, necesita que n8n devuelva `{estado, respuesta}`); datos personales escritos por el estudiante; pasar a Flask el contexto de la conversación (D-005).
-- **RNF 03 (US #20):** `admin123` sigue escrita en `core/database.py` y `docker-compose.yml`; también hay URLs fijas en las herramientas de n8n y en `utils/embeddings.py`, y el webhook de n8n no pide autenticación.
+- **Mejora a futuro, para conversar con el cliente:** que Flask maneje el contexto de la conversación y que el estudiante pueda elegir qué mensajes anteriores se usan, con "Responder a" (D-025, postergada).
+- **RNF 03 (US #20):** `admin123` sigue escrita en `core/database.py` y `docker-compose.yml`; también hay URLs fijas en las herramientas de n8n y en `utils/embeddings.py`, y el webhook de n8n no pide autenticación. Además, ningún formulario del backoffice tiene protección CSRF (usuarios, documentos, preguntas frecuentes).
+- **Para el despliegue unificado (D-017):** verificar que el webhook de n8n quede cerrado a la red interna de Docker o pida autenticación (un encabezado que envíe Flask). Hoy su puerto está publicado en el host y cualquiera que llegue a él puede enviar un `faq` falso, que el agente toma como información oficial (D-026).
 
 ## Problemas conocidos
 

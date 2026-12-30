@@ -52,6 +52,13 @@
             </li>
 
             <li>
+                <a class="nav-link {% if active_page == 'preguntas' %}active{% endif %}"
+                   href="{{ url_for('faq.index') }}" title="Preguntas frecuentes">
+                    <i class="bi bi-question-circle me-2"></i> <span>Preguntas frecuentes</span>
+                </a>
+            </li>
+
+            <li>
                 <a class="nav-link {% if request.endpoint == 'system.pause' %}active{% endif %}"
                    href="{{ url_for('system.pause') }}" title="Pausa del sistema">
                     <i class="bi bi-pause-circle me-2"></i> <span>Pausa del sistema</span>

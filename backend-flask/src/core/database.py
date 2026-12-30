@@ -22,6 +22,7 @@ def reset_db():
     from src.core.conversation.response_state import EstadoRespuesta  # noqa: F401
     from src.core.conversation.conversation import Conversacion  # noqa: F401
     from src.core.conversation.message import Mensaje  # noqa: F401
+    from src.core.faq.faq import Faq, FaqConsulta  # noqa: F401
 
 
     try:

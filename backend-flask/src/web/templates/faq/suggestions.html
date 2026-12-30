@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Sugerencias de preguntas frecuentes - UNLP{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2>Sugerencias de preguntas frecuentes</h2>
+        <a href="{{ url_for('faq.index') }}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Preguntas frecuentes</a>
+    </div>
+    <p class="text-muted">
+        Agrupa las consultas parecidas de los estudiantes. Un grupo aparece si reúne al menos
+        {{ min_conversations }} conversaciones distintas. Quedan fuera las consultas cortas, con datos personales,
+        con malas palabras y las que vinieron de elegir una pregunta frecuente.
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if not enabled %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <h5 class="text-muted">Las sugerencias están desactivadas.</h5>
+            <p class="text-muted mb-3">Se activan en la página de pausa del sistema.</p>
+            <a href="{{ url_for('system.pause') }}" class="btn btn-outline-primary"><i class="bi bi-pause-circle"></i> Ir a Pausa del sistema</a>
+        </div>
+    </div>
+    {% else %}
+    <form class="card mb-4" method="GET" action="{{ url_for('faq_suggestions.index') }}" data-wait="Agrupando consultas…">
+        <div class="card-body d-flex flex-wrap align-items-end gap-3">
+            <div>
+                <label for="desde" class="form-label">Desde</label>
+                <input type="date" class="form-control" id="desde" name="desde" value="{{ start.isoformat() }}" required>
+            </div>
+            <div>
+                <label for="hasta" class="form-label">Hasta</label>
+                <input type="date" class="form-control" id="hasta" name="hasta" value="{{ end.isoformat() }}" required>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-diagram-3"></i> Pedir sugerencias</button>
+            <small class="text-muted">Fechas de Argentina, ambas incluidas.</small>
+        </div>
+    </form>
+
+    {% if result %}
+    <p class="text-muted" id="summary">
+        Se analizaron <strong>{{ result.considered }}</strong> consultas
+        {%- if result.excluded %} y se descartaron {{ result.excluded.values() | sum }}
+            ({% for reason, count in result.excluded | dictsort %}{{ count }} por {{ reason }}{{ ', ' if not loop.last }}{% endfor %})
+        {%- endif %}.
+        {% if result.truncated %}Hubo demasiadas: se usaron las más repetidas. Acota el rango para ver el resto.{% endif %}
+    </p>
+
+    {% if not result.groups %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <h5 class="text-muted">No hay grupos que reúnan al menos {{ min_conversations }} conversaciones en ese rango.</h5>
+            <p class="text-muted mb-0">No se creó nada. Prueba con un rango más amplio.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% for group in result.groups %}
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                <h5 class="mb-0">{{ group.representative }}</h5>
+                <span class="badge bg-secondary text-nowrap">{{ group.conversations }} conversaciones</span>
+            </div>
+            {% if group.examples %}
+            <p class="text-muted small mb-1">También preguntaron:</p>
+            <ul class="small mb-3">
+                {% for example in group.examples %}<li>{{ example }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+            <form method="POST" action="{{ url_for('faq_suggestions.propose') }}" class="d-flex flex-wrap gap-2 align-items-end"
+                  data-wait="Pidiendo la respuesta al agente… puede tardar unos minutos.">
+                <div class="flex-fill">
+                    <label class="form-label" for="pregunta-{{ loop.index }}">Pregunta frecuente</label>
+                    <input type="text" class="form-control" id="pregunta-{{ loop.index }}" name="pregunta"
+                           value="{{ group.representative[:max_question] }}" maxlength="{{ max_question }}" required>
+                </div>
+                <button type="submit" class="btn btn-outline-primary"><i class="bi bi-robot"></i> Pedir respuesta propuesta</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endif %}
+</div>
+
+<script>
+    // Los pedidos tardan (embeddings o el agente): se avisa y se evita enviarlos dos veces.
+    document.querySelectorAll('form[data-wait]').forEach((form) => {
+        form.addEventListener('submit', () => {
+            document.querySelectorAll('form[data-wait] button[type="submit"]').forEach((button) => { button.disabled = true; });
+            const note = document.createElement('p');
+            note.className = 'text-muted small mt-2 mb-0';
+            note.setAttribute('role', 'status');
+            note.textContent = form.dataset.wait;
+            form.append(note);
+        });
+    });
+</script>
+{% endblock %}

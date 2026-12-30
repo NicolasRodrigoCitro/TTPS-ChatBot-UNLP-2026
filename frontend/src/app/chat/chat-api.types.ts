@@ -13,6 +13,8 @@ export interface ApiMessage {
   /** ISO 8601 en UTC (`+00:00`). */
   created_at: string;
   status: ApiMessageStatus;
+  /** Pregunta frecuente de la que vino el mensaje (los dos del par), o `null` (D-026). Ausente en un backend sin preguntas frecuentes. */
+  faq_id?: number | null;
 }
 
 export interface SendMessageRequest {
@@ -20,6 +22,8 @@ export interface SendMessageRequest {
   conversation_id: string | null;
   request_id: string;
   retry: boolean;
+  /** "Preguntar sobre esto": una pregunta frecuente elegida antes en esta conversación (D-026). */
+  faq_id?: number;
 }
 
 export interface SendMessageResponse {
@@ -31,6 +35,20 @@ export interface SendMessageResponse {
 export interface ConversationResponse {
   conversation_id: string;
   messages: ApiMessage[];
+}
+
+/** Elegir una pregunta frecuente devuelve el par guardado, con la misma forma que el envío. */
+export type AskFaqResponse = SendMessageResponse;
+
+export interface ApiFaq {
+  id: number;
+  question: string;
+  /** Markdown. */
+  answer: string;
+}
+
+export interface FaqsResponse {
+  faqs: ApiFaq[];
 }
 
 export interface ConversationIdResponse {

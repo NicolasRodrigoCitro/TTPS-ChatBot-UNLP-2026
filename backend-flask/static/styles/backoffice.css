@@ -375,3 +375,223 @@ h4, h5, .card-title {
         transition: none;
     }
 }
+
+/* ---------- Preguntas frecuentes: panel de posiciones y acciones (D-027) ---------- */
+
+.faq-slots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.faq-board-compact .faq-slots {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.faq-slots li {
+    position: relative;
+}
+
+.faq-slot {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.5rem 2.4rem 0.5rem 0.6rem;
+    border: 1px solid var(--bo-border);
+    border-radius: 0.75rem;
+    background: #fff;
+    color: var(--bo-text);
+    text-align: left;
+}
+
+.faq-slot.free {
+    border-style: dashed;
+    background: var(--bo-panel);
+    color: var(--bo-muted);
+}
+
+.faq-slot.target {
+    outline: 2px solid var(--bo-red);
+    outline-offset: 1px;
+}
+
+.faq-slot.over {
+    background: var(--bo-red-soft);
+    border-color: var(--bo-red);
+}
+
+.faq-slot.picked,
+.faq-slot.current,
+.faq-pill.current {
+    border: 2px solid var(--bo-red);
+}
+
+.faq-num {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--bo-red-soft);
+    color: var(--bo-red-dark);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.faq-slot.free .faq-num {
+    background: var(--bo-header);
+    color: var(--bo-muted);
+}
+
+.faq-slot-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.faq-slot.free .faq-slot-title {
+    font-style: italic;
+    font-weight: 400;
+}
+
+.faq-grip {
+    color: var(--bo-muted);
+    cursor: grab;
+}
+
+.faq-slot-remove {
+    position: absolute;
+    top: 50%;
+    right: 0.45rem;
+    transform: translateY(-50%);
+    padding: 0.15rem 0.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--bo-muted);
+}
+
+.faq-slot-remove:hover {
+    background: var(--bo-header);
+    color: var(--bo-text);
+}
+
+.faq-tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.6rem;
+    border: 1px dashed var(--bo-border);
+    border-radius: 0.75rem;
+    background: var(--bo-panel);
+}
+
+.faq-tray.over {
+    border-color: var(--bo-red);
+    background: var(--bo-red-soft);
+}
+
+.faq-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 100%;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--bo-border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--bo-text);
+    font-size: 13px;
+    text-align: left;
+    cursor: grab;
+}
+
+.faq-pill.picked {
+    border-color: var(--bo-red);
+    box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+}
+
+.faq-pending,
+.faq-bulk {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.9rem;
+    border-radius: 0.75rem;
+}
+
+.faq-pending {
+    background: #fff7e0;
+    border: 1px solid #f0d58a;
+}
+
+.faq-bulk {
+    margin-bottom: 0.75rem;
+    background: var(--bo-header);
+}
+
+.faq-pending[hidden],
+.faq-bulk[hidden] {
+    display: none;
+}
+
+.faq-check {
+    width: 2.5rem;
+}
+
+.faq-row-sep {
+    display: inline-block;
+    width: 1px;
+    height: 1.4rem;
+    margin: 0 0.35rem;
+    background: var(--bo-border);
+    vertical-align: middle;
+}
+
+/* Eliminar es destructivo: borde rojo lleno, a diferencia de Desactivar (gris). */
+.btn-delete {
+    --bs-btn-color: var(--bo-red);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--bo-red);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--bo-red);
+    --bs-btn-hover-border-color: var(--bo-red);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--bo-red-dark);
+    --bs-btn-active-border-color: var(--bo-red-dark);
+    --bs-btn-focus-shadow-rgb: 155, 10, 25;
+}
+
+.modal-danger .modal-header {
+    border-top-left-radius: calc(var(--bs-modal-border-radius) - 1px);
+    border-top-right-radius: calc(var(--bs-modal-border-radius) - 1px);
+    background: var(--bo-red);
+    color: #fff;
+}
+
+.modal-danger .modal-title {
+    color: #fff;
+}
+
+.faq-slot,
+.faq-pill {
+    cursor: pointer;
+}
+
+.faq-slot:focus-visible,
+.faq-pill:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+    border-color: var(--bo-red);
+}

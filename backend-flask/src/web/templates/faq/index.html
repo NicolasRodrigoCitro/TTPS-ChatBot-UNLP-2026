@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Preguntas frecuentes - UNLP{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2>Preguntas frecuentes</h2>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('faq_suggestions.index') }}" class="btn btn-outline-primary">
+                <i class="bi bi-lightbulb"></i> Sugerencias
+            </a>
+            <a href="{{ url_for('faq.create') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Nueva pregunta
+            </a>
+        </div>
+    </div>
+    <p class="text-muted">
+        Activas: <strong>{{ active_ids | length }} de {{ max_published }}</strong>. El chat muestra las activas en el orden del panel;
+        las nuevas quedan inactivas hasta que las actives.
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if faqs %}
+    <form class="card mb-4" method="POST" action="{{ url_for('faq.positions') }}" id="positions-form">
+        <div class="card-header py-3">
+            <h5 class="card-title mb-0">En el chat</h5>
+            <small class="text-muted">Así se ordenan para el estudiante: el 1 primero. En el widget se ven en una columna, en este orden.</small>
+        </div>
+        <div class="card-body">
+            {% with compact = false %}{% include "faq/_positions.html" %}{% endwith %}
+            <div class="faq-pending mt-3" id="positions-pending" hidden>
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                <span class="flex-fill">Hay cambios sin guardar. El chat no cambia hasta que los guardes.</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="positions-discard">Descartar</button>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg"></i> Guardar posiciones</button>
+            </div>
+        </div>
+    </form>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-body">
+            {% if faqs %}
+            <div class="faq-bulk" id="bulk-bar" hidden>
+                <strong id="bulk-count"></strong>
+                <span class="flex-fill"></span>
+                <button type="button" class="btn btn-outline-secondary btn-sm"
+                        data-bs-toggle="modal" data-bs-target="#deactivate-modal" data-bulk="true">
+                    <i class="bi bi-eye-slash"></i> Desactivar
+                </button>
+                <button type="button" class="btn btn-delete btn-sm"
+                        data-bs-toggle="modal" data-bs-target="#delete-modal" data-bulk="true">
+                    <i class="bi bi-trash3"></i> Eliminar
+                </button>
+                <button type="button" class="btn btn-link btn-sm text-muted" id="bulk-clear">Quitar selección</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="faq-check"><input class="form-check-input" type="checkbox" id="select-all" aria-label="Seleccionar todas"></th>
+                            <th>Pregunta</th>
+                            <th>Estado</th>
+                            <th>Origen</th>
+                            <th>Actualizada</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for faq in faqs %}
+                        {% set active = faq.id in active_ids %}
+                        <tr>
+                            <td class="faq-check">
+                                <input class="form-check-input" type="checkbox" name="select" value="{{ faq.id }}"
+                                       data-question="{{ faq.pregunta }}" aria-label="Seleccionar: {{ faq.pregunta }}">
+                            </td>
+                            <td class="fw-bold">{{ faq.pregunta }}</td>
+                            <td>
+                                {% if active %}
+                                    <span class="badge bg-success">Activa</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inactiva</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ 'Sugerida' if faq.origen == 'SUGERIDA' else 'Manual' }}</td>
+                            <td>{{ faq.fecha_actualizacion.strftime('%d/%m/%Y %H:%M') }} UTC</td>
+                            <td class="text-end text-nowrap">
+                                <a href="{{ url_for('faq.edit', faq_id=faq.id) }}" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-pencil"></i> Editar
+                                </a>
+                                {% if active %}
+                                <button type="button" class="btn btn-outline-secondary btn-sm"
+                                        data-bs-toggle="modal" data-bs-target="#deactivate-modal"
+                                        data-id="{{ faq.id }}" data-question="{{ faq.pregunta }}">
+                                    <i class="bi bi-eye-slash"></i> Desactivar
+                                </button>
+                                {% else %}
+                                <form action="{{ url_for('faq.activate', faq_id=faq.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-success btn-sm">
+                                        <i class="bi bi-eye"></i> Activar
+                                    </button>
+                                </form>
+                                {% endif %}
+                                <span class="faq-row-sep" aria-hidden="true"></span>
+                                <button type="button" class="btn btn-delete btn-sm"
+                                        data-bs-toggle="modal" data-bs-target="#delete-modal"
+                                        data-id="{{ faq.id }}" data-question="{{ faq.pregunta }}">
+                                    <i class="bi bi-trash3"></i> Eliminar
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <h5 class="text-muted">Todavía no hay preguntas frecuentes.</h5>
+                    <p class="text-muted">Crea la primera con "Nueva pregunta".</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{# Confirmaciones: modales de la página, nunca el diálogo del navegador. Desactivar es neutro
+   y reversible; eliminar se distingue en color, ícono y texto. #}
+<div class="modal fade" id="deactivate-modal" tabindex="-1" aria-labelledby="deactivate-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ url_for('faq.deactivate') }}" data-confirm>
+            <div class="modal-header">
+                <h5 class="modal-title" id="deactivate-modal-title"><i class="bi bi-eye-slash me-2" aria-hidden="true"></i><span data-title></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="fw-bold mb-2 ps-3" data-questions></ul>
+                <p class="mb-0 text-muted">Dejarán de aparecer en el chat y sus posiciones quedarán libres.
+                    <strong>No se borran:</strong> podrás volver a activarlas.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-dark"><i class="bi bi-eye-slash"></i> Desactivar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade modal-danger" id="delete-modal" tabindex="-1" aria-labelledby="delete-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ url_for('faq.delete') }}" data-confirm>
+            <div class="modal-header">
+                <h5 class="modal-title" id="delete-modal-title"><i class="bi bi-trash3 me-2" aria-hidden="true"></i><span data-title></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="fw-bold mb-2 ps-3" data-questions></ul>
+                <div class="alert alert-danger mb-2 py-2">
+                    <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i> Se eliminan para siempre. No se puede deshacer.
+                </div>
+                <p class="mb-0 text-muted">Si solo quieres sacarlas del chat, usa Desactivar.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-trash3"></i> Eliminar definitivamente</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='scripts/faq_positions.js') }}"></script>
+<script>
+    (() => {
+        const boxes = () => [...document.querySelectorAll('input[name="select"]')];
+        const selectAll = document.getElementById('select-all');
+        const bar = document.getElementById('bulk-bar');
+
+        function updateBar() {
+            if (!bar) return;
+            const checked = boxes().filter((box) => box.checked).length;
+            bar.hidden = checked === 0;
+            document.getElementById('bulk-count').textContent =
+                checked === 1 ? '1 seleccionada' : `${checked} seleccionadas`;
+            selectAll.checked = checked === boxes().length;
+            selectAll.indeterminate = checked > 0 && checked < boxes().length;
+        }
+        boxes().forEach((box) => box.addEventListener('change', updateBar));
+        selectAll?.addEventListener('change', () => {
+            boxes().forEach((box) => { box.checked = selectAll.checked; });
+            updateBar();
+        });
+        document.getElementById('bulk-clear')?.addEventListener('click', () => {
+            boxes().forEach((box) => { box.checked = false; });
+            updateBar();
+        });
+
+        // Cada modal recibe las preguntas de la fila o de la selección.
+        const titles = {
+            'deactivate-modal': (n) => n === 1 ? '¿Desactivar esta pregunta frecuente?' : `¿Desactivar ${n} preguntas frecuentes?`,
+            'delete-modal': (n) => n === 1 ? '¿Eliminar esta pregunta frecuente?' : `¿Eliminar ${n} preguntas frecuentes?`,
+        };
+        Object.keys(titles).forEach((id) => {
+            const modal = document.getElementById(id);
+            modal.addEventListener('show.bs.modal', (event) => {
+                const button = event.relatedTarget;
+                const chosen = button.dataset.bulk
+                    ? boxes().filter((box) => box.checked).map((box) => ({ id: box.value, question: box.dataset.question }))
+                    : [{ id: button.dataset.id, question: button.dataset.question }];
+                const form = modal.querySelector('form');
+                form.querySelectorAll('input[name="ids"]').forEach((input) => input.remove());
+                const list = modal.querySelector('[data-questions]');
+                list.replaceChildren();
+                chosen.forEach(({ id: faqId, question }) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'ids';
+                    input.value = faqId;
+                    form.append(input);
+                    // textContent: la pregunta la escribió un administrador, no se interpreta como HTML.
+                    const item = document.createElement('li');
+                    item.textContent = question;
+                    list.append(item);
+                });
+                modal.querySelector('[data-title]').textContent = titles[id](chosen.length);
+            });
+        });
+
+        // Panel de posiciones: avisa si hay cambios sin guardar.
+        const pending = document.getElementById('positions-pending');
+        document.addEventListener('faq-board-change', (event) => { if (pending) pending.hidden = !event.detail.changed; });
+        document.getElementById('positions-discard')?.addEventListener('click', () => {
+            document.querySelector('[data-faq-board]').dispatchEvent(new Event('faq-board-reset'));
+        });
+    })();
+</script>
+{% endblock %}

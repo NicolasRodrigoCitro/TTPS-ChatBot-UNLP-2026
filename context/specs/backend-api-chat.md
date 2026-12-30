@@ -1,8 +1,8 @@
 # API de chat para la interfaz conversacional
 
 - **Estado:** implementada. Falta parte de la prueba con el sistema levantado (ver [Verificación](#verificación)).
-- **Creada:** 2026-12-17T17:00-03:00 · **Actualizada:** 2026-12-25T19:50-03:00
-- **Relacionado:** US #16 (técnica), #2, #3, #4, #5, #14, #15 · D-003 a D-005, D-008, D-009, D-019 · RF 00, RF 01, RF 06, RF 07
+- **Creada:** 2026-12-17T17:00-03:00 · **Actualizada:** 2026-12-29T16:30-03:00
+- **Relacionado:** US #16 (técnica), #2, #3, #4, #5, #14, #15, #18 · D-003 a D-005, D-008, D-009, D-016, D-019, D-026 · `specs/faq.md` · RF 00, RF 01, RF 06, RF 07
 
 Describe el contrato actual. El historial está en git: `git log --follow -- context/specs/backend-api-chat.md`.
 
@@ -33,29 +33,32 @@ Request:
   "message": "¿Cuándo abre la inscripción a cursadas?",
   "conversation_id": "3f1c…-uuid | null",
   "request_id": "9b2e…-uuid",
-  "retry": false
+  "retry": false,
+  "faq_id": 7
 }
 ```
 - `message` (obligatorio): string. Se recorta (`strip`); debe quedar entre 1 y 1000 caracteres. Se guarda recortado.
 - `conversation_id` (opcional): ausente o `null` → conversación nueva. Si viene, debe ser un UUID válido.
 - `request_id` (obligatorio): UUID que genera el frontend para cada envío (también para cada reintento). Sirve solo para cancelar; no se persiste.
 - `retry` (opcional, por defecto `false`): `true` en los reintentos. Solo evita el duplicado si viene `conversation_id`. Si el último mensaje `USUARIO` de la conversación tiene el mismo texto y no hay un `BOT` con estado `OK` después, no se guarda de nuevo y la respuesta lo devuelve como `user_message` (D-008.2).
+- `faq_id` (opcional, D-026): "Preguntar sobre esto". Número entero de una pregunta frecuente que el estudiante eligió antes **en esta conversación**. Exige `conversation_id`. El agente recibe esa pregunta y su respuesta tal como se guardaron en la conversación, solo para esta consulta. El mensaje se guarda igual que cualquier otro, sin marca. Si no es un entero positivo, o la pregunta no se eligió en esta conversación: `400 invalid_request` y no se guarda nada.
 
 Respuesta `200`:
 ```json
 {
   "conversation_id": "3f1c…",
-  "user_message": { "id": 41, "author": "user", "content": "…", "created_at": "…", "status": null },
-  "reply":        { "id": 42, "author": "assistant", "content": "texto en Markdown", "created_at": "…", "status": "ok" }
+  "user_message": { "id": 41, "author": "user", "content": "…", "created_at": "…", "status": null, "faq_id": null },
+  "reply":        { "id": 42, "author": "assistant", "content": "texto en Markdown", "created_at": "…", "status": "ok", "faq_id": null }
 }
 ```
+`faq_id` en un mensaje: id de la pregunta frecuente de la que vino el mensaje (sección 6), o `null`. En este endpoint siempre es `null`.
 
 Secuencia en el servidor:
 1. Validar el cuerpo (si falla: `400`, no se guarda nada).
-2. Con `conversation_id`: buscar la conversación; si no existe, `404 conversation_not_found` (no se guarda nada). Sin `conversation_id`: crear `Conversacion` con `titulo = generar_titulo_conversacion(message)`.
+2. Con `conversation_id`: buscar la conversación; si no existe, `404 conversation_not_found` (no se guarda nada). Con `faq_id`, buscar en esa conversación la pregunta frecuente y su respuesta guardadas; si no están, `400 invalid_request` (no se guarda nada). Sin `conversation_id`: crear `Conversacion` con `titulo = generar_titulo_conversacion(message)`.
 3. Guardar el `Mensaje` `USUARIO`, actualizar `fecha_ultima_interaccion` y **hacer commit antes de llamar a n8n**: el mensaje queda registrado aunque luego haya timeout, error o cancelación (D-005, US #16 escenario 6).
 4. Registrar `request_id → conversation_id` como consulta en curso.
-5. `POST N8N_WEBHOOK_ASK` con `{"message": <texto>, "sessionId": "<conversation_id>"}`; tiempo de espera `N8N_TIMEOUT_SECONDS` (350 por defecto) de lectura y 5 s de conexión.
+5. `POST N8N_WEBHOOK_ASK` con `{"message": <texto>, "sessionId": "<conversation_id>"}`, más `"faq": {"question", "answer"}` si vino `faq_id` (D-026; las sugerencias del backoffice usan el mismo webhook con `"faq_draft": true`, `specs/faq.md`); tiempo de espera `N8N_TIMEOUT_SECONDS` (350 por defecto) de lectura y 5 s de conexión.
 6. Si la consulta fue cancelada mientras tanto: no se guarda nada más y se responde `409 request_cancelled` (nadie la lee: el cliente ya abortó).
 7. Según el resultado de n8n:
    - `200` con `output` string no vacío → `Mensaje` `BOT`, estado `OK`, contenido = `output`. Respuesta `200`.
@@ -71,11 +74,12 @@ Respuesta `200`:
 {
   "conversation_id": "3f1c…",
   "messages": [
-    { "id": 41, "author": "user", "content": "…", "created_at": "…", "status": null },
-    { "id": 42, "author": "assistant", "content": "…", "created_at": "…", "status": "ok" }
+    { "id": 41, "author": "user", "content": "…", "created_at": "…", "status": null, "faq_id": 7 },
+    { "id": 42, "author": "assistant", "content": "…", "created_at": "…", "status": "ok", "faq_id": 7 }
   ]
 }
 ```
+- `faq_id`: los dos mensajes de una pregunta frecuente elegida traen su id (para mostrarlos marcados y ofrecer "Preguntar sobre esto"); el resto, `null`.
 - Orden cronológico por `(fecha_hora, id)`: el `id` desempata mensajes con la misma marca de tiempo (`current_timestamp` es la hora de inicio de la transacción).
 - `status` de los mensajes `assistant`: `ok` | `timeout` | `agent_error` (de `OK` | `TIMEOUT` | `ERROR_API`; `SIN_INFO` → `no_info`, no se usa en el MVP).
 - UUID mal formado → `400 invalid_request`. Inexistente → `404 conversation_not_found`; el frontend olvida el ID y muestra la conversación vacía (D-005).
@@ -99,12 +103,26 @@ Respuesta `200`:
 - UUID mal formado → `400 invalid_request`. Inexistente → `404 conversation_not_found`.
 - Uso esperado: el frontend lo llama al confirmar "Nueva conversación", después de olvidar el ID; si falla, no reintenta.
 
+### 5. Preguntas frecuentes — `GET /api/v1/chat/faqs` (D-016)
+
+- Respuesta `200`: `{ "faqs": [ { "id": 7, "question": "…", "answer": "texto en Markdown" } ] }`.
+- Solo las activas y no eliminadas, por `orden` (su posición en el panel del backoffice, D-027) y luego por `id`, como mucho 6. Sin ninguna: `{ "faqs": [] }`.
+- El frontend ya tiene la respuesta, pero no la muestra sin pasar por la sección 6: así queda registrada.
+
+### 6. Elegir una pregunta frecuente — `POST /api/v1/chat/faqs/<faq_id>/ask` (D-016.3)
+
+- Cuerpo (opcional): `{ "conversation_id": "3f1c…-uuid | null" }`. Si viene, tiene que ser un objeto JSON válido. Sin `conversation_id`, crea la conversación, con la pregunta como título.
+- Guarda dos mensajes, la pregunta (`USUARIO`) y la respuesta guardada (`BOT`, estado `OK`), y los marca en `faq_consultas`. **No llama a n8n.**
+- Respuesta `200`: la misma forma que la sección 1, con `faq_id` en los dos mensajes.
+- Errores: `faq_id` que no es un entero positivo, o `conversation_id` mal formado → `400 invalid_request`. Pregunta inexistente, inactiva o eliminada en el backoffice (D-027) → `404 faq_not_found`. Conversación inexistente o dada de baja → `404 conversation_not_found`. En todos, no se guarda nada.
+
 ### Errores y textos
 
 | `code` | HTTP | Cuándo | Texto que muestra el frontend | Reintentar |
 |---|---|---|---|---|
-| `invalid_request` | 400 | JSON inválido, falta `message` o `request_id`, tipos o UUID mal formados; también rutas inexistentes (404), métodos no permitidos (405) y cuerpos de más de 16 KiB (413) de la API | "No pudimos procesar tu consulta en este momento." | No |
+| `invalid_request` | 400 | JSON inválido, falta `message` o `request_id`, tipos o UUID mal formados, `faq_id` que no se eligió en la conversación; también rutas inexistentes (404), métodos no permitidos (405) y cuerpos de más de 16 KiB (413) de la API | "No pudimos procesar tu consulta en este momento." | No |
 | `invalid_message` | 400 | `message` vacío tras recortar o de más de 1000 caracteres | Igual que el anterior (el frontend ya lo impide, D-004) | No |
+| `faq_not_found` | 404 | La pregunta frecuente elegida ya no está activa o se eliminó | "Esa pregunta frecuente ya no está disponible. Elige otra o escribe tu consulta."; vuelve a pedir el listado (sección 5) | No |
 | `conversation_not_found` | 404 | `conversation_id` inexistente | Ninguno: olvida el ID; en `GET` muestra la conversación vacía; en `POST` reenvía la consulta sin `conversation_id`, sin mostrar error (D-008.3) | — |
 | `request_cancelled` | 409 | La consulta se canceló mientras esperaba a n8n | Ninguno (el frontend ya muestra "abortada") | — |
 | `agent_timeout` | 504 | n8n no respondió en `N8N_TIMEOUT_SECONDS` | "No pudimos procesar tu consulta en este momento." (US #3 esc. 2) | Sí |
@@ -149,7 +167,7 @@ Se definen en `docker-compose.yml` (servicio `flask`).
 
 ## Verificación
 
-- `poetry run pytest` desde `backend-flask/`: `tests/test_chat_api.py` cubre las reglas de esta spec y `tests/test_agent_client.py`, el cliente contra un servidor HTTP local.
+- `poetry run pytest` desde `backend-flask/`: `tests/test_chat_api.py` cubre las reglas de esta spec y `tests/test_agent_client.py`, el cliente contra un servidor HTTP local, y `tests/test_faq_api.py`, las secciones 5 y 6 y `faq_id`.
 - Con el sistema levantado se probaron, desde el frontend, el envío, la segunda consulta, cancelar, recuperar, cerrar y n8n caído (2026-12-17).
 - **Sin probar** con el sistema levantado: validaciones, CORS y tiempo agotado, con `curl`.
 

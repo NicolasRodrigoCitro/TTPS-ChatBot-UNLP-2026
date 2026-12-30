@@ -43,6 +43,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 - `core/`: modelos SQLAlchemy y servicios.
   - `core/database.py`: `db` y la clase `Base`.
   - `core/auth/`, `core/board/` y `core/conversation/` (`Conversacion`, `Mensaje`, `EstadoRespuesta`; `generar_titulo_conversacion` en su `__init__.py`).
+  - `core/faq/`: preguntas frecuentes (`Faq`, `FaqConsulta`); tablas nuevas que crea `flask create-faq-tables` sin borrar nada (también agrega sus columnas nuevas si faltan; `specs/faq.md`). Su backoffice está en `web/controllers/faq_controller.py`, con el panel de posiciones en `static/scripts/faq_positions.js` (D-027); las sugerencias (US #22) en `core/faq/suggestions.py` y `web/controllers/faq_suggestion_controller.py`.
   - API pública de chat (`/api/v1/chat`): `web/controllers/chat_api_controller.py` (validación, errores JSON, CORS), `core/conversation/chat_service.py` (guardado y cancelaciones) y `core/agent_client.py` (webhook de n8n). Contrato en `context/specs/backend-api-chat.md`.
 - `web/controllers/`: un blueprint por área. `auth_controller.login_required` protege el backoffice.
 - `web/templates/`: plantillas Jinja del backoffice.
@@ -52,6 +53,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 
 **Convenciones**
 - El código (identificadores, rutas, nombres de archivos nuevos) va en inglés. Los comentarios, la documentación y los textos que ve el usuario van en español, con trato de "tú" (D-004, D-007).
+- Las confirmaciones usan un modal propio de la página (en el backoffice, el de Bootstrap). Nunca `window.confirm()`, `alert()` ni `<dialog>`.
 - No hay convención para los mensajes de commit.
 
 ## Reglas de dominio
@@ -71,14 +73,14 @@ Las que condicionan cualquier cambio, además de las que ya citan otras seccione
 
 - **Alcance:** WhatsApp está fuera del desarrollo (D-002). Prioridades del MVP y lo que queda fuera (D-003). Sin pestaña propia del asistente (D-013).
 - **Tiempos de espera:** 350 s en Flask y 360 s en el frontend. El margen es a propósito: el error de tiempo agotado lo responde el backend (D-005, D-019).
-- **Esquema:** hasta adoptar Alembic, solo tablas nuevas. Orden acordado: `feature/faq`, Alembic y despliegue unificado (D-016, D-017).
+- **Esquema:** hasta adoptar Alembic, solo tablas nuevas. Siguen, en este orden, Alembic y el despliegue unificado (D-016, D-017).
 - **Modelo:** n8n usa siempre `asistente-unlp`, que `ollama-init` crea desde `OLLAMA_MODEL` con los límites del perfil. No definir `numCtx` ni `numPredict` en n8n, ni usar `qwen3:4b`, que razona antes de responder (D-020, D-021).
-- **Workflow de n8n:** las herramientas devuelven textos cortos y resuelven en código lo que el modelo hace mal (D-018). Los nodos del agente van en la versión 3.1. La detección de datos sin respaldo está repetida en "Revisar respuesta" y "Revisar reintento": mantenerla igual (D-022 a D-024). Tras un cambio, repetir los casos de `context/specs/agente-casos-prueba.md`.
+- **Workflow de n8n:** las herramientas devuelven textos cortos y resuelven en código lo que el modelo hace mal (D-018). Los nodos del agente van en la versión 3.1. La detección de datos sin respaldo está repetida en "Revisar respuesta" y "Revisar reintento": mantenerla igual (D-022 a D-024, D-026). Tras un cambio, repetir los casos de `context/specs/agente-casos-prueba.md`.
 
 | Tema | Decisiones |
 |---|---|
 | Interfaz de chat | D-004, D-009 a D-011, D-013 a D-015 |
-| API y conversación | D-005, D-008, D-009, D-019 |
+| API y conversación | D-005, D-008, D-009, D-016, D-019, D-025 (postergada), D-026, D-027 |
 | Agente, documentos y modelo | D-018, D-020 a D-024 |
 | Taiga y flujo de trabajo | D-001, D-006, D-007 |
 

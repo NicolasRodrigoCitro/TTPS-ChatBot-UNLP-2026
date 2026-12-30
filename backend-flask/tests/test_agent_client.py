@@ -93,3 +93,32 @@ def test_missing_webhook_url(config):
     config("")
     with pytest.raises(AgentUnavailable):
         ask_agent("x", "abc")
+
+
+def test_sends_faq_apart_from_the_message_only_when_given(config, n8n_url):
+    # D-026: el contexto de la pregunta frecuente va en un campo aparte, no en `message`.
+    config(f"{n8n_url}/ok")
+    FakeN8n.received.clear()
+    faq = {"question": "¿Cuándo abre la inscripción?", "answer": "Abre el 1 de marzo."}
+
+    ask_agent("¿Y hasta cuándo?", "abc", faq=faq)
+    ask_agent("Otra consulta", "abc")
+
+    assert FakeN8n.received == [
+        {"message": "¿Y hasta cuándo?", "sessionId": "abc", "faq": faq},
+        {"message": "Otra consulta", "sessionId": "abc"},
+    ]
+
+
+def test_sends_faq_draft_only_when_asked(config, n8n_url):
+    # US #22: la respuesta propuesta se pide lista para publicar.
+    config(f"{n8n_url}/ok")
+    FakeN8n.received.clear()
+
+    ask_agent("¿Finales de Objetos 1?", "abc", faq_draft=True)
+    ask_agent("Otra consulta", "abc")
+
+    assert FakeN8n.received == [
+        {"message": "¿Finales de Objetos 1?", "sessionId": "abc", "faq_draft": True},
+        {"message": "Otra consulta", "sessionId": "abc"},
+    ]

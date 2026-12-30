@@ -2,6 +2,7 @@ from flask import Blueprint, render_template
 from src.web.controllers.auth_controller import login_required
 # Importamos la función lógica que acabamos de crear en el Paso 1
 from src.core.status_service import get_system_status
+from src.core.faq.suggestions import suggestions_enabled
 import datetime
 
 status_blueprint = Blueprint("status", __name__, url_prefix="/status")
@@ -19,5 +20,6 @@ def index():
         "system/status.html",
         services=services,
         last_check=last_check,
-        active_page="estado" # Esto activa el ítem en el menú lateral
+        active_page="estado", # Esto activa el ítem en el menú lateral
+        faq_suggestions_enabled=suggestions_enabled(),
     )

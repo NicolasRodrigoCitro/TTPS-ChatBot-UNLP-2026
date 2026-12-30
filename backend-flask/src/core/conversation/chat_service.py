@@ -22,11 +22,14 @@ from src.core.conversation.errors import (
     AgentUnavailable,
     ChatError,
     ConversationNotFound,
+    FaqNotFound,
+    InvalidRequest,
     RequestCancelled,
 )
 from src.core.conversation.message import Mensaje
 from src.core.conversation.response_state import EstadoRespuesta
 from src.core.database import db
+from src.core.faq.faq import MAX_PUBLISHED, STATE_PUBLISHED, Faq, FaqConsulta
 
 logger = logging.getLogger(__name__)
 
@@ -172,27 +175,58 @@ def _add_message(conversation: Conversacion, autor: str, contenido: str,
     return message
 
 
+def _new_conversation(first_text: str) -> Conversacion:
+    # El UUID se genera aquí para conocerlo sin releer la fila después del commit.
+    now = _utcnow()
+    conversation = Conversacion(
+        id=uuid.uuid4(),
+        titulo=generar_titulo_conversacion(first_text),
+        fecha_creacion=now,
+        fecha_ultima_interaccion=now,
+    )
+    db.session.add(conversation)
+    return conversation
+
+
+def _faq_context(conversation_id: uuid.UUID, faq_id: int) -> dict:
+    """La pregunta frecuente que el estudiante eligió en esta conversación, tal como la
+    leyó (los textos guardados, aunque después se edite en el backoffice) (D-026)."""
+    rows = db.session.execute(
+        select(Mensaje.autor, Mensaje.contenido)
+        .join(FaqConsulta, FaqConsulta.mensaje_id == Mensaje.id)
+        .where(Mensaje.conversacion_id == conversation_id, FaqConsulta.faq_id == faq_id)
+        .order_by(Mensaje.id.desc())
+    ).all()
+    latest: dict[str, str] = {}
+    for autor, contenido in rows:
+        latest.setdefault(autor, contenido)
+    if AUTHOR_USER not in latest or AUTHOR_BOT not in latest:
+        raise InvalidRequest("'faq_id' no es una pregunta frecuente de esta conversación")
+    return {"question": latest[AUTHOR_USER], "answer": latest[AUTHOR_BOT]}
+
+
 def send_message(text: str, conversation_id: Optional[uuid.UUID],
-                 request_id: uuid.UUID, retry: bool = False) -> SendResult:
+                 request_id: uuid.UUID, retry: bool = False,
+                 faq_id: Optional[int] = None) -> SendResult:
     """Guarda la consulta, pide la respuesta al agente y la guarda.
 
     El mensaje del usuario se confirma antes de llamar a n8n, así queda registrado
     aunque haya error, tiempo agotado o cancelación (D-005).
+
+    Con `faq_id` ("Preguntar sobre esto"), el agente recibe además la pregunta frecuente
+    elegida antes en la conversación, solo para esta consulta (D-026).
     """
+    faq = None
     if conversation_id is not None:
         conversation = _active_conversation(conversation_id)
         conv_id = conversation_id
+        if faq_id is not None:
+            faq = _faq_context(conv_id, faq_id)
+    elif faq_id is not None:
+        raise InvalidRequest("'faq_id' necesita una conversación")
     else:
-        # El UUID se genera aquí para conocerlo sin releer la fila después del commit.
-        conv_id = uuid.uuid4()
-        now = _utcnow()
-        conversation = Conversacion(
-            id=conv_id,
-            titulo=generar_titulo_conversacion(text),
-            fecha_creacion=now,
-            fecha_ultima_interaccion=now,
-        )
-        db.session.add(conversation)
+        conversation = _new_conversation(text)
+        conv_id = conversation.id
 
     # Se registra antes del commit: un cancel que llegue apenas se guarda la
     # conversación ya puede devolver su ID.
@@ -206,18 +240,18 @@ def send_message(text: str, conversation_id: Optional[uuid.UUID],
         db.session.commit()
         # Desde aquí y hasta que responda el agente no se toca la base: así no queda
         # una transacción abierta (ni una conexión ocupada) durante la espera.
-        return _ask_and_save(conversation, conv_id, user_message, text, request_id)
+        return _ask_and_save(conversation, conv_id, user_message, text, request_id, faq)
     finally:
         registry.finish(request_id)
 
 
 def _ask_and_save(conversation: Conversacion, conv_id: uuid.UUID, user_message: Mensaje,
-                  text: str, request_id: uuid.UUID) -> SendResult:
+                  text: str, request_id: uuid.UUID, faq: Optional[dict]) -> SendResult:
     try:
         if registry.is_cancelled(request_id):
             raise RequestCancelled("cancelada antes de consultar al agente", conv_id)
         try:
-            output = agent_client.ask_agent(text, str(conv_id))
+            output = agent_client.ask_agent(text, str(conv_id), faq=faq)
         except (AgentTimeout, AgentUnavailable) as e:
             e.conversation_id = conv_id
             if registry.is_cancelled(request_id):
@@ -242,6 +276,42 @@ def _ask_and_save(conversation: Conversacion, conv_id: uuid.UUID, user_message: 
         db.session.rollback()
         logger.exception("Error inesperado en la conversación %s", conv_id)
         raise ChatError(f"error inesperado: {e}", conv_id) from e
+
+
+def published_faqs() -> list[Faq]:
+    """Las preguntas frecuentes que muestra el chat: publicadas, por orden, como mucho 6."""
+    return list(db.session.scalars(
+        select(Faq).where(Faq.estado == STATE_PUBLISHED, Faq.fecha_eliminacion.is_(None))
+        .order_by(Faq.orden, Faq.id).limit(MAX_PUBLISHED)
+    ))
+
+
+def ask_faq(faq_id: int, conversation_id: Optional[uuid.UUID]) -> SendResult:
+    """Registra en la conversación la pregunta frecuente elegida y su respuesta guardada,
+    sin consultar al agente (D-016.3). Crea la conversación si no existe."""
+    faq = db.session.get(Faq, faq_id)
+    if faq is None or faq.estado != STATE_PUBLISHED or faq.fecha_eliminacion is not None:
+        raise FaqNotFound(f"no hay una pregunta frecuente publicada con id {faq_id}")
+    if conversation_id is not None:
+        conversation = _active_conversation(conversation_id)
+    else:
+        conversation = _new_conversation(faq.pregunta)
+    user_message = _add_message(conversation, AUTHOR_USER, faq.pregunta)
+    reply = _add_message(conversation, AUTHOR_BOT, faq.respuesta, "OK")
+    db.session.flush()
+    db.session.add_all([FaqConsulta(mensaje_id=m.id, faq_id=faq.id) for m in (user_message, reply)])
+    db.session.commit()
+    return SendResult(conversation, user_message, reply)
+
+
+def faq_ids_by_message(messages: list[Mensaje]) -> dict[int, int]:
+    """Para cada mensaje que vino de una pregunta frecuente, el id de esa pregunta."""
+    ids = [m.id for m in messages]
+    if not ids:
+        return {}
+    return dict(db.session.execute(
+        select(FaqConsulta.mensaje_id, FaqConsulta.faq_id).where(FaqConsulta.mensaje_id.in_(ids))
+    ).all())
 
 
 def get_messages(conversation_id: uuid.UUID) -> list[Mensaje]:
@@ -270,7 +340,7 @@ def cancel_request(request_id: uuid.UUID) -> Optional[uuid.UUID]:
     return registry.cancel(request_id)
 
 
-def serialize_message(message: Mensaje) -> dict:
+def serialize_message(message: Mensaje, faq_id: Optional[int] = None) -> dict:
     is_user = message.autor == AUTHOR_USER
     return {
         "id": message.id,
@@ -278,4 +348,5 @@ def serialize_message(message: Mensaje) -> dict:
         "content": message.contenido,
         "created_at": message.fecha_hora.replace(tzinfo=timezone.utc).isoformat(),
         "status": None if is_user else STATUS_BY_STATE.get(message.estado_respuesta.nombre),
+        "faq_id": faq_id,
     }

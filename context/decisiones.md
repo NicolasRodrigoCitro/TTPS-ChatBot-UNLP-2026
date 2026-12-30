@@ -252,18 +252,18 @@
 
 ## D-016: Preguntas frecuentes como propuesta, registradas en la conversación
 
-- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente
+- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (el punto 3 lo modificó D-026; el 2 y el 4, D-027 y la revisión del 2026-12-30)
 - **Contexto:** Con el MVP estable se retoman las preguntas frecuentes (D-003, D-009). La gestión desde el backoffice no estaba definida, y Pedro propuso que un agente arme las preguntas a partir de las consultas reales. Spec: `specs/faq.md`.
 - **Decisión:**
   1. **Dos etapas, como propuesta para el cliente** (no hay RF en el SRS), en la rama `feature/faq`. Primero, la carga manual en el backoffice (US #18, #19). Después, las sugerencias a partir de las consultas reales (US #22).
-  2. **Modelo:** cada pregunta frecuente tiene estado (`BORRADOR`, `PUBLICADA`, `INACTIVA`), origen (`MANUAL`, `SUGERIDA`) y orden numérico. No se borra: se desactiva. El chat muestra como mucho 6 publicadas, y el backoffice no deja publicar una séptima.
+  2. **Modelo:** cada pregunta frecuente tiene estado (`BORRADOR`, `PUBLICADA`, `INACTIVA`), origen (`MANUAL`, `SUGERIDA`) y orden numérico. No se borra: se desactiva. El chat muestra como mucho 6 publicadas, y el backoffice no deja publicar una séptima. **Modificado por D-027:** estados Activa e Inactiva, `orden` = posición 1 a 6 elegida en un panel, y eliminar (lógico).
   3. **Elegir una pregunta frecuente se registra en la conversación**, como un par pregunta y respuesta marcado, sin consultar al modelo. Si la última respuesta es de una pregunta frecuente, Flask agrega en la consulta siguiente, solo en lo que envía a n8n, el contexto de esa pregunta y su respuesta, porque la memoria de n8n no lee la base de Flask. Reemplaza la regla 3 de la US #18 y lo que decía D-003.2 ("no se guardan en la conversación").
-  4. **Bienvenida:** burbuja fija del asistente al inicio, que no se guarda. Reemplaza lo que D-004.3 dejaba fuera.
+  4. **Bienvenida:** ~~burbuja fija del asistente al inicio, que no se guarda~~. **Revisado (2026-12-30, Pedro):** sin burbuja de saludo; la conversación vacía mantiene "¿En qué puedo ayudarte?" (D-004.3) con la lista, y al elegir una pregunta el hilo empieza con la del estudiante.
   5. **Sugerencias:**
      - Hay un interruptor en la página de pausa, visible en el estado del sistema y apagado por defecto. Se generan solo a pedido de un administrador.
      - Las consultas se agrupan por similitud de embeddings, sin modelo de lenguaje, con filtros fijos: datos personales detectables, malas palabras, consultas cortas y consultas que vienen de una pregunta frecuente. Un grupo es frecuente si reúne al menos 3 conversaciones distintas.
      - La respuesta propuesta la redacta el agente actual, por grupo y a pedido.
-     - Todo queda en borrador hasta que un administrador lo revise, lo edite y lo publique.
+     - Todo queda en borrador hasta que un administrador lo revise, lo edite y lo publique (con D-027: inactiva hasta que la active).
   6. **Sin Alembic por ahora (D-017):** la marca de pregunta frecuente va en una tabla aparte (`faq_consulta`), que se crea sin tocar las tablas existentes.
 - **Alternativas descartadas:**
   - Que el modelo lea todas las consultas y escriba las preguntas: no alcanza con `llama3.2` 3B, y el texto de los estudiantes entraría al prompt del generador.
@@ -275,7 +275,7 @@
 
 ## D-017: Orden de las integraciones futuras: Alembic y despliegue unificado
 
-- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación; `fix/llm-gpu-cuda` ya está en `dev`, falta `feature/faq`)
+- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación; `fix/llm-gpu-cuda` ya está en `dev`; `feature/faq` se integra por PR y se elimina)
 - **Contexto:** Pedro trabaja en paralelo en `feature/faq` y `fix/llm-gpu-cuda`, que salen de `dev`. Hoy no hay migraciones: `reset-db` borra todo, y para usar el sistema hay que levantar Docker Compose con perfiles y aparte, en desarrollo, el frontend con `npm start`.
 - **Decisión:** en este orden.
   1. **Integrar `feature/faq` y `fix/llm-gpu-cuda` en `dev`**, por PR. Hasta entonces, ninguna de las dos adopta Alembic: `feature/faq` usa la tabla `faq_consulta` (D-016.6).
@@ -405,3 +405,70 @@
   5. `consultar_planes` numera las correlativas y pide no suponer la carrera. `consultar_materia` da la respuesta literal si la materia no existe, y pide no agregar números al nombre. `buscar_en_documentos` aclara que no tiene las fechas de los finales.
 - **Alternativas descartadas:** ampliar las instrucciones para rechazar chistes o código (no lo evitó, y el modelo pasó a rechazar un apunte técnico); pedirle que no traslade fechas a otro año (no lo cumplió).
 - **Consecuencias:** `obedeceDesvio` y `pideDocumento` se suman a las funciones que deben quedar iguales en los dos nodos de revisión. La detección sigue siendo por patrones: otra forma de pedir que ignore las instrucciones puede pasar (US #17).
+
+## D-025: Contexto manejado por Flask y elección del contexto por el estudiante (postergada)
+
+- **Fecha:** 2026-12-29T15:05-03:00 · **Estado:** postergada; propuesta para conversar con el cliente
+- **Contexto:** al discutir cómo llega a n8n el contexto de una pregunta frecuente (`specs/faq.md`), Pedro propuso una versión experimental del chat en la que el estudiante elija qué mensajes anteriores se usan como contexto: burbujas encima del campo de texto, una por consulta, con una cruz para quitarla y una tilde para volver a incluirla, todas incluidas por defecto. Los objetivos eran ahorrar tokens, mejorar la precisión del modelo y que el contexto de las preguntas frecuentes no sea un caso especial.
+- **Análisis (2026-12-29):**
+  - **Tokens:** el historial ya está limitado a 1500 tokens (D-023), frente a unos 1900 fijos de instrucciones y herramientas. El ahorro solo pesa en CPU (4096 de contexto); en GPU (8192) es marginal. El modelo es local: se ahorra espera, no dinero.
+  - **Precisión:** es el argumento más fuerte. Con un modelo de 3 o 4B, el historial que no viene al caso perjudica: en D-022 el modelo copiaba respuestas anteriores y repetía datos inventados.
+  - **Requisito previo:** con la memoria de n8n (`Simple Memory`) no se puede elegir qué mensajes entran. Flask tendría que enviar el historial en cada consulta y n8n dejaría de guardar estado (la recomendación "después del MVP" de D-005). Eso daría una sola fuente de verdad, que sobrevive a un reinicio de n8n. Las preguntas frecuentes pasarían a ser un turno más, marcado como confiable para la salvaguarda. También permitiría excluir en el servidor los turnos con error o cancelados.
+  - **Costo:** rehacer la memoria del workflow ("Simple Memory", "Borrar intercambio", "Leer historial", "Guardar en memoria" y "Preparar reintento"). Se pierde la ventaja de D-023: el agente 3.1 guarda las llamadas a herramientas, y eso hizo que las preguntas de seguimiento volvieran a consultarlas. Hay que repetir todos los casos de `specs/agente-casos-prueba.md`, en una copia del workflow con otro webhook para no romper el publicado.
+- **Opciones de interfaz evaluadas:**
+  1. Burbujas de contexto (la propuesta): el control es total, pero con todo incluido por defecto casi nadie las cambiaría. Además, el estudiante no sabe qué necesita el modelo: si quita el turno anterior, "¿y hasta cuándo?" se rompe. No hay espacio en el widget ni en móvil, y hoy prometería turnos que la memoria de n8n ya descartó.
+  2. **"Responder a" en cualquier mensaje (la recomendada si se retoma):** por defecto va el turno anterior con un límite de tokens, y citar un mensaje suma ese turno. Generaliza "Preguntar sobre esto" de las preguntas frecuentes. En el contrato: `reply_to` opcional en `POST /messages`.
+  3. Que el servidor decida por similitud: falla con las preguntas cortas de seguimiento.
+  4. Dejarlo como está, con "Nueva conversación" como único control.
+- **Decisión:** se posterga. Pedro lo considera complejo para esta etapa. Queda como mejora a futuro para conversar con el cliente si busca mejorar la calidad de las respuestas y considera que vale el costo de desarrollarlo y probarlo. Está en Taiga como US #23.
+- **Si se retoma:**
+  - Hacerlo en una rama experimental desde `dev`, con una spec propia.
+  - Definir la medición antes de implementar, contra el workflow actual y con los mismos casos de prueba: porcentaje de reintentos y de mensajes fijos, tokens de la consulta (`prompt_eval_count` de Ollama) y tiempo de respuesta en CPU.
+  - Si se adopta, reemplaza el campo `faq` del contexto de las preguntas frecuentes (`specs/faq.md`).
+- **Consecuencias:** el contexto de las preguntas frecuentes se resuelve dentro de `specs/faq.md`, sin esperar a esta mejora.
+
+## D-026: Contexto de la pregunta frecuente, a pedido y en un campo aparte
+
+- **Fecha:** 2026-12-29T16:30-03:00 · **Estado:** vigente, con el punto 3 revisado el 2026-12-30 (revisión publicada en n8n ese día)
+- **Contexto:** D-016.3 enviaba automáticamente a n8n el contexto de la pregunta frecuente en la consulta siguiente, agregado al texto de la consulta. Eso chocaba con la salvaguarda (D-022 a D-024): un dato de la respuesta oficial sin herramientas se descartaba, y las revisiones analizaban el texto de la pregunta frecuente como si lo hubiera escrito el estudiante. Además, si el estudiante cambiaba de tema, el modelo recibía un contexto que no venía al caso.
+- **Decisión** (modifica D-016.3; el registro del par en la conversación no cambia):
+  1. **El contexto se envía a pedido:** debajo de la respuesta de una pregunta frecuente, el botón "Preguntar sobre esto" muestra una referencia encima del campo de texto, con una cruz para quitarla. La consulta siguiente lleva `faq_id` en `POST /messages`. Sin el botón, la consulta va como cualquier otra.
+  2. **Flask** comprueba que esa pregunta se eligió en la conversación y envía a n8n `faq: {question, answer}` con los textos guardados (lo que leyó el estudiante), aparte de `message`. Solo en esa consulta.
+  3. **Workflow:** si llega `faq`, los dos agentes la reciben al final de las instrucciones, no en el texto de la consulta, así que no queda en la memoria de n8n. La salvaguarda suma `respaldoFaq`, igual en "Revisar respuesta" y "Revisar reintento": de cada oración que `sinRespaldo` marcaría se quitan los tramos de 3 palabras seguidas copiados de la respuesta oficial, y sus enlaces; si lo que queda sigue marcado, la respuesta no queda verificada. Así, un dato que no está en la respuesta oficial, decir que no hay datos u ofrecer consultar siguen sin respaldo, aunque la oración repita otros datos oficiales.
+  4. **La respuesta de una pregunta frecuente tiene como máximo 1000 caracteres** (contexto de CPU, D-023).
+- **Revisión del punto 3 (2026-12-30):** al final de las instrucciones, el modelo ignoraba la pregunta frecuente: a "Y sobre las cursadas?" después de "finales de objetos 1?" preguntaba de qué materia (2 de 2; igual con "¿y los horarios?").
+  - La pregunta y la respuesta van **citadas en el turno del estudiante**, antes de su consulta; las instrucciones solo dicen cómo usarlas. Queda en la memoria de n8n, así que una consulta posterior sin el botón conserva el tema. La salvaguarda no cambia de entrada: analiza `message`, que sigue siendo solo el texto del estudiante.
+  - `respaldoFaq` acepta también una hora o una fecha dd/mm sueltas de la respuesta oficial ("Hasta las 13 horas"), si la oración no habla de otra cosa y, en las fechas, con el mismo año. Un "no" cuenta como copiado solo junto con las dos palabras que siguen: antes pasaba "Objetos 1 no tiene correlativas", inventado.
+  - Al estudiante no le llega el parámetro de una herramienta ("con el tema «finales»").
+  - **Sugerencias (US #22):** Flask envía `faq_draft: true`. El agente responde solo con los datos, para publicar, y sin respuesta verificada devuelve vacío: el administrador la escribe a mano, en lugar de recibir "No pude verificar…" como propuesta.
+- **Alternativas descartadas:**
+  - Contexto automático (D-016.3 original): contexto que no viene al caso al cambiar de tema, y la salvaguarda aceptaría datos de la respuesta oficial en una respuesta sobre otro tema.
+  - Contexto en el campo `message`: la salvaguarda lo analiza como si lo escribiera el estudiante. (La revisión lo agrega dentro del workflow, sin tocar `message`.)
+  - Esperar a que Flask maneje el contexto (D-025): postergado sin fecha.
+- **Consecuencias:**
+  - Sin usar nunca el botón, una pregunta de seguimiento ("¿y hasta cuándo?") llega sin contexto, porque el par de la pregunta frecuente no está en la memoria de n8n.
+  - `respaldoFaq` se suma a las funciones que deben quedar iguales en los dos nodos de revisión.
+  - `respaldoFaq` no detecta datos oficiales recombinados ("abre el 15 de marzo" cuando el 15 es el cierre): cada tramo está en la respuesta oficial. Se acepta: el modelo suele copiarla casi entera.
+  - `faq_id` usa los textos guardados en la conversación aunque la pregunta frecuente se haya desactivado después: el estudiante ya los leyó. Si se desactiva por un error, el error ya se mostró.
+  - Elegir una pregunta frecuente mientras otra consulta espera respuesta intercala los mensajes; lo evita el frontend, que bloquea el envío durante la espera (D-004).
+  - **Riesgo:** el webhook de n8n no pide autenticación y su puerto está publicado en el host (US #20). Quien llegue a él puede enviar un `faq` propio, que entra en las instrucciones del agente y que `respaldoFaq` da por oficial. Afecta solo a esa sesión de n8n, no a lo que guarda Flask. Queda pendiente para el despliegue unificado (D-017): verificar que el webhook quede cerrado a la red interna o pida autenticación; anotado en `estado.md`.
+  - Si se adopta D-025, el campo `faq` se reemplaza por un turno marcado como confiable.
+
+## D-027: Backoffice de preguntas frecuentes: activa o inactiva, posiciones en un panel y borrado lógico
+
+- **Fecha:** 2026-12-30T17:00-03:00 · **Estado:** vigente
+- **Contexto:** al probar la etapa 2, Pedro encontró confuso el `orden` (valores mayores que 6, empieza en 0, repetidos sin que se vea qué pasa) y que "Borrador" e "Inactiva" no se distinguían para el administrador. Pidió además eliminar y acciones sobre varias. Se acordó con mockups (`referencias/diseno/propuestas/faq-backoffice.html`, alternativa B y correcciones).
+- **Decisión** (modifica la sección Backoffice de `specs/faq.md`):
+  1. **Dos estados, Activa e Inactiva**, como los botones "Activar" y "Desactivar". Las nuevas quedan inactivas.
+  2. **Posiciones 1 a 6 en un panel**: activa es ocupar un casillero (`orden` = posición); se arrastra o se elige con clic o teclado, y se guarda todo junto. El mismo panel está al costado del formulario. No hay campo de orden.
+  3. **Selección múltiple** con Desactivar y Eliminar, que se distinguen en color, ícono, texto y modal.
+  4. **Eliminar es lógico** (`faqs.fecha_eliminacion`): la fila queda porque `faq_consultas` la referencia, y permitirá contar cuánto se eligió cada pregunta.
+- **Alternativas descartadas:**
+  - Posición en el formulario con casilleros (alternativa A): ordenar varias obliga a entrar en cada una.
+  - Borrado físico con sus consultas: se pierde qué mensajes vinieron de una pregunta frecuente (las sugerencias, US #22, las excluyen) y la base para estadísticas.
+  - Permitir eliminar solo las nunca elegidas: no es lo pedido.
+- **Consecuencias:**
+  - Cambia el esquema de una tabla de esta rama: `create-faq-tables` agrega la columna si falta (`ADD COLUMN IF NOT EXISTS`), sin borrar nada ni tocar otras tablas. Hay que volver a ejecutarlo.
+  - `BORRADOR` sigue permitido en la restricción de `estado` (cambiarla exige otra modificación) y se trata como inactiva.
+  - El panel necesita JavaScript, como los modales de Bootstrap del backoffice.
+

@@ -3,7 +3,7 @@
 Proyecto de TTPS (Grupo 1). Es un asistente con IA que responde consultas académicas e institucionales de los estudiantes, como cursadas, finales, cartelera, horarios, aulas y trámites. El MVP tiene dos partes:
 
 - **Interfaz de chat web** para estudiantes, anónima y sin registro. Usa Ionic/Angular para integrarse después en la app de la Facultad.
-- **Backoffice** para administradores: documentos, usuarios, estado del sistema y, según el SRS, registro, listado, detalle y favoritos de conversaciones.
+- **Backoffice** para administradores: documentos, usuarios, estado del sistema, conversaciones (registro, listado, detalle y favoritas) y preguntas frecuentes.
 
 Los requisitos están en [`context/referencias/SRS.md`](context/referencias/SRS.md) y el backlog en Taiga (proyecto `TTPS`). El canal WhatsApp del sistema anterior **está deprecado y no se desarrolla** (ver [D-002](context/decisiones.md)).
 
@@ -15,7 +15,7 @@ Los requisitos están en [`context/referencias/SRS.md`](context/referencias/SRS.
 Estudiante ─► frontend (Ionic/Angular) ─► backend-flask :5000 ─► n8n :5678 (agente IA + tools) ─► API Gestión Docente (UNLP)
                                                │                    │
 Administrador ─► backoffice (Flask/Jinja) ─────┤                    └─► backend-flask /document/api/search
-                                               ├─► PostgreSQL :5432 (usuarios, conversaciones, documentos, configuración)
+                                               ├─► PostgreSQL :5432 (usuarios, conversaciones, documentos, preguntas frecuentes, configuración)
                                                └─► Qdrant :6333 (embeddings de los documentos)
 ```
 
@@ -34,7 +34,8 @@ Administrador ─► backoffice (Flask/Jinja) ─────┤                
 | Frontend                       | Chat contra la API real de `backend-flask`: envío, procesando, cancelar, errores con Reintentar, Markdown, recuperación de la conversación (24 h en el dispositivo), nueva conversación, botón flotante, widget, pantalla completa, móvil e identidad visual. Spec: [`context/specs/frontend-chat.md`](context/specs/frontend-chat.md) |
 | `backend-flask`                | Backoffice con login, administradores, carga de documentos (fragmentado, embeddings, Qdrant), estado de servicios y modo pausa. API pública de chat en `/api/v1/chat` (US #16): enviar, recuperar, cancelar y cerrar. Contrato: [`context/specs/backend-api-chat.md`](context/specs/backend-api-chat.md)                               |
 | Conversaciones (RF 07 a RF 11) | Modelos, listado con filtros y favoritos, detalle y título automático                                                                                                                                                                                                                                          |
-| n8n                            | Workflow activo `chatbot_unlp_v9.3.json` (en n8n: "Ingesta Universal PDFs - Optimizado"): agente con Ollama, memoria de los últimos turnos por `sessionId` (hasta 1500 tokens), 9 herramientas y una salvaguarda contra datos inventados (D-022, D-023). Se configura según [Configurar n8n](#configurar-n8n) |
+| Preguntas frecuentes           | Propuesta para el cliente, fuera del SRS: lista, chips y "Preguntar sobre esto" en el chat; gestión en el backoffice, con panel de posiciones; sugerencias a partir de las consultas reales. Uso: [Preguntas frecuentes](#preguntas-frecuentes). Spec: [`context/specs/faq.md`](context/specs/faq.md) |
+| n8n                            | Workflow activo `chatbot_unlp_v9.3.json` (en n8n: "Ingesta Universal PDFs - Optimizado"): agente con Ollama, memoria de los últimos turnos por `sessionId` (hasta 1500 tokens), 9 herramientas, contexto de la pregunta frecuente elegida (D-026) y una salvaguarda contra datos inventados (D-022 a D-024). Se configura según [Configurar n8n](#configurar-n8n) |
 
 El estado detallado, el siguiente paso y los problemas conocidos están en [`context/estado.md`](context/estado.md).
 
@@ -70,6 +71,7 @@ cp .env.example .env
 | `N8N_HOST`, `N8N_URL`, `N8N_WEBHOOK_ASK` | Conexión de Flask con n8n. `N8N_WEBHOOK_ASK` es el webhook del agente, el único que usa la API de chat: `http://n8n:5678/webhook/chatbot-unlp` |
 | `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL`      | Opcional, inferencia local. `OLLAMA_MODEL` decide el modelo del agente: usar `qwen3:4b-instruct-2507-q4_K_M`, no `qwen3:4b` (D-020). Ver [Modelo de IA: CPU o GPU](#modelo-de-ia-cpu-o-gpu) |
 | `OLLAMA_NUM_PARALLEL` | Opcional, consultas que atiende a la vez cada modelo (1 por defecto; las demás esperan). Cada una reserva su propio contexto en memoria: subirlo solo si sobra |
+| `FAQ_SUGGESTION_SIMILARITY`, `FAQ_SUGGESTION_MIN_CONVERSATIONS` | Opcional: umbral de similitud (0.80) y mínimo de conversaciones (3) de las sugerencias de preguntas frecuentes. Ver `backend-flask/README.md` |
 | `TAIGA_API_URL`, `TAIGA_USERNAME`, `TAIGA_PASSWORD`         | Opcional, solo para el MCP de Taiga de los agentes                                                                                                                                        |
 
 `.env` está en `.gitignore`: nunca se versiona (RNF 03).
@@ -112,6 +114,16 @@ docker compose exec flask flask --app app.py reset-db
 ```
 
 Este comando **borra y recrea** la base: solo para desarrollo.
+
+### Actualizar una instalación existente
+
+Si ya tenías el sistema de antes de las preguntas frecuentes, no hace falta `reset-db`. Con los servicios levantados:
+
+1. Reconstruye Flask: `docker compose up -d --build flask`. Si usas el perfil `frontend`, reconstruye también ese servicio.
+2. Crea las tablas de preguntas frecuentes, sin borrar nada: `docker compose exec flask flask --app app.py create-faq-tables`. Sin ellas fallan su sección del backoffice y la lista del chat.
+3. Reemplaza el workflow de n8n por el del repositorio y publícalo (ver [Configurar n8n](#configurar-n8n)). n8n no toma los cambios del archivo por su cuenta.
+
+### Perfiles
 
 Los servicios base (flask, postgres, n8n, qdrant) tienen el perfil vacío `""`: se levantan con `docker compose up` sin perfiles, pero si se pasa algún `--profile` hay que agregar también `--profile ""` para incluirlos. Por ejemplo, todo junto con el frontend:
 
@@ -171,7 +183,7 @@ El workflow activo es `n8n/workflows/chatbot_unlp_v9.3.json` (en n8n se llama "I
    - Webhook `POST /webhook/chatbot-unlp`, que es el que llama Flask (`N8N_WEBHOOK_ASK`).
    - "Ollama Chat Model": `asistente-unlp`, `temperature` 0.2 y `keepAlive` 24h. No agregar `numCtx` ni `numPredict` en el nodo: los define el perfil de Compose (ver [Modelo de IA: CPU o GPU](#modelo-de-ia-cpu-o-gpu)) y el valor del nodo los pisaría. El porqué de los límites está en D-018, D-020 y D-021. Para probar el agente: `context/specs/agente-casos-prueba.md`.
    - "Simple Memory": ventana de 6, con la clave `sessionId` que envía Flask (el ID de la conversación).
-   - Salvaguarda ("Revisar respuesta" y "¿Verificada?"): si el agente da fechas, horarios o aulas, o dice que no hay datos, sin haber usado una herramienta (el listado de documentos no cuenta: solo da títulos), borra esa respuesta de la memoria y reintenta una vez sin historial. Si vuelve a fallar, responde un mensaje fijo (D-022). También frena las respuestas vacías o que copian las instrucciones, y quita los nombres de herramientas (D-023).
+   - Salvaguarda ("Revisar respuesta" y "¿Verificada?"): si el agente da fechas, horarios o aulas, o dice que no hay datos, sin haber usado una herramienta (el listado de documentos no cuenta: solo da títulos), borra esa respuesta de la memoria y reintenta una vez, con los últimos turnos resumidos como texto. Si el tema suele estar en un documento, el reintento pide buscar ahí. Si vuelve a fallar, responde un mensaje fijo (D-022) o, en una respuesta propuesta para el backoffice, la deja vacía. Los datos copiados de la pregunta frecuente elegida cuentan como respaldo (D-026). También frena las respuestas vacías o que copian las instrucciones, y quita los nombres de herramientas (D-023).
    - "AI Agent1" tiene un tope de 1500 tokens de historial ("Max Tokens To Read From Memory"). "AI Agent1" y "AI Agent reintento" deben ser de la versión 3.1 del nodo: las anteriores no guardan en la memoria las llamadas a herramientas y el modelo deja de usarlas (D-023).
    - Herramientas que consultan los documentos: `buscar_en_documentos` → `http://flask:5000/document/api/search` y `consultar_documentos_disponibles` → `http://flask:5000/document/api/list`. Dentro de Docker se usan nombres de servicio, no `localhost`.
 4. Activar (publicar) el workflow.
@@ -185,6 +197,14 @@ En el backoffice, **Documentos → Nuevo documento**, con un título obligatorio
 
 No se puede cargar dos veces el mismo contenido, aunque cambien el título o el nombre del archivo: se compara una huella del texto y, si no coincide, los fragmentos más largos contra los ya indexados. Ver `backend-flask/README.md` para el recorrido completo de un documento y los fragmentos huérfanos en Qdrant.
 
+### Preguntas frecuentes
+
+- **En el chat:** se muestran hasta 6. Al elegir una, la respuesta aparece al instante, sin pasar por el modelo. "Preguntar sobre esto" envía la consulta siguiente con esa pregunta como contexto.
+- **En el backoffice:** sección **Preguntas frecuentes**. El chat solo muestra las activas, en el orden del panel de posiciones.
+- **Sugerencias:** se activan en **Pausa del sistema** y se piden en **Preguntas frecuentes → Sugerencias**. Agrupan consultas parecidas de los estudiantes; "Pedir respuesta propuesta" le pide una respuesta al agente. La propuesta queda inactiva hasta que una persona la revise y la active. Si el agente no puede verificar los datos, la respuesta se escribe a mano.
+
+Las sugerencias necesitan Ollama; la respuesta propuesta, además, el workflow de n8n publicado. Comandos y calibración del umbral: [`backend-flask/README.md`](backend-flask/README.md#preguntas-frecuentes).
+
 ### Probar el chat contra el backend real
 
 Con el sistema levantado con el perfil `llm` o `llm-gpu` (ver [Sistema completo con Docker](#sistema-completo-con-docker)) y el workflow de n8n activo, corre `npm start` en `frontend/` y abre http://localhost:4200: el botón flotante abre el asistente.
@@ -196,6 +216,7 @@ docker compose up -d                       # en segundo plano
 docker compose logs -f flask               # logs de un servicio
 docker compose exec flask python -m src.core.test_carga_db   # cargar conversaciones de ejemplo
 docker compose up --build flask            # reconstruir Flask tras cambios
+docker compose exec flask flask --app app.py create-faq-tables   # tablas de preguntas frecuentes en una base existente, sin borrar nada
 docker compose down                        # parar los servicios base
 docker compose --profile "" --profile llm down   # parar todo, con Ollama (o --profile llm-gpu)
 docker compose stop ollama                 # parar Ollama (ollama-gpu con el perfil llm-gpu)
@@ -261,6 +282,8 @@ El servidor usa transporte `stdio`, así que no queda corriendo de fondo. Claude
 | `The container name "/ollama" is already in use`                      | Quedó el contenedor del otro perfil: ver [Modelo de IA: CPU o GPU](#modelo-de-ia-cpu-o-gpu) |
 | Flask no conecta con Qdrant o n8n con Flask                            | Se usó `localhost` dentro de Docker: usar `http://qdrant:6333` y `http://flask:5000`                                                                             |
 | Error `SQLITE_CORRUPT` en n8n                                          | Base de n8n corrupta: borrar `n8n/data/database.sqlite`, reiniciar, reimportar el workflow y volver a crear las credenciales (se pierden todos los datos de n8n) |
+| Error en "Preguntas frecuentes" del backoffice, o no aparecen en el chat | Base anterior a esta función: ejecutar `create-faq-tables` (ver [Actualizar una instalación existente](#actualizar-una-instalación-existente)). Si las tablas existen, comprobar que haya preguntas activas |
+| "Preguntar sobre esto" pierde el tema, o la respuesta propuesta falla siempre | El workflow publicado en n8n es anterior al del repositorio: reemplazarlo y publicarlo |
 | Resultados de búsqueda duplicados                                      | El documento se indexó más de una vez: eliminarlo desde el backoffice y volver a subirlo                                                                         |
 | Resultados poco relevantes                                             | Documentos indexados sin los prefijos actuales o con otro modelo de embeddings: volver a subirlos                                                                |
 | El frontend muestra "Servicio de la facultad fuera de servicio"        | No hay backend en `localhost:5000`, o el backend no responde con CORS                                                                                            |

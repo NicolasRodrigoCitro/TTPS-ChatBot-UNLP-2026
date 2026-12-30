@@ -17,6 +17,11 @@ class ChatError(Exception):
         self.conversation_id = conversation_id
 
 
+class InvalidRequest(ChatError):
+    code = "invalid_request"
+    expose_detail = True
+
+
 class ConversationNotFound(ChatError):
     code = "conversation_not_found"
     public_message = "la conversación no existe"
@@ -35,3 +40,8 @@ class AgentTimeout(ChatError):
 class AgentUnavailable(ChatError):
     code = "agent_unavailable"
     public_message = "el agente no está disponible"
+
+
+class FaqNotFound(ChatError):
+    code = "faq_not_found"
+    public_message = "la pregunta frecuente no existe"

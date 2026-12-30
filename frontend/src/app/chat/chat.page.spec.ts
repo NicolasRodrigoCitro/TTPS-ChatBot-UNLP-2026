@@ -71,7 +71,11 @@ describe('ChatPage', () => {
     setup();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // El chat pide las preguntas frecuentes al montarse (specs/faq.md); aquí no importan.
+    http.match(`${API}/faqs`).forEach((req) => req.flush({ faqs: [] }));
+    http.verify();
+  });
 
   it('muestra la conversación vacía y el aviso de anonimato', () => {
     expect(el().textContent).toContain('¿En qué puedo ayudarte?');
