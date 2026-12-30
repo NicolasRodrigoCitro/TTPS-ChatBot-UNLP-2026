@@ -31,7 +31,7 @@ Proyecto `TTPS` (ID 1814508, slug `nicolasrodrigocitro-ttps`). La capa es la eti
 | #16 | API de chat para la interfaz conversacional | 2026-12-17 | backend | RF 00, RF 01, RF 06, RF 07 | — | Historia técnica; el contrato va en `context/specs/` (D-005) |
 | #17 | Mitigar inyección de prompts y consultas fuera del ámbito de la Facultad | 2026-12-28 | ia, backend | RNF 02 | — | Creada por el agente. Escenarios 1 a 3: casos H1 a H3 del agente. El 4 (instrucciones en un documento) no tiene caso |
 | #18 | Ver y consultar preguntas frecuentes en el chat | 2026-12-29 | frontend, backend | Sin RF | `desktop-widget-Afaq`, `mobile-faq` | Primera etapa de D-016, que cambia las reglas 3 y 4 (comentario en Taiga) |
-| #19 | Gestionar preguntas frecuentes desde el backoffice | 2026-12-29 | backoffice | Sin RF | — | Primera etapa de D-016 (comentario en Taiga). D-027 la cambia: Activa/Inactiva, posiciones 1 a 6 en un panel, selección múltiple y borrado lógico (sin comentario en Taiga todavía) |
+| #19 | Gestionar preguntas frecuentes desde el backoffice | 2026-12-29 | backoffice | Sin RF | — | Primera etapa de D-016 (comentario en Taiga). D-027 la cambia: Activa/Inactiva, posiciones 1 a 6 en un panel, selección múltiple y borrado lógico (comentario en Taiga, 2026-12-30) |
 | #20 | Credenciales, URLs y endpoints en variables de entorno | 2026-12-17 | infra, backend, frontend | RNF 03 | — | Después del MVP (D-003) |
 | #22 | Proponer preguntas frecuentes a partir de las consultas reales | 2026-12-29 | backoffice, backend, ia | Sin RF | — | Segunda etapa de D-016. Con D-027, "borrador" y "publicar" pasan a "inactiva" y "activar" (comentario en Taiga, 2026-12-30) |
 
