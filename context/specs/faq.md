@@ -1,7 +1,7 @@
 # Preguntas frecuentes: chat, backoffice y sugerencias
 
-- **Estado:** en curso: etapas 1 (modelo, API y contexto para n8n; workflow publicado) y 2 (backoffice) implementadas y probadas; etapa 3 (chat) implementada, falta probarla en el navegador; backoffice rehecho con panel de posiciones y borrado lógico (D-027), falta probarlo en el navegador
-- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-30T17:00-03:00
+- **Estado:** en curso: etapas 1 (modelo, API y contexto para n8n; workflow publicado) y 2 (backoffice) implementadas y probadas; etapa 3 (chat) implementada, falta probarla en el navegador; backoffice rehecho con panel de posiciones y borrado lógico (D-027), falta probarlo en el navegador; etapa 4 (sugerencias) implementada, falta probarla con el sistema levantado y calibrar el umbral
+- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-30T21:00-03:00
 - **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-027, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
 
 ## Objetivo
@@ -62,6 +62,13 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 - **Un grupo es frecuente** si reúne ≥ 3 conversaciones distintas (configurable). Se muestra con su cantidad, la consulta más representativa y hasta 5 ejemplos.
 - Desde un grupo, el administrador ajusta la pregunta y pide una **respuesta propuesta**: se envía al agente con un `sessionId` nuevo, y el resultado queda como `Faq` inactiva, origen `SUGERIDA`. Si el agente falla: aviso, y se puede escribir a mano.
 - Los grupos no se guardan: se recalculan en cada pedido.
+- **Cómo quedó** (etapa 4):
+  - Página "Sugerencias" (`/faq/suggestions/`, botón en Preguntas frecuentes). Desactivada: lo dice y enlaza a la pausa, sin formulario. Activada: rango "Desde"/"Hasta" (fechas de Argentina, -03:00, ambas incluidas; por defecto los últimos 30 días). Resumen: consultas analizadas y descartadas por motivo.
+  - Interruptor en la pausa del sistema (tarjeta propia, `POST /faq/suggestions/settings`) y estado "Activadas"/"Desactivadas" en el estado del sistema.
+  - Consultas: mensajes `USUARIO` del rango sin fila en `faq_consultas`, de conversaciones activas o dadas de baja. Datos personales: correo, DNI (7 u 8 dígitos, con o sin puntos), teléfono (con característica, o local como `4555-1234`), legajo `12345/6` o "legajo" con número; antes se quitan las fechas (`15/03/2026`, `2026-03-15`, `15.03.2026`) y los montos con `$`. Ante la duda se descarta: `1.500.000` sin `$` cuenta como DNI. Malas palabras: `core/faq/malas_palabras.txt`, palabras completas sin tildes ni mayúsculas.
+  - Agrupado: textos iguales (sin distinguir mayúsculas, tildes ni espacios extra) se embeben una vez; prefijo `clustering: ` de nomic-embed-text; voraz por centroide, empezando por los más repetidos; hasta 2000 textos distintos por pedido (si hay más, se avisa). Representativa: la más repetida y, a igualdad, la más cercana al centro. Umbral `FAQ_SUGGESTION_SIMILARITY` (0.80, entre 0 y 1) y mínimo `FAQ_SUGGESTION_MIN_CONVERSATIONS` (3, al menos 2), por variables de entorno.
+  - Respuesta propuesta: a la pregunta (editable, ≤ 200) se le pide al agente una respuesta con `sessionId` nuevo, sin guardar nada en conversaciones. Si llega bien, se crea inactiva y `SUGERIDA` y se abre su edición para revisarla. Si el agente falla, o la respuesta pasa de 1000 caracteres, se abre el formulario de nueva pregunta con lo que haya y origen `SUGERIDA`, para completarla o acortarla a mano.
+  - Descartar una propuesta es eliminarla (D-027).
 
 ## Criterios de aceptación
 
@@ -73,9 +80,9 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 - [ ] En el chat: la lista en vacío, los chips y "Ver todas" con mensajes, el panel en pantalla completa; sin preguntas o con error al obtenerlas, no hay sección y se puede enviar.
 - [x] Sin burbuja de saludo: la conversación vacía muestra "¿En qué puedo ayudarte?" y la lista; al recuperar la conversación, el par de la pregunta frecuente aparece en su lugar.
 - [x] El backoffice crea, edita, activa, desactiva y elimina (lógico), de a una o varias; ordena en el panel y en el formulario; sin pregunta o respuesta no guarda y dice qué falta; sin sesión redirige al login.
-- [ ] Con el interruptor apagado no se pueden pedir sugerencias, y el estado del sistema lo muestra.
-- [ ] Con consultas de prueba (3 conversaciones parecidas, 1 con un correo, 1 desde una pregunta frecuente), se forma un grupo de 3 sin las excluidas; con menos de 3, se informa que no hay grupos.
-- [ ] La respuesta propuesta crea una `SUGERIDA` inactiva y no aparece en el chat hasta activarse; con n8n caído, se ve el aviso.
+- [x] Con el interruptor apagado no se pueden pedir sugerencias, y el estado del sistema lo muestra.
+- [x] Con consultas de prueba (3 conversaciones parecidas, 1 con un correo, 1 desde una pregunta frecuente), se forma un grupo de 3 sin las excluidas; con menos de 3, se informa que no hay grupos. (Con embeddings falsos; con Ollama, sin probar.)
+- [x] La respuesta propuesta crea una `SUGERIDA` inactiva y no aparece en el chat hasta activarse; con n8n caído, se ve el aviso. (Con el agente falso; con n8n, sin probar.)
 
 ## Diseño
 
@@ -94,7 +101,7 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 - [x] Backoffice: CRUD y barra lateral. Tests de rutas (login, validación, límite de 6).
 - [x] Backoffice rehecho (D-027): Activa/Inactiva, panel de posiciones, selección múltiple, borrado lógico. Tests de rutas; prueba en el navegador pendiente.
 - [ ] Frontend: lista, chips, "Ver todas", panel, elegir pregunta, "Preguntar sobre esto". Tests Vitest; prueba en el navegador (escritorio y móvil).
-- [ ] Sugerencias: interruptor (pausa y estado), filtros, agrupado, respuesta propuesta. Tests del filtrado y del agrupado con embeddings falsos.
+- [x] Sugerencias: interruptor (pausa y estado), filtros, agrupado, respuesta propuesta. Tests del filtrado y del agrupado con embeddings falsos. Falta probar con Ollama y n8n, y calibrar el umbral.
 - [ ] Documentación: `backend-api-chat.md` (endpoints nuevos), `frontend-chat.md`, decisiones, `estado.md`.
 
 ## Fuera de alcance
@@ -109,6 +116,16 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedido, con un campo aparte y `respaldoFaq` en la salvaguarda (D-026). Que Flask maneje todo el contexto quedó postergado (D-025, US #23).
 
 ## Cierre
+
+### Etapa 4 (2026-12-30)
+
+- `pytest`: 233 pasan (55 nuevos en `tests/test_faq_suggestions.py`, entre ellos el escenario del criterio completo: filtros, agrupado con embeddings falsos, rango de fechas en hora de Argentina, exclusión de las consultas de preguntas frecuentes y del bot, interruptor y estado, página, aviso sin Ollama, escapado, propuesta con el agente falso, agente caído, respuesta demasiado larga, validación y origen).
+- **Dependencia:** `numpy` declarada en `pyproject.toml` (ya estaba en `poetry.lock` por `qdrant-client`; el lock solo cambió su hash).
+- **Variables nuevas** en `docker-compose.yml`, con valores por defecto: `FAQ_SUGGESTION_SIMILARITY` y `FAQ_SUGGESTION_MIN_CONVERSATIONS`.
+- **Umbral sin calibrar:** 0.80 es una estimación. `scripts/calibrar_sugerencias_faq.py` compara pares parecidos y distintos con Ollama y sugiere un valor.
+- **Sin probar con el sistema levantado:** embeddings reales, la respuesta del agente (tiempo y contenido, incluido el mensaje de "no pude verificar" de la salvaguarda), la página en el navegador.
+- Revisión: el filtro de datos personales ya no descarta fechas ni montos con `$`; fechas fuera de 2000–2999 se rechazan (antes daban `500`); un error de la propuesta vuelve siempre a la página de sugerencias (no al `Referer`); el interruptor avisa si no se pudo guardar; se valida que lleguen tantos embeddings como textos.
+- **Límites aceptados:** el pedido de respuesta espera al agente hasta el tiempo del chat (350 s) con la página cargando; los embeddings se piden en lotes de 32 con 120 s cada uno y sin tope global, así que un rango con miles de consultas puede tardar minutos; un grupo ya convertido en pregunta frecuente sigue apareciendo mientras haya consultas en el rango (no se compara con las existentes).
 
 ### Backoffice rehecho (D-027, 2026-12-30)
 

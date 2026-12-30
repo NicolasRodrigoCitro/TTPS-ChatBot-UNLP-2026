@@ -17,6 +17,12 @@ class Config:
     N8N_TIMEOUT_SECONDS = float(os.getenv('N8N_TIMEOUT_SECONDS', '350'))
     CORS_ALLOWED_ORIGINS = _split_origins(os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:4200'))
 
+    # Sugerencias de preguntas frecuentes (US #22, specs/faq.md). El umbral depende del
+    # modelo de embeddings: se calibra con scripts/calibrar_sugerencias_faq.py.
+    FAQ_SUGGESTION_SIMILARITY = min(max(float(os.getenv('FAQ_SUGGESTION_SIMILARITY', '0.80')), 0.0), 1.0)
+    # Al menos 2: una consulta aislada no es frecuente.
+    FAQ_SUGGESTION_MIN_CONVERSATIONS = max(2, int(os.getenv('FAQ_SUGGESTION_MIN_CONVERSATIONS', '3')))
+
 
 class DevelopmentConfig(Config):
     DEBUG = True

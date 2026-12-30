@@ -43,7 +43,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 - `core/`: modelos SQLAlchemy y servicios.
   - `core/database.py`: `db` y la clase `Base`.
   - `core/auth/`, `core/board/` y `core/conversation/` (`Conversacion`, `Mensaje`, `EstadoRespuesta`; `generar_titulo_conversacion` en su `__init__.py`).
-  - `core/faq/`: preguntas frecuentes (`Faq`, `FaqConsulta`); tablas nuevas que crea `flask create-faq-tables` sin borrar nada (también agrega sus columnas nuevas si faltan; `specs/faq.md`). Su backoffice está en `web/controllers/faq_controller.py`, con el panel de posiciones en `static/scripts/faq_positions.js` (D-027).
+  - `core/faq/`: preguntas frecuentes (`Faq`, `FaqConsulta`); tablas nuevas que crea `flask create-faq-tables` sin borrar nada (también agrega sus columnas nuevas si faltan; `specs/faq.md`). Su backoffice está en `web/controllers/faq_controller.py`, con el panel de posiciones en `static/scripts/faq_positions.js` (D-027); las sugerencias (US #22) en `core/faq/suggestions.py` y `web/controllers/faq_suggestion_controller.py`.
   - API pública de chat (`/api/v1/chat`): `web/controllers/chat_api_controller.py` (validación, errores JSON, CORS), `core/conversation/chat_service.py` (guardado y cancelaciones) y `core/agent_client.py` (webhook de n8n). Contrato en `context/specs/backend-api-chat.md`.
 - `web/controllers/`: un blueprint por área. `auth_controller.login_required` protege el backoffice.
 - `web/templates/`: plantillas Jinja del backoffice.

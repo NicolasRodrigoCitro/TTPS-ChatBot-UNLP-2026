@@ -15,6 +15,8 @@ from src.core.faq.faq import (
     MAX_ANSWER_LENGTH,
     MAX_PUBLISHED,
     MAX_QUESTION_LENGTH,
+    ORIGIN_MANUAL,
+    ORIGIN_SUGGESTED,
     STATE_INACTIVE,
     STATE_PUBLISHED,
     Faq,
@@ -99,6 +101,8 @@ def _read_form() -> tuple[dict, list[str]]:
         "pregunta": (request.form.get("pregunta") or "").strip(),
         # El navegador manda los saltos de línea del textarea como \r\n, pero maxlength los cuenta como uno.
         "respuesta": (request.form.get("respuesta") or "").replace("\r\n", "\n").strip(),
+        # Solo al crear: una propuesta que se termina a mano conserva su origen (US #22).
+        "origen": ORIGIN_SUGGESTED if request.form.get("origen") == ORIGIN_SUGGESTED else ORIGIN_MANUAL,
     }
     errors = []
     if not values["pregunta"]:
@@ -203,7 +207,7 @@ def index():
 @faq_blueprint.get("/create")
 @login_required
 def create():
-    return _render_form({"pregunta": "", "respuesta": ""})
+    return _render_form({"pregunta": "", "respuesta": "", "origen": ORIGIN_MANUAL})
 
 
 @faq_blueprint.post("/create")
@@ -214,7 +218,8 @@ def create_post():
         for error in errors:
             flash(error, "danger")
         return _render_form(values, status=400)
-    faq = Faq(pregunta=values["pregunta"], respuesta=values["respuesta"], orden=0, estado=STATE_INACTIVE)
+    faq = Faq(pregunta=values["pregunta"], respuesta=values["respuesta"], orden=0, estado=STATE_INACTIVE,
+              origen=values["origen"])
     db.session.add(faq)
     failed = _save_with_positions(faq, values, existing=False)
     if failed:
@@ -232,7 +237,7 @@ def edit(faq_id: int):
     faq = _get_or_none(faq_id)
     if faq is None:
         return redirect(url_for("faq.index"))
-    return _render_form({"pregunta": faq.pregunta, "respuesta": faq.respuesta}, faq)
+    return _render_form({"pregunta": faq.pregunta, "respuesta": faq.respuesta, "origen": faq.origen}, faq)
 
 
 @faq_blueprint.post("/<int:faq_id>/edit")

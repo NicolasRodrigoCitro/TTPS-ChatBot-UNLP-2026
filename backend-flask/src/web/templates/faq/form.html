@@ -25,6 +25,9 @@
                     <div class="alert alert-info">Está activa: los cambios se ven en el chat apenas los guardes.</div>
                     {% endif %}
 
+                    {% if not faq and values.origen == 'SUGERIDA' %}
+                    <input type="hidden" name="origen" value="SUGERIDA">
+                    {% endif %}
                     <div class="mb-3">
                         <label for="pregunta" class="form-label">Pregunta</label>
                         <input type="text" class="form-control" id="pregunta" name="pregunta"
