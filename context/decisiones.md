@@ -429,7 +429,7 @@
 
 ## D-026: Contexto de la pregunta frecuente, a pedido y en un campo aparte
 
-- **Fecha:** 2026-12-29T16:30-03:00 · **Estado:** vigente, con el punto 3 revisado el 2026-12-30 (revisión en el borrador de n8n, sin publicar)
+- **Fecha:** 2026-12-29T16:30-03:00 · **Estado:** vigente, con el punto 3 revisado el 2026-12-30 (revisión publicada en n8n ese día)
 - **Contexto:** D-016.3 enviaba automáticamente a n8n el contexto de la pregunta frecuente en la consulta siguiente, agregado al texto de la consulta. Eso chocaba con la salvaguarda (D-022 a D-024): un dato de la respuesta oficial sin herramientas se descartaba, y las revisiones analizaban el texto de la pregunta frecuente como si lo hubiera escrito el estudiante. Además, si el estudiante cambiaba de tema, el modelo recibía un contexto que no venía al caso.
 - **Decisión** (modifica D-016.3; el registro del par en la conversación no cambia):
   1. **El contexto se envía a pedido:** debajo de la respuesta de una pregunta frecuente, el botón "Preguntar sobre esto" muestra una referencia encima del campo de texto, con una cruz para quitarla. La consulta siguiente lleva `faq_id` en `POST /messages`. Sin el botón, la consulta va como cualquier otra.
