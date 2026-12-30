@@ -261,3 +261,28 @@ def test_create_faq_tables_creates_them_when_missing(app, session):
     assert result.exit_code == 0, result.output
     tables = inspect(session.connection())
     assert tables.has_table("faqs") and tables.has_table("faq_consultas")
+
+
+def test_create_faq_tables_adds_the_deleted_column_to_an_existing_table(app, session):
+    # Tabla creada antes de D-027, sin la columna del borrado lógico.
+    faq = add_faq(session)
+    session.execute(text("ALTER TABLE faqs DROP COLUMN fecha_eliminacion"))
+    session.commit()
+
+    result = app.test_cli_runner().invoke(args=["create-faq-tables"])
+
+    assert result.exit_code == 0, result.output
+    columns = {c["name"] for c in inspect(session.connection()).get_columns("faqs")}
+    assert "fecha_eliminacion" in columns
+    assert session.scalar(text("SELECT pregunta FROM faqs WHERE id = :id"), {"id": faq.id}) == faq.pregunta
+
+
+def test_a_deleted_one_is_never_listed_or_chosen_even_if_published(client, session):
+    # El backoffice la deja inactiva al eliminarla; la API no depende de eso.
+    from datetime import datetime
+    faq = add_faq(session, estado="PUBLICADA")
+    faq.fecha_eliminacion = datetime(2026, 12, 30)
+    session.commit()
+
+    assert client.get(f"{API}/faqs").get_json()["faqs"] == []
+    assert client.post(f"{API}/faqs/{faq.id}/ask", json={}).status_code == 404

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta · Preguntas frecuentes en el backoffice</title>
+<!-- Mismos estilos que el backoffice real (base.html). Abrir este archivo desde el repositorio. -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="../../../../backend-flask/static/styles/backoffice.css">
+<style>
+  /* ---- Solo del mockup: selector de pantallas y notas (no forman parte del diseño) ---- */
+  .mk-nav { position: sticky; top: 0; z-index: 1020; background: #2b2b2e; color: #fff; border-radius: .75rem; padding: .6rem .8rem; margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+  .mk-nav span { font-size: 12px; opacity: .8; margin-right: .4rem; }
+  .mk-nav button { border: 0; border-radius: 999px; padding: .3rem .8rem; font-size: 12.5px; background: rgba(255,255,255,.12); color: #fff; }
+  .mk-nav button.on { background: #fff; color: #2b2b2e; font-weight: 700; }
+  .mk-note { border: 1px dashed #8a8a92; background: #fffbe6; border-radius: .75rem; padding: .75rem 1rem; font-size: 13px; margin-bottom: 1.25rem; }
+  .mk-note b { color: #6b5200; }
+  .mk-screen { display: none; }
+  .mk-screen.on { display: block; }
+  .mk-modal { position: static; display: block; }
+  .mk-modal .modal-dialog { margin: 0; }
+  .mk-backdrop { background: rgba(0,0,0,.35); border-radius: .875rem; padding: 2rem 1rem; }
+
+  /* ---- Propuesta: casilleros de posición ---- */
+  .slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .slot { display: flex; align-items: center; gap: .6rem; min-height: 3.25rem; padding: .5rem .6rem; border: 1px solid var(--bo-border); border-radius: .75rem; background: #fff; text-align: left; width: 100%; color: var(--bo-text); }
+  .slot.free { border-style: dashed; background: var(--bo-panel); color: var(--bo-muted); }
+  .slot .num { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; background: var(--bo-red-soft); color: var(--bo-red-dark); }
+  .slot.free .num { background: var(--bo-header); color: var(--bo-muted); }
+  .slot .title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slot.free .title { font-weight: 400; font-style: italic; }
+  .slot .grip { color: var(--bo-muted); cursor: grab; }
+  .slot.target { outline: 2px solid var(--bo-red); outline-offset: 1px; }
+  .slot.over { background: var(--bo-red-soft); border-color: var(--bo-red); }
+  .slot.picked, .slot.chosen { border: 2px solid var(--bo-red); }
+  .slot.taken-note { border-color: #d39e00; }
+  .slot-remove { border: 0; background: transparent; color: var(--bo-muted); padding: .15rem .35rem; border-radius: 999px; }
+  .slot-remove:hover { background: var(--bo-header); color: var(--bo-text); }
+  .tray { display: flex; flex-wrap: wrap; gap: .5rem; min-height: 3rem; padding: .6rem; border: 1px dashed var(--bo-border); border-radius: .75rem; background: var(--bo-panel); }
+  .tray.over { border-color: var(--bo-red); background: var(--bo-red-soft); }
+  .pill { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--bo-border); background: #fff; border-radius: 999px; padding: .35rem .8rem; cursor: grab; font-size: 13px; color: var(--bo-text); }
+  .pill.picked { border-color: var(--bo-red); box-shadow: 0 0 0 .2rem var(--bs-focus-ring-color); }
+  .pending { display: flex; align-items: center; gap: .75rem; padding: .6rem .9rem; border-radius: .75rem; background: #fff7e0; border: 1px solid #f0d58a; }
+  .bulk { display: flex; align-items: center; gap: .5rem; padding: .55rem .9rem; border-radius: .75rem; background: var(--bo-header); margin-bottom: .75rem; }
+  .row-sep { display: inline-block; width: 1px; height: 1.4rem; background: var(--bo-border); vertical-align: middle; margin: 0 .35rem; }
+  .btn-delete { --bs-btn-color: var(--bo-red); --bs-btn-border-color: var(--bo-red); --bs-btn-hover-color: #fff; --bs-btn-hover-bg: var(--bo-red); --bs-btn-hover-border-color: var(--bo-red); }
+  .modal-danger .modal-header { background: var(--bo-red); color: #fff; border-top-left-radius: calc(.875rem - 1px); border-top-right-radius: calc(.875rem - 1px); }
+  .modal-danger .modal-title { color: #fff; }
+  .chat-preview { border: 1px solid var(--bo-border); border-radius: 1rem; background: #fff; padding: 1rem; }
+  .chat-preview .card-q { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--bo-border); border-radius: .75rem; padding: .55rem .75rem; margin-bottom: .45rem; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar d-flex flex-column justify-content-between">
+  <div>
+    <div class="sidebar-brand">
+      <div class="sidebar-avatar" aria-hidden="true"><i class="bi bi-robot"></i></div>
+      <div class="sidebar-brand-text">
+        <div class="sidebar-brand-title">Asistente virtual</div>
+        <div class="sidebar-brand-subtitle">Facultad de Informática · Backoffice</div>
+      </div>
+    </div>
+    <ul class="nav flex-column gap-1">
+      <li><a class="nav-link" href="#"><i class="bi bi-people me-2"></i> <span>Administradores</span></a></li>
+      <li><a class="nav-link" href="#"><i class="bi bi-file-earmark-text me-2"></i> <span>Documentos</span></a></li>
+      <li><a class="nav-link" href="#"><i class="bi bi-chat-dots me-2"></i> <span>Conversaciones</span></a></li>
+      <li><a class="nav-link active" href="#"><i class="bi bi-question-circle me-2"></i> <span>Preguntas frecuentes</span></a></li>
+      <li><a class="nav-link" href="#"><i class="bi bi-pause-circle me-2"></i> <span>Pausa del sistema</span></a></li>
+      <li><a class="nav-link" href="#"><i class="bi bi-activity me-2"></i> <span>Estado del sistema</span></a></li>
+    </ul>
+  </div>
+  <div><a class="nav-link" href="#"><i class="bi bi-box-arrow-right me-2"></i> <span>Cerrar sesión</span></a></div>
+</aside>
+
+<main class="main-content">
+<div class="container mt-2">
+
+  <nav class="mk-nav" aria-label="Pantallas del mockup">
+    <span>MOCKUP ·</span>
+    <button data-screen="b" class="on">B · Panel de posiciones (recomendada)</button>
+    <button data-screen="a">A · Posición en el formulario</button>
+    <button data-screen="list">Listado: selección y acciones en conjunto</button>
+    <button data-screen="modals">Confirmaciones: desactivar vs. eliminar</button>
+    <button data-screen="form">Formulario (con B)</button>
+  </nav>
+
+  <!-- =============================== B =============================== -->
+  <section class="mk-screen on" id="screen-b">
+    <div class="mk-note">
+      <b>Alternativa B (tu tercera idea).</b> No hay campo de orden: <b>publicar es poner la pregunta en un casillero</b> y despublicar es sacarla.
+      Los casilleros son las 6 posiciones del chat (1 arriba a la izquierda; en el widget se ven en una columna, en el mismo orden).
+      Es interactivo: <b>arrastra</b> una pregunta de "No publicadas" a un casillero (si está ocupado, la reemplaza y la anterior vuelve abajo),
+      arrastra entre casilleros para intercambiarlas, o usa la <b>cruz</b> para sacarla. Sin mouse: <b>haz clic</b> en una pregunta y luego en el casillero.
+      Los cambios se acumulan y se guardan juntos con "Guardar posiciones".
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2>Preguntas frecuentes</h2>
+      <a href="#" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nueva pregunta</a>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <div>
+          <h5 class="card-title mb-0">En el chat</h5>
+          <small class="text-muted">Así se ordenan para el estudiante. Ocupadas: <strong id="b-count">4 de 6</strong>.</small>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="slots" id="b-slots"></div>
+
+        <h6 class="fw-bold mt-4 mb-2">No publicadas <small class="text-muted fw-normal">· arrástralas a un casillero, o suéltalas aquí para sacarlas del chat</small></h6>
+        <div class="tray" id="b-tray"></div>
+
+        <div class="pending mt-3" id="b-pending" hidden>
+          <i class="bi bi-exclamation-circle"></i>
+          <span class="flex-fill">Hay cambios sin guardar en las posiciones. El chat no cambia hasta que los guardes.</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="b-discard">Descartar</button>
+          <button type="button" class="btn btn-primary btn-sm" id="b-save"><i class="bi bi-check-lg"></i> Guardar posiciones</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-muted mb-2">Debajo sigue el listado completo (ver la pantalla "Listado"), donde se editan, desactivan y eliminan.</p>
+  </section>
+
+  <!-- =============================== A =============================== -->
+  <section class="mk-screen" id="screen-a">
+    <div class="mk-note">
+      <b>Alternativa A (tus ideas 1 y 2 juntas).</b> El formulario reemplaza "Orden" por "Posición en el chat": los mismos 6 casilleros, con el
+      número y la pregunta que ocupa cada uno. Elegir uno libre la publica ahí; elegir uno ocupado la <b>reemplaza</b> (la otra queda no publicada,
+      y se avisa antes de guardar). "Sin publicar" la deja fuera del chat. Variante estricta (solo idea 1): los ocupados aparecen deshabilitados.
+      En el listado, el botón "Publicar" lleva a este mismo selector. Es interactivo: haz clic en los casilleros.
+    </div>
+    <div class="row justify-content-center">
+      <div class="col-md-10 col-lg-8">
+        <div class="card">
+          <div class="card-header bg-white py-3"><h4 class="card-title mb-0">Editar pregunta frecuente</h4></div>
+          <div class="card-body p-4">
+            <div class="mb-3">
+              <label class="form-label" for="a-q">Pregunta</label>
+              <input class="form-control" id="a-q" value="¿Cómo pido un certificado de alumno regular?">
+              <div class="form-text">Hasta 200 caracteres. Es el texto del botón en el chat.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="a-r">Respuesta</label>
+              <textarea class="form-control" id="a-r" rows="4">Lo pides en **SIU Guaraní**, en *Trámites → Solicitar constancia*. Llega a tu correo en 48 h.</textarea>
+              <div class="form-text">Hasta 1000 caracteres. Admite Markdown simple. El estudiante la ve tal cual, sin pasar por el asistente.</div>
+            </div>
+            <fieldset class="mb-3">
+              <legend class="form-label fs-6 mb-1">Posición en el chat</legend>
+              <div class="form-text mt-0 mb-2">El 1 aparece primero. Puedes elegir una ocupada para reemplazarla.</div>
+              <div class="slots" id="a-slots" role="radiogroup" aria-label="Posición en el chat"></div>
+              <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="a-none"><i class="bi bi-eye-slash"></i> Sin publicar</button>
+              <div class="alert alert-warning mt-3 mb-0 py-2" id="a-warn" hidden></div>
+            </fieldset>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+              <a href="#" class="btn btn-secondary me-md-2">Cancelar</a>
+              <button type="button" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================== Listado =============================== -->
+  <section class="mk-screen" id="screen-list">
+    <div class="mk-note">
+      <b>Listado (vale para A y B).</b> Dos estados: <b>Publicada</b> (con su posición) y <b>No publicada</b>; "Borrador" desaparece y las nuevas
+      se crean no publicadas. Casillas para elegir varias: al marcar aparece la barra "N seleccionadas" con <b>Desactivar</b> y <b>Eliminar</b>.
+      Por fila, <b>Desactivar</b> (gris, ojo tachado) solo existe en las publicadas; <b>Eliminar</b> (rojo, papelera) va separado al final.
+      Es interactivo: marca casillas.
+    </div>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2>Preguntas frecuentes</h2>
+      <a href="#" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nueva pregunta</a>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <div class="bulk" id="l-bulk" hidden>
+          <strong id="l-n">0 seleccionadas</strong>
+          <span class="flex-fill"></span>
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-show="modals"><i class="bi bi-eye-slash"></i> Desactivar</button>
+          <button type="button" class="btn btn-delete btn-sm" data-show="modals"><i class="bi bi-trash3"></i> Eliminar</button>
+          <button type="button" class="btn btn-link btn-sm text-muted" id="l-clear">Quitar selección</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th style="width:2.5rem"><input class="form-check-input" type="checkbox" id="l-all" aria-label="Seleccionar todas"></th>
+                <th>Pregunta</th><th>Estado</th><th>Origen</th><th>Actualizada</th><th class="text-end">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="l-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================== Modales =============================== -->
+  <section class="mk-screen" id="screen-modals">
+    <div class="mk-note">
+      <b>Confirmaciones (modal de Bootstrap de la página, nunca el del navegador).</b> Desactivar es neutro y reversible.
+      Eliminar tiene encabezado rojo, papelera, dice que no se puede deshacer y el botón es rojo lleno con el verbo completo.
+      Con varias seleccionadas se listan las preguntas afectadas. Aquí se muestran abiertos, uno al lado del otro.
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="mk-backdrop">
+          <div class="modal mk-modal" tabindex="-1">
+            <div class="modal-dialog"><div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-eye-slash me-2"></i>¿Desactivar 2 preguntas frecuentes?</h5>
+                <button type="button" class="btn-close" aria-label="Cerrar"></button>
+              </div>
+              <div class="modal-body">
+                <ul class="fw-bold mb-2 ps-3">
+                  <li>¿Cuándo son las mesas de examen?</li>
+                  <li>¿Dónde veo la cartelera?</li>
+                </ul>
+                <p class="mb-0 text-muted">Dejarán de aparecer en el chat y sus posiciones quedarán libres. <strong>No se borran:</strong> podrás volver a publicarlas.</p>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary">Cancelar</button>
+                <button type="button" class="btn btn-dark"><i class="bi bi-eye-slash"></i> Desactivar</button>
+              </div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="mk-backdrop">
+          <div class="modal mk-modal modal-danger" tabindex="-1">
+            <div class="modal-dialog"><div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-trash3 me-2"></i>¿Eliminar 2 preguntas frecuentes?</h5>
+                <button type="button" class="btn-close btn-close-white" aria-label="Cerrar"></button>
+              </div>
+              <div class="modal-body">
+                <ul class="fw-bold mb-2 ps-3">
+                  <li>¿Cuándo son las mesas de examen?</li>
+                  <li>¿Dónde veo la cartelera?</li>
+                </ul>
+                <div class="alert alert-danger mb-2 py-2"><i class="bi bi-exclamation-triangle me-1"></i> Se borran para siempre. No se puede deshacer.</div>
+                <p class="mb-0 text-muted">Si solo quieres sacarlas del chat, usa Desactivar.<br>
+                  <small>Las conversaciones donde se eligieron conservan sus mensajes.</small></p>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary">Cancelar</button>
+                <button type="button" class="btn btn-primary"><i class="bi bi-trash3"></i> Eliminar definitivamente</button>
+              </div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================== Formulario con B =============================== -->
+  <section class="mk-screen" id="screen-form">
+    <div class="mk-note">
+      <b>Formulario con la alternativa B.</b> Solo pregunta y respuesta: la posición se maneja en el panel. Una nueva queda no publicada;
+      "Guardar y publicar" la pone en el primer casillero libre (deshabilitado si están los 6 ocupados). A la derecha, opcional, cómo se verá la
+      lista en el chat (tu observación: quizá no sea tan importante; se puede omitir).
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card">
+          <div class="card-header bg-white py-3"><h4 class="card-title mb-0">Nueva pregunta frecuente</h4></div>
+          <div class="card-body p-4">
+            <div class="mb-3">
+              <label class="form-label" for="f-q">Pregunta</label>
+              <input class="form-control" id="f-q" value="¿Cómo solicito una equivalencia?">
+              <div class="form-text">Hasta 200 caracteres. Es el texto del botón en el chat.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="f-r">Respuesta</label>
+              <textarea class="form-control" id="f-r" rows="5">Se presenta en **Mesa de entradas** con el programa de la materia aprobada…</textarea>
+              <div class="form-text">Hasta 1000 caracteres. Admite Markdown simple. El estudiante la ve tal cual, sin pasar por el asistente.</div>
+            </div>
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+              <a href="#" class="btn btn-secondary me-md-2">Cancelar</a>
+              <button type="button" class="btn btn-outline-secondary">Guardar sin publicar</button>
+              <button type="button" class="btn btn-primary"><i class="bi bi-check-lg"></i> Guardar y publicar (posición 5)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <h6 class="fw-bold">Vista en el chat</h6>
+        <div class="chat-preview">
+          <p class="fw-bold mb-1 text-center">¿En qué puedo ayudarte?</p>
+          <p class="text-muted text-center small">Consulta sobre cursadas, finales, cartelera y trámites…</p>
+          <p class="fw-bold small mb-2">Preguntas frecuentes</p>
+          <div id="f-preview"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</main>
+
+<script>
+  // Datos de ejemplo. Posición 1..6 o null (no publicada).
+  const FAQS = [
+    { id: 1, q: '¿Cuándo son las mesas de examen?', pos: 1, origin: 'Manual', upd: '28/12/2026 14:10' },
+    { id: 2, q: '¿Cómo me inscribo a una cursada?', pos: 2, origin: 'Manual', upd: '28/12/2026 14:12' },
+    { id: 3, q: '¿Dónde veo la cartelera?', pos: 3, origin: 'Sugerida', upd: '29/12/2026 09:40' },
+    { id: 4, q: '¿Cómo pido un certificado de alumno regular?', pos: 4, origin: 'Manual', upd: '29/12/2026 10:02' },
+    { id: 5, q: '¿Qué hago si pierdo la regularidad?', pos: null, origin: 'Manual', upd: '29/12/2026 11:30' },
+    { id: 6, q: '¿Cuál es el horario de la biblioteca?', pos: null, origin: 'Sugerida', upd: '29/12/2026 16:05' },
+    { id: 7, q: '¿Cómo tramito el título?', pos: null, origin: 'Manual', upd: '30/12/2026 08:15' },
+  ];
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+  // ---- Selector de pantallas ----
+  function show(name) {
+    document.querySelectorAll('.mk-screen').forEach((s) => s.classList.toggle('on', s.id === 'screen-' + name));
+    document.querySelectorAll('.mk-nav button').forEach((b) => b.classList.toggle('on', b.dataset.screen === name));
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-screen]').forEach((b) => b.addEventListener('click', () => show(b.dataset.screen)));
+  document.querySelectorAll('[data-show]').forEach((b) => b.addEventListener('click', () => show(b.dataset.show)));
+
+  // ---- B: panel de posiciones ----
+  const saved = FAQS.map((f) => f.pos);
+  let slots, picked = null; // picked: {from:'tray', id} | {from:'slot', index}
+  const resetB = () => { slots = [null, null, null, null, null, null]; FAQS.forEach((f, i) => { if (saved[i]) slots[saved[i] - 1] = f.id; }); };
+  const byId = (id) => FAQS.find((f) => f.id === id);
+  const dirty = () => FAQS.some((f, i) => (slots.indexOf(f.id) + 1 || null) !== saved[i]);
+
+  function place(target) {
+    if (!picked) return;
+    if (picked.from === 'tray') slots[target] = picked.id;                       // reemplaza: la anterior vuelve abajo
+    else { const a = picked.index; [slots[a], slots[target]] = [slots[target], slots[a]]; } // intercambia
+    picked = null; renderB();
+  }
+  function unpublish(index) { slots[index] = null; picked = null; renderB(); }
+
+  function renderB() {
+    const box = document.getElementById('b-slots'); box.replaceChildren();
+    slots.forEach((id, i) => {
+      const s = el('div', 'slot' + (id ? '' : ' free') + (picked ? ' target' : '') + (picked?.from === 'slot' && picked.index === i ? ' picked' : ''));
+      s.tabIndex = 0; s.setAttribute('role', 'button');
+      s.setAttribute('aria-label', `Posición ${i + 1}: ${id ? byId(id).q : 'libre'}`);
+      if (id) { const g = el('i', 'bi bi-grip-vertical grip'); g.setAttribute('aria-hidden', 'true'); s.append(g); }
+      s.append(el('span', 'num', String(i + 1)), el('span', 'title', id ? byId(id).q : 'Libre'));
+      if (id) {
+        const x = el('button', 'slot-remove'); x.type = 'button'; x.title = 'Sacar del chat'; x.setAttribute('aria-label', 'Sacar del chat');
+        x.append(el('i', 'bi bi-x-lg')); x.addEventListener('click', (e) => { e.stopPropagation(); unpublish(i); });
+        s.append(x); s.draggable = true;
+        s.addEventListener('dragstart', () => { picked = { from: 'slot', index: i }; });
+      }
+      s.addEventListener('click', () => {
+        if (picked) place(i); else if (id) { picked = { from: 'slot', index: i }; renderB(); }
+      });
+      s.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); s.click(); } });
+      s.addEventListener('dragover', (e) => { e.preventDefault(); s.classList.add('over'); });
+      s.addEventListener('dragleave', () => s.classList.remove('over'));
+      s.addEventListener('drop', (e) => { e.preventDefault(); place(i); });
+      box.append(s);
+    });
+    const tray = document.getElementById('b-tray'); tray.replaceChildren();
+    FAQS.filter((f) => !slots.includes(f.id)).forEach((f) => {
+      const p = el('button', 'pill' + (picked?.from === 'tray' && picked.id === f.id ? ' picked' : '')); p.type = 'button'; p.draggable = true;
+      const g = el('i', 'bi bi-grip-vertical'); g.setAttribute('aria-hidden', 'true'); p.append(g, document.createTextNode(f.q));
+      p.addEventListener('dragstart', () => { picked = { from: 'tray', id: f.id }; });
+      p.addEventListener('click', () => { picked = picked?.id === f.id ? null : { from: 'tray', id: f.id }; renderB(); });
+      tray.append(p);
+    });
+    if (!tray.children.length) tray.append(el('span', 'text-muted small', 'Todas están publicadas.'));
+    document.getElementById('b-count').textContent = `${slots.filter(Boolean).length} de 6`;
+    document.getElementById('b-pending').hidden = !dirty();
+  }
+  const tray = document.getElementById('b-tray');
+  tray.addEventListener('dragover', (e) => { e.preventDefault(); tray.classList.add('over'); });
+  tray.addEventListener('dragleave', () => tray.classList.remove('over'));
+  tray.addEventListener('drop', (e) => { e.preventDefault(); tray.classList.remove('over'); if (picked?.from === 'slot') unpublish(picked.index); });
+  document.getElementById('b-discard').addEventListener('click', () => { resetB(); picked = null; renderB(); });
+  document.getElementById('b-save').addEventListener('click', () => {
+    FAQS.forEach((f, i) => { saved[i] = slots.indexOf(f.id) + 1 || null; f.pos = saved[i]; }); renderB(); renderList(); renderPreview();
+  });
+  resetB(); renderB();
+
+  // ---- A: casilleros en el formulario ----
+  const editing = 4; let chosen = FAQS.find((f) => f.id === editing).pos;
+  function renderA() {
+    const box = document.getElementById('a-slots'); box.replaceChildren();
+    for (let i = 1; i <= 6; i++) {
+      const occupant = FAQS.find((f) => f.pos === i && f.id !== editing);
+      const mine = chosen === i;
+      const s = el('button', 'slot' + (occupant || mine ? '' : ' free') + (mine ? ' chosen' : ''));
+      s.type = 'button'; s.setAttribute('role', 'radio'); s.setAttribute('aria-checked', String(mine));
+      s.append(el('span', 'num', String(i)));
+      const t = el('span', 'title', mine ? 'Esta pregunta' : occupant ? occupant.q : 'Libre');
+      s.append(t);
+      if (mine) s.append(el('i', 'bi bi-check-circle-fill text-danger'));
+      s.addEventListener('click', () => { chosen = i; renderA(); });
+      box.append(s);
+    }
+    const warn = document.getElementById('a-warn');
+    const replaced = chosen && FAQS.find((f) => f.pos === chosen && f.id !== editing);
+    warn.hidden = !replaced;
+    if (replaced) warn.textContent = `Reemplazará a «${replaced.q}» en la posición ${chosen}: esa pregunta quedará no publicada.`;
+  }
+  document.getElementById('a-none').addEventListener('click', () => { chosen = null; renderA(); });
+  renderA();
+
+  // ---- Listado ----
+  const sel = new Set();
+  function renderList() {
+    const body = document.getElementById('l-body'); body.replaceChildren();
+    [...FAQS].sort((a, b) => (a.pos ?? 99) - (b.pos ?? 99)).forEach((f) => {
+      const tr = el('tr');
+      const c = el('input', 'form-check-input'); c.type = 'checkbox'; c.checked = sel.has(f.id); c.setAttribute('aria-label', 'Seleccionar: ' + f.q);
+      c.addEventListener('change', () => { c.checked ? sel.add(f.id) : sel.delete(f.id); updateBulk(); });
+      const td0 = el('td'); td0.append(c);
+      const st = el('td'); st.append(f.pos ? el('span', 'badge bg-success', `Publicada · ${f.pos}`) : el('span', 'badge bg-secondary', 'No publicada'));
+      const act = el('td', 'text-end text-nowrap');
+      act.innerHTML = '<a href="#" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i> Editar</a> ' +
+        (f.pos ? '<button type="button" class="btn btn-outline-secondary btn-sm" data-show="modals"><i class="bi bi-eye-slash"></i> Desactivar</button> '
+               : '<button type="button" class="btn btn-outline-success btn-sm" data-show="b"><i class="bi bi-eye"></i> Publicar</button> ') +
+        '<span class="row-sep" aria-hidden="true"></span><button type="button" class="btn btn-delete btn-sm" data-show="modals" title="Eliminar"><i class="bi bi-trash3"></i> Eliminar</button>';
+      act.querySelectorAll('[data-show]').forEach((b) => b.addEventListener('click', () => show(b.dataset.show)));
+      tr.append(td0, el('td', 'fw-bold', f.q), st, el('td', null, f.origin), el('td', null, f.upd + ' UTC'), act);
+      body.append(tr);
+    });
+    updateBulk();
+  }
+  function updateBulk() {
+    document.getElementById('l-bulk').hidden = sel.size === 0;
+    document.getElementById('l-n').textContent = `${sel.size} ${sel.size === 1 ? 'seleccionada' : 'seleccionadas'}`;
+    const all = document.getElementById('l-all'); all.checked = sel.size === FAQS.length; all.indeterminate = sel.size > 0 && sel.size < FAQS.length;
+  }
+  document.getElementById('l-all').addEventListener('change', (e) => { sel.clear(); if (e.target.checked) FAQS.forEach((f) => sel.add(f.id)); renderList(); });
+  document.getElementById('l-clear').addEventListener('click', () => { sel.clear(); renderList(); });
+  sel.add(1); sel.add(3); renderList();
+
+  // ---- Vista en el chat (formulario con B) ----
+  function renderPreview() {
+    const box = document.getElementById('f-preview'); box.replaceChildren();
+    FAQS.filter((f) => f.pos).sort((a, b) => a.pos - b.pos).forEach((f) => {
+      const d = el('div', 'card-q'); d.append(el('span', null, f.q), el('i', 'bi bi-chevron-right text-muted')); box.append(d);
+    });
+    const d = el('div', 'card-q'); d.style.borderStyle = 'dashed'; d.style.borderColor = 'var(--bo-red)';
+    d.append(el('span', null, '¿Cómo solicito una equivalencia?  (nueva · 5)'), el('i', 'bi bi-chevron-right text-muted')); box.append(d);
+  }
+  renderPreview();
+</script>
+</body>
+</html>

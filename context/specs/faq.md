@@ -1,8 +1,8 @@
 # Preguntas frecuentes: chat, backoffice y sugerencias
 
-- **Estado:** en curso: etapas 1 (modelo, API y contexto para n8n; workflow publicado) y 2 (backoffice) implementadas y probadas; etapa 3 (chat) implementada, falta probarla en el navegador
-- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-29T20:00-03:00
-- **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
+- **Estado:** en curso: etapas 1 (modelo, API y contexto para n8n; workflow publicado) y 2 (backoffice) implementadas y probadas; etapa 3 (chat) implementada, falta probarla en el navegador; backoffice rehecho con panel de posiciones y borrado lógico (D-027), falta probarlo en el navegador
+- **Creada:** 2026-12-18T16:00-03:00 · **Actualizada:** 2026-12-30T17:00-03:00
+- **Relacionado:** US #18, #19, #22 · D-016, D-017, D-026, D-027, D-003, D-004.3, D-005, D-009, D-014, D-022 a D-024 · `specs/backend-api-chat.md`, `specs/frontend-chat.md` · rama `feature/faq`
 
 ## Objetivo
 
@@ -22,9 +22,9 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 ### Modelo
 
-- `Faq`: `pregunta` (obligatoria, ≤ 200), `respuesta` (obligatoria, Markdown, ≤ 1000: puede viajar como contexto al agente, D-026), `orden` (entero), `estado` ∈ {`BORRADOR`, `PUBLICADA`, `INACTIVA`}, `origen` ∈ {`MANUAL`, `SUGERIDA`}, fechas de creación y actualización.
-- No se borra: se desactiva (`INACTIVA`).
-- Máximo **6** publicadas: el backoffice no deja publicar una séptima (lo dice con un mensaje); la API devuelve igual como mucho 6, por orden.
+- `Faq`: `pregunta` (obligatoria, ≤ 200), `respuesta` (obligatoria, Markdown, ≤ 1000: puede viajar como contexto al agente, D-026), `orden` (posición en el chat, 1 a 6, solo en las activas; 0 en las inactivas), `estado` (`PUBLICADA` = activa, `INACTIVA`; `BORRADOR` queda permitido en la restricción por los datos de la etapa 2 y se trata como inactiva), `origen` ∈ {`MANUAL`, `SUGERIDA`}, fechas de creación, actualización y eliminación (D-027).
+- **Eliminar es lógico** (`fecha_eliminacion`): la fila queda, porque `faq_consultas` la referencia (y servirá para estadísticas), pero no aparece en el backoffice, el chat ni el panel.
+- Máximo **6** activas, una por posición; la API devuelve igual como mucho 6, por orden.
 
 ### Chat (US #18)
 
@@ -42,12 +42,17 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 ### Backoffice (US #19)
 
-- Sección "Preguntas frecuentes" (`/faq/`, en la barra lateral): listado (orden, estado, origen, última actualización y "Publicadas: N de 6"), crear, editar, publicar, desactivar. Pregunta y respuesta obligatorias.
-- Una pregunta nueva queda en `BORRADOR`. Publicar sirve desde borrador o inactiva; desactivar, desde borrador o publicada.
-- Validación en el servidor: se recortan los espacios; pregunta ≤ 200 y respuesta ≤ 1000; orden entero de 0 a 9999 (vacío es 0). Con un error responde `400`, no guarda, dice qué falta y conserva lo escrito.
-- Editar una publicada cambia el chat apenas se guarda; el formulario lo avisa.
-- **Orden:** posición en el chat (chips y listado), de menor a mayor. Puede repetirse: con el mismo orden va primero la creada antes (`id`). No hace falta numerar sin huecos.
-- Las confirmaciones (desactivar) usan un modal de la página, nunca `window.confirm()` ni `<dialog>`; lo mismo en el chat.
+Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno/propuestas/faq-backoffice.html`, alternativa B).
+
+- Sección "Preguntas frecuentes" (`/faq/`, en la barra lateral). Dos estados, **Activa** e **Inactiva**, como los botones "Activar" y "Desactivar". Una nueva queda inactiva salvo que se le dé una posición al crearla.
+- **Panel "En el chat"** (arriba del listado): 6 casilleros numerados (el 1 primero; en el widget, en una columna en el mismo orden) y debajo las inactivas. Arrastrar una inactiva a un casillero la activa ahí (si estaba ocupado, la anterior queda inactiva); entre casilleros se intercambian; la cruz o soltarla en las inactivas la desactiva. Sin mouse: clic (o Enter) en la pregunta y después en el casillero; Escape cancela. Los cambios se acumulan y se guardan juntos con "Guardar posiciones" (o "Descartar"). Lo dibuja `static/scripts/faq_positions.js` con `faq/_positions.html`.
+- **Listado:** casilla por fila y "Seleccionar todas"; con alguna marcada, barra "N seleccionadas" con **Desactivar** y **Eliminar**. Columnas: pregunta, estado, origen y última actualización (sin posición: la muestra el panel). Primero las activas en el orden del chat, después las inactivas, la última tocada arriba. Por fila: Editar, Activar (en la primera posición libre; con las 6 ocupadas, un aviso) o Desactivar, y separado al final Eliminar.
+- **Desactivar y Eliminar se distinguen:** Desactivar es gris con el ojo tachado y su modal es neutro ("No se borran"). Eliminar es rojo con papelera; su modal tiene el encabezado rojo, dice "Se eliminan para siempre. No se puede deshacer." y el botón es "Eliminar definitivamente". Ambos listan las preguntas afectadas.
+- **Formulario:** pregunta y respuesta, solo "Cancelar" y "Guardar". Al costado, "Vista en el chat": el mismo panel, en una columna, con la pregunta que se edita marcada ("Esta", con el texto que se va escribiendo); ahí se decide si esta u otra ocupa una posición, y se guarda con el formulario.
+- Validación en el servidor: se recortan los espacios; pregunta ≤ 200 y respuesta ≤ 1000. Posiciones: valores numéricos de preguntas existentes y no eliminadas, sin repetir. Con un error del formulario responde `400`, no guarda nada (tampoco las posiciones), dice qué falta y conserva lo escrito.
+- Si los `orden` guardados no son posiciones válidas y únicas (datos de la etapa 2), el panel las muestra en el orden del chat, y activar o guardar posiciones las renumera.
+- Editar una activa cambia el chat apenas se guarda; el formulario lo avisa.
+- Las confirmaciones usan un modal de la página, nunca `window.confirm()` ni `<dialog>`; lo mismo en el chat.
 
 ### Sugerencias (US #22)
 
@@ -55,28 +60,28 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 - **A pedido** del administrador, con un rango de fechas: se toman las consultas del estudiante, se filtran y se agrupan por similitud de embeddings. Sin modelo de lenguaje en este paso.
 - **Filtros:** fuera las consultas de preguntas frecuentes, las < 10 caracteres, las que tienen patrones de datos personales (correo, DNI, teléfono, legajo) y las que tienen malas palabras (lista en un archivo).
 - **Un grupo es frecuente** si reúne ≥ 3 conversaciones distintas (configurable). Se muestra con su cantidad, la consulta más representativa y hasta 5 ejemplos.
-- Desde un grupo, el administrador ajusta la pregunta y pide una **respuesta propuesta**: se envía al agente con un `sessionId` nuevo, y el resultado queda como `Faq` en `BORRADOR`, origen `SUGERIDA`. Si el agente falla: aviso, y se puede escribir a mano.
+- Desde un grupo, el administrador ajusta la pregunta y pide una **respuesta propuesta**: se envía al agente con un `sessionId` nuevo, y el resultado queda como `Faq` inactiva, origen `SUGERIDA`. Si el agente falla: aviso, y se puede escribir a mano.
 - Los grupos no se guardan: se recalculan en cada pedido.
 
 ## Criterios de aceptación
 
 - [x] `GET /faqs` devuelve solo las publicadas, por orden y como mucho 6.
-- [x] Con 6 publicadas, el backoffice rechaza la séptima.
-- [x] `POST /faqs/<id>/ask` sin conversación crea una y guarda el par marcado; con una conversación dada de baja → `404 conversation_not_found`; con una pregunta en borrador → `404 faq_not_found`. No llama a n8n.
+- [x] Con 6 activas, el backoffice no activa una séptima (lo dice); en el panel, reemplazar una sí.
+- [x] `POST /faqs/<id>/ask` sin conversación crea una y guarda el par marcado; con una conversación dada de baja → `404 conversation_not_found`; con una pregunta inactiva o eliminada → `404 faq_not_found`. No llama a n8n.
 - [x] Con "Preguntar sobre esto" (`faq_id`), la consulta llega a n8n con la pregunta y la respuesta guardadas en la conversación; la siguiente sin `faq_id`, no. Un `faq_id` que no se eligió en la conversación → `400` y no se guarda nada.
 - [x] En n8n, con `faq`, una respuesta sin herramientas que repite datos de la respuesta oficial queda verificada; una que agrega un dato que no está en ella, no. Sin `faq`, el comportamiento no cambia.
 - [ ] En el chat: la lista en vacío, los chips y "Ver todas" con mensajes, el panel en pantalla completa; sin preguntas o con error al obtenerlas, no hay sección y se puede enviar.
 - [x] Sin burbuja de saludo: la conversación vacía muestra "¿En qué puedo ayudarte?" y la lista; al recuperar la conversación, el par de la pregunta frecuente aparece en su lugar.
-- [x] El backoffice crea, edita, publica y desactiva; sin pregunta o respuesta no guarda y dice qué falta; sin sesión redirige al login.
+- [x] El backoffice crea, edita, activa, desactiva y elimina (lógico), de a una o varias; ordena en el panel y en el formulario; sin pregunta o respuesta no guarda y dice qué falta; sin sesión redirige al login.
 - [ ] Con el interruptor apagado no se pueden pedir sugerencias, y el estado del sistema lo muestra.
 - [ ] Con consultas de prueba (3 conversaciones parecidas, 1 con un correo, 1 desde una pregunta frecuente), se forma un grupo de 3 sin las excluidas; con menos de 3, se informa que no hay grupos.
-- [ ] La respuesta propuesta crea un borrador `SUGERIDA` y no aparece en el chat hasta publicarse; con n8n caído, se ve el aviso.
+- [ ] La respuesta propuesta crea una `SUGERIDA` inactiva y no aparece en el chat hasta activarse; con n8n caído, se ve el aviso.
 
 ## Diseño
 
 - **Backend:** `core/faq/` (modelo y, en la etapa 4, agrupado; el servicio del chat está en `chat_service.py`), `web/controllers/faq_controller.py` (backoffice), rutas públicas en `chat_api_controller.py`, contexto para n8n en `chat_service.py`.
 - **Marca en el mensaje:** tabla aparte `faq_consultas(mensaje_id, faq_id)`, una fila por cada mensaje del par (con referencia a `mensajes.id`), que `create_all` crea sin tocar las tablas existentes. Alembic queda para después de integrar esta rama (D-017); entonces se podrá pasar a una columna `mensaje.faq_id`.
-- **Creación de tablas:** el comando `create-faq-tables` hace `create_all` solo de `faqs` y `faq_consultas` y saltea las que existen; no borra nada. Lo ejecuta Pedro. En una instalación nueva, el reinicio de la base también las crea.
+- **Creación de tablas:** el comando `create-faq-tables` hace `create_all` solo de `faqs` y `faq_consultas` y saltea las que existen, y agrega `faqs.fecha_eliminacion` si falta (`ADD COLUMN IF NOT EXISTS`, D-027); no borra nada ni toca otras tablas. Lo ejecuta Pedro. En una instalación nueva, el reinicio de la base también las crea.
 - **Agrupado:** coseno sobre embeddings con un umbral configurable y agrupado voraz en `numpy`. El umbral depende del modelo de embeddings: se calibra con datos de prueba.
 - **Frontend:** llamadas en `ChatApiService` y estado en `ChatStore` (lista, elegir, referencia de "Preguntar sobre esto"); lista, chips, hoja y panel en la plantilla de `ChatPage`; marca y botón en `MessageComponent`; estilos en `theme/assistant.scss`.
 - **Descartado:** que el modelo lea todas las consultas y escriba las preguntas (no alcanza con un modelo de 3 o 4B, y el texto de los estudiantes entraría al prompt del generador); tarea en segundo plano para generar todo junto (no hay cola: la respuesta se pide por grupo, con un tiempo de espera como el del chat).
@@ -87,6 +92,7 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 - [x] API pública (`GET /faqs`, `POST /faqs/<id>/ask`, `faq_id` en `/messages`) + contexto para n8n. Tests `pytest`.
 - [x] Workflow (D-026), en `chatbot_unlp_v9.3.json` y publicado en n8n (2026-12-29).
 - [x] Backoffice: CRUD y barra lateral. Tests de rutas (login, validación, límite de 6).
+- [x] Backoffice rehecho (D-027): Activa/Inactiva, panel de posiciones, selección múltiple, borrado lógico. Tests de rutas; prueba en el navegador pendiente.
 - [ ] Frontend: lista, chips, "Ver todas", panel, elegir pregunta, "Preguntar sobre esto". Tests Vitest; prueba en el navegador (escritorio y móvil).
 - [ ] Sugerencias: interruptor (pausa y estado), filtros, agrupado, respuesta propuesta. Tests del filtrado y del agrupado con embeddings falsos.
 - [ ] Documentación: `backend-api-chat.md` (endpoints nuevos), `frontend-chat.md`, decisiones, `estado.md`.
@@ -96,7 +102,6 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 - Generación periódica con temporizador (iteración siguiente: n8n `Schedule Trigger` → endpoint protegido de Flask).
 - Que una pregunta cuente como válida por mencionar una materia: no hay catálogo de materias en el sistema.
 - Bloquear datos personales en el campo del chat, y una API de estadísticas.
-- Arrastrar y soltar para ordenar.
 - Alembic y despliegue unificado (D-017).
 
 ## Decisiones abiertas
@@ -104,6 +109,16 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 Ninguna. El contexto de la pregunta frecuente se resolvió el 2026-12-29: a pedido, con un campo aparte y `respaldoFaq` en la salvaguarda (D-026). Que Flask maneje todo el contexto quedó postergado (D-025, US #23).
 
 ## Cierre
+
+### Backoffice rehecho (D-027, 2026-12-30)
+
+- `pytest`: 178 pasan. `tests/test_faq_backoffice.py` se reescribió para el comportamiento nuevo (62 tests: login en las 9 rutas, estados, panel y sus datos, posiciones válidas e inválidas, activar en la primera libre y con las 6 ocupadas, desactivar y eliminar de a una y varias, eliminada = inexistente, formulario con posiciones, escapado). Dos nuevos en `test_faq_api.py`: `create-faq-tables` agrega la columna a una tabla existente sin perder datos, y la API excluye una eliminada aunque figure activa.
+- `faq_positions.js` y el script del listado, probados fuera del navegador (jsdom) sobre las páginas que genera Flask: elegir y reemplazar, mover, sacar, descartar, aviso de cambios, la pregunta que se edita con su texto en vivo, barra de selección y los dos modales con sus campos `ids`.
+- **Hay que ejecutar `create-faq-tables` otra vez** en la base de Docker: agrega `fecha_eliminacion`. Sin eso fallan con `500` la sección del backoffice y también `GET /faqs` y `POST /faqs/<id>/ask` (el chat oculta las preguntas frecuentes).
+- Revisión: un arrastre cancelado ya no deja una elección pendiente; el foco se conserva al redibujar el panel; casilleros y preguntas son `div role="button"` (Firefox no arrastra `<button>`); desactivar cuenta solo las que estaban activas; un error del formulario conserva lo movido en el panel; el aviso "Está activa" mira si ocupa una posición; la API filtra también `fecha_eliminacion`.
+- **Sin probar en el navegador:** arrastrar y soltar real (también en Firefox), foco y teclado, el aspecto del panel en escritorio y en el ancho del formulario.
+- **Aceptado:** los cambios del panel sin guardar se pierden al salir de la página sin aviso.
+- **Límite aceptado:** dos administradores que guardan posiciones a la vez: gana el último.
 
 ### Etapa 3 (2026-12-29)
 

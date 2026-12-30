@@ -114,7 +114,7 @@ Respuesta `200`:
 - Cuerpo (opcional): `{ "conversation_id": "3f1c…-uuid | null" }`. Si viene, tiene que ser un objeto JSON válido. Sin `conversation_id`, crea la conversación, con la pregunta como título.
 - Guarda dos mensajes, la pregunta (`USUARIO`) y la respuesta guardada (`BOT`, estado `OK`), y los marca en `faq_consultas`. **No llama a n8n.**
 - Respuesta `200`: la misma forma que la sección 1, con `faq_id` en los dos mensajes.
-- Errores: `faq_id` que no es un entero positivo, o `conversation_id` mal formado → `400 invalid_request`. Pregunta inexistente, en borrador o inactiva → `404 faq_not_found`. Conversación inexistente o dada de baja → `404 conversation_not_found`. En todos, no se guarda nada.
+- Errores: `faq_id` que no es un entero positivo, o `conversation_id` mal formado → `400 invalid_request`. Pregunta inexistente, inactiva o eliminada en el backoffice (D-027) → `404 faq_not_found`. Conversación inexistente o dada de baja → `404 conversation_not_found`. En todos, no se guarda nada.
 
 ### Errores y textos
 

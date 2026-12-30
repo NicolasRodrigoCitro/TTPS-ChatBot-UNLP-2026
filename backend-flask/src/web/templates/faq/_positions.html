@@ -1,0 +1,21 @@
+{# Panel de posiciones (D-027): los casilleros del chat y las inactivas. Lo dibuja
+   static/scripts/faq_positions.js; los campos ocultos son lo que se envía.
+   Necesita `board` (faq_controller._board) y `compact` (columna angosta del formulario). #}
+<div class="faq-board{{ ' faq-board-compact' if compact }}" data-faq-board
+     {% if board.current %}data-current="{{ board.current }}" data-current-input="pregunta"{% endif %}>
+    {% for slot in board.slots %}
+    <input type="hidden" name="slot_{{ loop.index }}" value="{{ slot or '' }}">
+    {% endfor %}
+    <script type="application/json" data-faq-board-data>{{ board | tojson }}</script>
+
+    <ol class="faq-slots" aria-label="Posiciones en el chat"></ol>
+
+    <h6 class="fw-bold mt-3 mb-2">Inactivas
+        <small class="text-muted fw-normal">· arrástralas a una posición, o suelta aquí una activa para sacarla del chat</small>
+    </h6>
+    <div class="faq-tray" data-faq-tray></div>
+    <p class="form-text mb-0 mt-2">
+        Sin mouse: elige una pregunta y después la posición. Una posición ocupada se reemplaza; entre activas, se intercambian.
+    </p>
+    <p class="visually-hidden" aria-live="polite" data-faq-board-status></p>
+</div>

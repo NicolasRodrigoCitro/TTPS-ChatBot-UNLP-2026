@@ -43,7 +43,7 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 - `core/`: modelos SQLAlchemy y servicios.
   - `core/database.py`: `db` y la clase `Base`.
   - `core/auth/`, `core/board/` y `core/conversation/` (`Conversacion`, `Mensaje`, `EstadoRespuesta`; `generar_titulo_conversacion` en su `__init__.py`).
-  - `core/faq/`: preguntas frecuentes (`Faq`, `FaqConsulta`); tablas nuevas que crea `flask create-faq-tables` sin borrar nada (`specs/faq.md`). Su backoffice está en `web/controllers/faq_controller.py`.
+  - `core/faq/`: preguntas frecuentes (`Faq`, `FaqConsulta`); tablas nuevas que crea `flask create-faq-tables` sin borrar nada (también agrega sus columnas nuevas si faltan; `specs/faq.md`). Su backoffice está en `web/controllers/faq_controller.py`, con el panel de posiciones en `static/scripts/faq_positions.js` (D-027).
   - API pública de chat (`/api/v1/chat`): `web/controllers/chat_api_controller.py` (validación, errores JSON, CORS), `core/conversation/chat_service.py` (guardado y cancelaciones) y `core/agent_client.py` (webhook de n8n). Contrato en `context/specs/backend-api-chat.md`.
 - `web/controllers/`: un blueprint por área. `auth_controller.login_required` protege el backoffice.
 - `web/templates/`: plantillas Jinja del backoffice.
@@ -80,7 +80,7 @@ Las que condicionan cualquier cambio, además de las que ya citan otras seccione
 | Tema | Decisiones |
 |---|---|
 | Interfaz de chat | D-004, D-009 a D-011, D-013 a D-015 |
-| API y conversación | D-005, D-008, D-009, D-016, D-019, D-025 (postergada), D-026 |
+| API y conversación | D-005, D-008, D-009, D-016, D-019, D-025 (postergada), D-026, D-027 |
 | Agente, documentos y modelo | D-018, D-020 a D-024 |
 | Taiga y flujo de trabajo | D-001, D-006, D-007 |
 

@@ -28,6 +28,7 @@ MAX_ANSWER_LENGTH = 1000
 # El chat muestra como máximo estas preguntas publicadas (D-016.2).
 MAX_PUBLISHED = 6
 
+# Solo para la restricción: la etapa 2 creaba borradores; se tratan como inactivas (D-027).
 STATE_DRAFT = "BORRADOR"
 STATE_PUBLISHED = "PUBLICADA"
 STATE_INACTIVE = "INACTIVA"
@@ -47,12 +48,15 @@ class Faq(Base):
     pregunta: Mapped[str] = mapped_column(String(MAX_QUESTION_LENGTH), nullable=False)
     respuesta: Mapped[str] = mapped_column(String(MAX_ANSWER_LENGTH), nullable=False)
     orden: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    estado: Mapped[str] = mapped_column(String(10), nullable=False, default=STATE_DRAFT)
+    # PUBLICADA es "activa" en el backoffice; `orden` es su posición en el chat (1 a MAX_PUBLISHED).
+    estado: Mapped[str] = mapped_column(String(10), nullable=False, default=STATE_INACTIVE)
     origen: Mapped[str] = mapped_column(String(10), nullable=False, default=ORIGIN_MANUAL)
     fecha_creacion: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
     fecha_actualizacion: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=_utcnow, onupdate=_utcnow
     )
+    # Borrado lógico (D-027): eliminada, no se ve en ningún lado, pero sus consultas quedan.
+    fecha_eliminacion: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     __table_args__ = (
         CheckConstraint(

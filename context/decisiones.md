@@ -448,3 +448,22 @@
   - Elegir una pregunta frecuente mientras otra consulta espera respuesta intercala los mensajes; lo evita el frontend, que bloquea el envío durante la espera (D-004).
   - **Riesgo:** el webhook de n8n no pide autenticación y su puerto está publicado en el host (US #20). Quien llegue a él puede enviar un `faq` propio, que entra en las instrucciones del agente y que `respaldoFaq` da por oficial. Afecta solo a esa sesión de n8n, no a lo que guarda Flask. Queda pendiente para el despliegue unificado (D-017): verificar que el webhook quede cerrado a la red interna o pida autenticación; anotado en `estado.md`.
   - Si se adopta D-025, el campo `faq` se reemplaza por un turno marcado como confiable.
+
+## D-027: Backoffice de preguntas frecuentes: activa o inactiva, posiciones en un panel y borrado lógico
+
+- **Fecha:** 2026-12-30T17:00-03:00 · **Estado:** vigente (en `feature/faq`)
+- **Contexto:** al probar la etapa 2, Pedro encontró confuso el `orden` (valores mayores que 6, empieza en 0, repetidos sin que se vea qué pasa) y que "Borrador" e "Inactiva" no se distinguían para el administrador. Pidió además eliminar y acciones sobre varias. Se acordó con mockups (`referencias/diseno/propuestas/faq-backoffice.html`, alternativa B y correcciones).
+- **Decisión** (modifica la sección Backoffice de `specs/faq.md`):
+  1. **Dos estados, Activa e Inactiva**, como los botones "Activar" y "Desactivar". Las nuevas quedan inactivas.
+  2. **Posiciones 1 a 6 en un panel**: activa es ocupar un casillero (`orden` = posición); se arrastra o se elige con clic o teclado, y se guarda todo junto. El mismo panel está al costado del formulario. No hay campo de orden.
+  3. **Selección múltiple** con Desactivar y Eliminar, que se distinguen en color, ícono, texto y modal.
+  4. **Eliminar es lógico** (`faqs.fecha_eliminacion`): la fila queda porque `faq_consultas` la referencia, y permitirá contar cuánto se eligió cada pregunta.
+- **Alternativas descartadas:**
+  - Posición en el formulario con casilleros (alternativa A): ordenar varias obliga a entrar en cada una.
+  - Borrado físico con sus consultas: se pierde qué mensajes vinieron de una pregunta frecuente (las sugerencias, US #22, las excluyen) y la base para estadísticas.
+  - Permitir eliminar solo las nunca elegidas: no es lo pedido.
+- **Consecuencias:**
+  - Cambia el esquema de una tabla de esta rama: `create-faq-tables` agrega la columna si falta (`ADD COLUMN IF NOT EXISTS`), sin borrar nada ni tocar otras tablas. Hay que volver a ejecutarlo.
+  - `BORRADOR` sigue permitido en la restricción de `estado` (cambiarla exige otra modificación) y se trata como inactiva.
+  - El panel necesita JavaScript, como los modales de Bootstrap del backoffice.
+

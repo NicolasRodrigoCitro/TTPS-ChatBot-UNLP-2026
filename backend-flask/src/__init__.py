@@ -1,4 +1,5 @@
 from flask import Flask, redirect, url_for
+from sqlalchemy import text
 from src.core.config import config_by_name
 from src.core.database import Base, db, reset_db
 from src.web.controllers.auth_controller import authentication_blueprint
@@ -57,13 +58,16 @@ def create_app(env='development', static_folder=None):
 
     @app.cli.command('create-faq-tables')
     def create_faq_tables_command():
-        """Crea las tablas de preguntas frecuentes si faltan.
+        """Crea las tablas de preguntas frecuentes si faltan, y sus columnas nuevas.
 
-        No borra ni modifica nada: create_all saltea las tablas que ya existen. Hasta
-        adoptar Alembic, los cambios de esquema son solo tablas nuevas (D-016, D-017).
+        No borra nada ni toca otras tablas: create_all saltea las que ya existen, y la
+        columna que agregó D-027 se añade solo si falta. Hasta adoptar Alembic, los cambios
+        de esquema son solo tablas nuevas (D-016, D-017).
         """
         engine = db.get_engine()
         Base.metadata.create_all(engine, tables=[Faq.__table__, FaqConsulta.__table__])
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE faqs ADD COLUMN IF NOT EXISTS fecha_eliminacion TIMESTAMP WITHOUT TIME ZONE"))
         print("Tablas de preguntas frecuentes listas: faqs, faq_consultas.")
 
     @app.cli.command('qdrant-orphans')

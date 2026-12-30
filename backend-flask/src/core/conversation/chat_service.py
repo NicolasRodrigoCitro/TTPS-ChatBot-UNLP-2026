@@ -281,7 +281,7 @@ def _ask_and_save(conversation: Conversacion, conv_id: uuid.UUID, user_message: 
 def published_faqs() -> list[Faq]:
     """Las preguntas frecuentes que muestra el chat: publicadas, por orden, como mucho 6."""
     return list(db.session.scalars(
-        select(Faq).where(Faq.estado == STATE_PUBLISHED)
+        select(Faq).where(Faq.estado == STATE_PUBLISHED, Faq.fecha_eliminacion.is_(None))
         .order_by(Faq.orden, Faq.id).limit(MAX_PUBLISHED)
     ))
 
@@ -290,7 +290,7 @@ def ask_faq(faq_id: int, conversation_id: Optional[uuid.UUID]) -> SendResult:
     """Registra en la conversación la pregunta frecuente elegida y su respuesta guardada,
     sin consultar al agente (D-016.3). Crea la conversación si no existe."""
     faq = db.session.get(Faq, faq_id)
-    if faq is None or faq.estado != STATE_PUBLISHED:
+    if faq is None or faq.estado != STATE_PUBLISHED or faq.fecha_eliminacion is not None:
         raise FaqNotFound(f"no hay una pregunta frecuente publicada con id {faq_id}")
     if conversation_id is not None:
         conversation = _active_conversation(conversation_id)
