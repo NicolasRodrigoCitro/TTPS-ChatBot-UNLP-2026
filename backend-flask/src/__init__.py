@@ -1,7 +1,8 @@
+import click
 from flask import Flask, redirect, url_for
-from sqlalchemy import text
 from src.core.config import config_by_name
-from src.core.database import Base, db, reset_db
+from src.core.database import db, reset_db
+from src.core.migrations import UnknownSchemaError, migrate
 from src.web.controllers.auth_controller import authentication_blueprint
 from src.web.controllers.user_controller import user_blueprint
 from src.web.controllers.document_controller import document_blueprint
@@ -58,19 +59,15 @@ def create_app(env='development', static_folder=None):
     def reset_db_command():
         reset_db()
 
-    @app.cli.command('create-faq-tables')
-    def create_faq_tables_command():
-        """Crea las tablas de preguntas frecuentes si faltan, y sus columnas nuevas.
-
-        No borra nada ni toca otras tablas: create_all saltea las que ya existen, y la
-        columna que agregó D-027 se añade solo si falta. Hasta adoptar Alembic, los cambios
-        de esquema son solo tablas nuevas (D-016, D-017).
-        """
-        engine = db.get_engine()
-        Base.metadata.create_all(engine, tables=[Faq.__table__, FaqConsulta.__table__])
-        with engine.begin() as connection:
-            connection.execute(text("ALTER TABLE faqs ADD COLUMN IF NOT EXISTS fecha_eliminacion TIMESTAMP WITHOUT TIME ZONE"))
-        print("Tablas de preguntas frecuentes listas: faqs, faq_consultas.")
+    @app.cli.command('migrate-db')
+    def migrate_db_command():
+        """Aplica las migraciones pendientes sin borrar datos. La imagen lo ejecuta al arrancar."""
+        try:
+            with db.get_engine().begin() as connection:
+                revision = migrate(connection)
+        except UnknownSchemaError as error:
+            raise click.ClickException(str(error))
+        print(f"Base de datos en la revisión {revision}.")
 
     @app.cli.command('qdrant-orphans')
     def qdrant_orphans_command():

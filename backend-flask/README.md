@@ -12,7 +12,7 @@ poetry install
 poetry run python app.py   # http://localhost:5000
 ```
 
-Necesita PostgreSQL y Qdrant: lo más simple es levantar todo con `docker compose up --build` desde la raíz.
+Necesita PostgreSQL y Qdrant: lo más simple es levantar todo con `docker compose up --build` desde la raíz. Fuera de Docker, las migraciones no se aplican solas: antes de `app.py`, ejecuta `poetry run flask --app app.py migrate-db`.
 
 ## Tests
 
@@ -41,6 +41,33 @@ TEST_DATABASE_URL="postgresql+psycopg2://USUARIO:CLAVE@localhost:5432/chatbot_te
 ```
 
 El nombre de la base tiene que contener `test`, porque los tests borran y recrean sus tablas. No se usa SQLite: el esquema depende de tipos y funciones propios de PostgreSQL.
+
+## Migraciones de la base
+
+Spec: [`context/specs/backend-migraciones.md`](../context/specs/backend-migraciones.md). El esquema se versiona con Alembic en `migrations/versions/`. La imagen de Docker ejecuta `migrate-db` antes de iniciar Flask:
+
+- aplica las revisiones que falten, sin recrear la base; si una falla, no queda ningún cambio y Flask no arranca;
+- reconoce una base anterior a Alembic y le registra la versión que le corresponde, sin tocar sus tablas;
+- si a esa base le falta algo, se detiene sin modificarla y dice qué falta.
+
+`reset-db` borra todo, crea el esquema con las migraciones y carga los datos iniciales.
+
+### Cambiar un modelo
+
+1. Cambia el modelo y genera la revisión con el número que sigue, con tu base en la última versión:
+
+   ```bash
+   poetry run flask --app app.py migrate-db
+   poetry run alembic revision --autogenerate --rev-id 0003 -m "Descripción corta"
+   ```
+
+2. Revisa el archivo generado. Alembic no detecta los cambios en los `CHECK`, y ve un renombre como borrar y crear, lo que pierde los datos: esos casos se escriben a mano. Una columna obligatoria nueva necesita un valor para las filas que ya existen.
+3. Ejecuta `poetry run pytest`, que compara el esquema de las migraciones con el de los modelos, incluidos los `CHECK`.
+4. Incluye el modelo y la revisión en el mismo commit. Una revisión que ya está en `dev` no se edita: se corrige con otra. Si dos ramas crearon el mismo número, la segunda en integrarse renumera la suya.
+
+Una base migrada desde una rama no arranca con código que no tiene esa revisión: `migrate-db` lo avisa y no la modifica.
+
+`alembic current` muestra la versión de la base y `alembic check`, si difiere de los modelos.
 
 ## Documentos en Qdrant
 
@@ -80,11 +107,7 @@ Al subir un documento, el backoffice rechaza el contenido que ya está indexado 
 
 ## Preguntas frecuentes
 
-Spec: [`context/specs/faq.md`](../context/specs/faq.md). En una base nueva, `reset-db` crea también las tablas `faqs` y `faq_consultas`. En una base que ya existía las crea este comando, que no borra nada ni toca otras tablas. También agrega las columnas nuevas de `faqs` si faltan (D-027), así que conviene ejecutarlo tras actualizar.
-
-```bash
-docker compose exec flask flask --app app.py create-faq-tables
-```
+Spec: [`context/specs/faq.md`](../context/specs/faq.md). Sus tablas son `faqs` y `faq_consultas`.
 
 - **Backoffice:** sección "Preguntas frecuentes" (`/faq/`): panel de 6 posiciones, listado con selección múltiple, activar, desactivar y eliminar (lógico).
 - **Sugerencias** (US #22): se activan en "Pausa del sistema" y se piden en "Preguntas frecuentes → Sugerencias". Agrupan las consultas de un rango con embeddings de Ollama. Un grupo se sugiere si reúne consultas de al menos `FAQ_SUGGESTION_MIN_CONVERSATIONS` conversaciones (3). El umbral de similitud (`FAQ_SUGGESTION_SIMILARITY`, 0.80) se calibra con:

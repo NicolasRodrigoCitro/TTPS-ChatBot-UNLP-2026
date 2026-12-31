@@ -26,7 +26,8 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 | Backend | Python ≥ 3.12, Flask 3.1, Poetry, flask-sqlalchemy-lite, PostgreSQL 15, qdrant-client | `backend-flask/` | `poetry install` | `poetry run python app.py` (:5000) | `poetry run pytest` | — | `docker compose build flask` (desde la raíz) |
 | Sistema completo | Docker Compose: flask, postgres, n8n (:5678), qdrant (:6333) | raíz | — | `docker compose up --build` | — | — | — |
 
-- La base se inicializa con `docker compose exec flask flask --app app.py reset-db`, que **borra todas las tablas**. Está bloqueado para el agente: lo ejecuta el usuario.
+- El esquema de la base se actualiza solo al arrancar la imagen de Flask (`flask --app app.py migrate-db`, sin borrar datos).
+- Los datos iniciales de una instalación nueva se cargan con `docker compose exec flask flask --app app.py reset-db`, que **borra todas las tablas**. Está bloqueado para el agente: lo ejecuta el usuario.
 
 ## Arquitectura y convenciones
 
@@ -39,16 +40,17 @@ Asistente conversacional con IA que responde consultas académicas e institucion
 - Estilos: `src/global.scss`, `src/theme/variables.scss` (colores) y `src/theme/assistant.scss` (todo el asistente, global por el presupuesto de 2 kB por componente), siguiendo la identidad visual (`context/referencias/diseno/identidad.md`).
 
 **Backend** (`backend-flask/src/`)
-- `__init__.py`: la función `create_app()` registra los blueprints y el comando `reset-db`.
+- `__init__.py`: la función `create_app()` registra los blueprints y los comandos `migrate-db`, `reset-db` y `qdrant-orphans`.
 - `core/`: modelos SQLAlchemy y servicios.
   - `core/database.py`: `db` y la clase `Base`.
+  - `core/migrations.py`: aplica las migraciones de `migrations/versions/` y reconoce las bases anteriores a Alembic.
   - `core/auth/`, `core/board/` y `core/conversation/` (`Conversacion`, `Mensaje`, `EstadoRespuesta`; `generar_titulo_conversacion` en su `__init__.py`).
-  - `core/faq/`: preguntas frecuentes (`Faq`, `FaqConsulta`); tablas nuevas que crea `flask create-faq-tables` sin borrar nada (también agrega sus columnas nuevas si faltan; `specs/faq.md`). Su backoffice está en `web/controllers/faq_controller.py`, con el panel de posiciones en `static/scripts/faq_positions.js` (D-027); las sugerencias (US #22) en `core/faq/suggestions.py` y `web/controllers/faq_suggestion_controller.py`.
+  - `core/faq/`: preguntas frecuentes (`Faq`, `FaqConsulta`; `specs/faq.md`). Su backoffice está en `web/controllers/faq_controller.py`, con el panel de posiciones en `static/scripts/faq_positions.js` (D-027); las sugerencias (US #22) en `core/faq/suggestions.py` y `web/controllers/faq_suggestion_controller.py`.
   - API pública de chat (`/api/v1/chat`): `web/controllers/chat_api_controller.py` (validación, errores JSON, CORS), `core/conversation/chat_service.py` (guardado y cancelaciones) y `core/agent_client.py` (webhook de n8n). Contrato en `context/specs/backend-api-chat.md`.
 - `web/controllers/`: un blueprint por área. `auth_controller.login_required` protege el backoffice.
 - `web/templates/`: plantillas Jinja del backoffice.
 - `utils/`: embeddings, Qdrant y fragmentado de PDF.
-- **No hay migraciones** (ni Alembic ni nada parecido): el esquema se crea con `reset-db`, que es destructivo. Un cambio de esquema hay que coordinarlo con el usuario.
+- **Migraciones (Alembic, D-028):** todo cambio de un modelo lleva su revisión en el mismo commit (cómo crearla: `backend-flask/README.md`); si falta, falla `tests/test_migrations.py`. Una revisión que ya está en `dev` no se edita: se corrige con otra. Un cambio de esquema se coordina con el usuario.
 - **Comunicación con el agente:** por HTTP al webhook de n8n, cuya URL está en la variable `N8N_WEBHOOK_ASK`. El contexto de la conversación se maneja por `sessionId` (D-005).
 
 **Convenciones**
@@ -73,7 +75,7 @@ Las que condicionan cualquier cambio, además de las que ya citan otras seccione
 
 - **Alcance:** WhatsApp está fuera del desarrollo (D-002). Prioridades del MVP y lo que queda fuera (D-003). Sin pestaña propia del asistente (D-013).
 - **Tiempos de espera:** 350 s en Flask y 360 s en el frontend. El margen es a propósito: el error de tiempo agotado lo responde el backend (D-005, D-019).
-- **Esquema:** hasta adoptar Alembic, solo tablas nuevas. Siguen, en este orden, Alembic y el despliegue unificado (D-016, D-017).
+- **Esquema:** cambia solo con migraciones de Alembic (D-028). Sigue el despliegue unificado (D-017).
 - **Modelo:** n8n usa siempre `asistente-unlp`, que `ollama-init` crea desde `OLLAMA_MODEL` con los límites del perfil. No definir `numCtx` ni `numPredict` en n8n, ni usar `qwen3:4b`, que razona antes de responder (D-020, D-021).
 - **Workflow de n8n:** las herramientas devuelven textos cortos y resuelven en código lo que el modelo hace mal (D-018). Los nodos del agente van en la versión 3.1. La detección de datos sin respaldo está repetida en "Revisar respuesta" y "Revisar reintento": mantenerla igual (D-022 a D-024, D-026). Tras un cambio, repetir los casos de `context/specs/agente-casos-prueba.md`.
 
@@ -82,6 +84,7 @@ Las que condicionan cualquier cambio, además de las que ya citan otras seccione
 | Interfaz de chat | D-004, D-009 a D-011, D-013 a D-015 |
 | API y conversación | D-005, D-008, D-009, D-016, D-019, D-025 (postergada), D-026, D-027 |
 | Agente, documentos y modelo | D-018, D-020 a D-024 |
+| Base de datos y despliegue | D-017, D-028 |
 | Taiga y flujo de trabajo | D-001, D-006, D-007 |
 
 ## Equipo

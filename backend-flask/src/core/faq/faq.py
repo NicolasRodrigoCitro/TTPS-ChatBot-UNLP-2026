@@ -1,8 +1,7 @@
 """Modelos de las preguntas frecuentes.
 
-Son tablas nuevas: hasta adoptar Alembic no se modifican las existentes (D-017).
 La marca de que un mensaje vino de una pregunta frecuente va en `faq_consultas`, no en
-una columna de `mensajes`.
+una columna de `mensajes` (D-017).
 """
 
 from datetime import datetime, timezone

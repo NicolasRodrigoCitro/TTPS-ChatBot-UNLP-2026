@@ -11,4 +11,5 @@ COPY . .
 
 EXPOSE 5000
 
-CMD ["python", "app.py"]
+# Primero las migraciones: si fallan, Flask no arranca (context/specs/backend-migraciones.md).
+CMD ["sh", "-c", "flask --app app.py migrate-db && exec python app.py"]

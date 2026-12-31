@@ -123,8 +123,11 @@ services:
     networks:
       - backend_network
     depends_on:
-      - postgres
-      - qdrant
+      # Flask migra la base al arrancar: tiene que aceptar conexiones.
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
 
   postgres:
     image: postgres:15
@@ -139,6 +142,12 @@ services:
       - POSTGRES_DB=${DB_NAME}
     volumes:
       - ./postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # Por TCP: durante la inicialización, PostgreSQL solo escucha en el socket local.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
     networks:
       - backend_network
 
