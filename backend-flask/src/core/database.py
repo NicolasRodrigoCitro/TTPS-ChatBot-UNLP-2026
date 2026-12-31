@@ -1,6 +1,10 @@
 from flask_sqlalchemy_lite import SQLAlchemy
+from sqlalchemy import text
 from sqlalchemy.orm import DeclarativeBase
 from werkzeug.security import generate_password_hash
+
+from src.core.migrations import migrate
+
 db = SQLAlchemy()
 
 class Base(DeclarativeBase):
@@ -36,8 +40,11 @@ def reset_db():
     except Exception as e:
         print(f"Could not obtain engine URL: {e}")
 
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
+    # El esquema sale de las migraciones, así la base queda con su versión registrada.
+    with engine.begin() as connection:
+        Base.metadata.drop_all(connection)
+        connection.execute(text("DROP TABLE IF EXISTS alembic_version"))
+        migrate(connection)
 
     from src.core.auth.user import User as Usuario, UserRole
     from src.core.conversation.response_state import EstadoRespuesta    

@@ -12,7 +12,7 @@ El estudiante ve hasta 6 preguntas frecuentes en el chat, consulta su respuesta 
 
 - Al escribir la spec no había código de preguntas frecuentes. El frontend viejo (`1ba421c`, `ec590f3`) apuntaba al mock y se borró en D-009: solo sirve de referencia visual.
 - **Datos:** `Mensaje` (`autor`, `contenido`, `fecha_hora`, `conversacion_id`) guarda todas las consultas; `SystemConfig` con `get_config`/`set_config` (`core/config_service.py`) guarda la configuración del sistema (la usa la pausa, `system_controller.py`).
-- **Esquema:** sin migraciones; `reset-db` hace `drop_all` + `create_all` y siembra datos (`core/database.py`).
+- **Esquema:** al escribir la spec no había migraciones; hoy sí (`specs/backend-migraciones.md`, D-028).
 - **Agente:** `agent_client.ask_agent(message, session_id)`; la memoria de n8n es `Simple Memory` (en memoria, por `sessionId`, ventana de 6 y hasta 1500 tokens, D-023): **no lee la base de Flask**. Una salvaguarda descarta las respuestas con datos que no salieron de una herramienta (D-022, D-024): ver [Decisiones abiertas](#decisiones-abiertas).
 - **Embeddings:** `utils/embeddings.py`, solo con Ollama (`nomic-embed-text`, D-022), que pide un prefijo por rol (`document` o `query`): para comparar consultas entre sí, el mismo en todas. `numpy` venía como transitiva de `qdrant-client`; las sugerencias la importan, así que quedó declarada en `pyproject.toml`.
 - **Backoffice:** patrón de `document_controller.py` (blueprint + `login_required` + Jinja + `flash`), barra lateral en `base.html` (`partials/_sidebar.html` no se usa).
@@ -87,8 +87,8 @@ Rehecho a pedido de Pedro el 2026-12-30 (D-027; propuesta en `referencias/diseno
 ## Diseño
 
 - **Backend:** `core/faq/` (modelo en `faq.py`; filtros y agrupado en `suggestions.py`; el servicio del chat está en `chat_service.py`), `web/controllers/faq_controller.py` (backoffice, con `static/scripts/faq_positions.js`), `web/controllers/faq_suggestion_controller.py` (sugerencias), rutas públicas en `chat_api_controller.py`, contexto para n8n en `chat_service.py`.
-- **Marca en el mensaje:** tabla aparte `faq_consultas(mensaje_id, faq_id)`, una fila por cada mensaje del par (con referencia a `mensajes.id`), que `create_all` crea sin tocar las tablas existentes. Alembic queda para después de integrar esta rama (D-017); entonces se podrá pasar a una columna `mensaje.faq_id`.
-- **Creación de tablas:** el comando `create-faq-tables` hace `create_all` solo de `faqs` y `faq_consultas` y saltea las que existen, y agrega `faqs.fecha_eliminacion` si falta (`ADD COLUMN IF NOT EXISTS`, D-027); no borra nada ni toca otras tablas. Lo ejecuta Pedro. En una instalación nueva, el reinicio de la base también las crea.
+- **Marca en el mensaje:** tabla aparte `faq_consultas(mensaje_id, faq_id)`, una fila por cada mensaje del par (con referencia a `mensajes.id`). Se podría pasar a una columna `mensaje.faq_id` con una migración (D-017).
+- **Creación de tablas:** la migración `0002` (`specs/backend-migraciones.md`). Hasta el 2026-12-31 las creaba el comando `create-faq-tables`, ya eliminado; las menciones que siguen son históricas.
 - **Agrupado:** coseno sobre embeddings con un umbral configurable y agrupado voraz en `numpy`. El umbral depende del modelo de embeddings: se calibra con `scripts/calibrar_sugerencias_faq.py`.
 - **Frontend:** llamadas en `ChatApiService` y estado en `ChatStore` (lista, elegir, referencia de "Preguntar sobre esto"); lista, chips, hoja y panel en la plantilla de `ChatPage`; marca y botón en `MessageComponent`; estilos en `theme/assistant.scss`.
 - **Descartado:** que el modelo lea todas las consultas y escriba las preguntas (no alcanza con un modelo de 3 o 4B, y el texto de los estudiantes entraría al prompt del generador); tarea en segundo plano para generar todo junto (no hay cola: la respuesta se pide por grupo, con un tiempo de espera como el del chat).

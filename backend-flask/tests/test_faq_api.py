@@ -3,7 +3,7 @@
 import uuid
 
 import pytest
-from sqlalchemy import func, inspect, select, text
+from sqlalchemy import func, select
 
 from src.core.conversation import chat_service
 from src.core.conversation.conversation import Conversacion
@@ -237,45 +237,7 @@ def test_follow_up_with_an_invalid_faq_id_is_a_bad_request(client, session, agen
     assert agent == []
 
 
-# --- Comando que crea las tablas ----------------------------------------------------
-
-def test_create_faq_tables_keeps_existing_data(app, session):
-    faq = add_faq(session)
-    conversation = Conversacion(titulo="Existente")
-    session.add(conversation)
-    session.commit()
-
-    result = app.test_cli_runner().invoke(args=["create-faq-tables"])
-
-    assert result.exit_code == 0, result.output
-    assert session.get(Faq, faq.id) is not None
-    assert session.get(Conversacion, conversation.id) is not None
-
-
-def test_create_faq_tables_creates_them_when_missing(app, session):
-    session.execute(text("DROP TABLE faq_consultas, faqs"))
-    assert not inspect(session.connection()).has_table("faqs")
-
-    result = app.test_cli_runner().invoke(args=["create-faq-tables"])
-
-    assert result.exit_code == 0, result.output
-    tables = inspect(session.connection())
-    assert tables.has_table("faqs") and tables.has_table("faq_consultas")
-
-
-def test_create_faq_tables_adds_the_deleted_column_to_an_existing_table(app, session):
-    # Tabla creada antes de D-027, sin la columna del borrado lógico.
-    faq = add_faq(session)
-    session.execute(text("ALTER TABLE faqs DROP COLUMN fecha_eliminacion"))
-    session.commit()
-
-    result = app.test_cli_runner().invoke(args=["create-faq-tables"])
-
-    assert result.exit_code == 0, result.output
-    columns = {c["name"] for c in inspect(session.connection()).get_columns("faqs")}
-    assert "fecha_eliminacion" in columns
-    assert session.scalar(text("SELECT pregunta FROM faqs WHERE id = :id"), {"id": faq.id}) == faq.pregunta
-
+# --- Eliminadas ------------------------------------------------------------------
 
 def test_a_deleted_one_is_never_listed_or_chosen_even_if_published(client, session):
     # El backoffice la deja inactiva al eliminarla; la API no depende de eso.

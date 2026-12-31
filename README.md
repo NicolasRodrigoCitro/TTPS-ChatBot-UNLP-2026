@@ -107,20 +107,25 @@ Con la CLI de Ionic instalada también se puede usar `ionic serve` (puerto 8100)
 docker compose --profile "" --profile llm up --build    # flask, postgres, n8n, qdrant y Ollama (con la descarga de modelos)
 ```
 
-La primera vez hay que crear las tablas y el superadministrador:
+Flask crea y actualiza las tablas al arrancar, sin borrar datos. La primera vez hay que cargar además los datos iniciales (el superadministrador y los estados de respuesta):
 
 ```bash
 docker compose exec flask flask --app app.py reset-db
 ```
 
-Este comando **borra y recrea** la base: solo para desarrollo.
+Este comando **borra y recrea** la base: solo para una instalación nueva o para empezar de cero en desarrollo.
 
 ### Actualizar una instalación existente
 
-Si ya tenías el sistema de antes de las preguntas frecuentes, no hace falta `reset-db`. Con los servicios levantados:
+No hace falta `reset-db`: los datos se conservan. Con los servicios levantados:
 
-1. Reconstruye Flask: `docker compose up -d --build flask`. Si usas el perfil `frontend`, reconstruye también ese servicio.
-2. Crea las tablas de preguntas frecuentes, sin borrar nada: `docker compose exec flask flask --app app.py create-faq-tables`. Sin ellas fallan su sección del backoffice y la lista del chat.
+1. Guarda una copia de seguridad de la base, fuera del repositorio:
+
+   ```bash
+   docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > ../respaldo.sql
+   ```
+
+2. Reconstruye Flask: `docker compose up -d --build flask`. Al arrancar actualiza la base: `docker compose logs flask` debe mostrar `Base de datos en la revisión …`. Si usas el perfil `frontend`, reconstruye también ese servicio.
 3. Reemplaza el workflow de n8n por el del repositorio y publícalo (ver [Configurar n8n](#configurar-n8n)). n8n no toma los cambios del archivo por su cuenta.
 
 ### Perfiles
@@ -216,7 +221,7 @@ docker compose up -d                       # en segundo plano
 docker compose logs -f flask               # logs de un servicio
 docker compose exec flask python -m src.core.test_carga_db   # cargar conversaciones de ejemplo
 docker compose up --build flask            # reconstruir Flask tras cambios
-docker compose exec flask flask --app app.py create-faq-tables   # tablas de preguntas frecuentes en una base existente, sin borrar nada
+docker compose exec flask alembic current  # versión del esquema de la base
 docker compose down                        # parar los servicios base
 docker compose --profile "" --profile llm down   # parar todo, con Ollama (o --profile llm-gpu)
 docker compose stop ollama                 # parar Ollama (ollama-gpu con el perfil llm-gpu)
@@ -282,7 +287,8 @@ El servidor usa transporte `stdio`, así que no queda corriendo de fondo. Claude
 | `The container name "/ollama" is already in use`                      | Quedó el contenedor del otro perfil: ver [Modelo de IA: CPU o GPU](#modelo-de-ia-cpu-o-gpu) |
 | Flask no conecta con Qdrant o n8n con Flask                            | Se usó `localhost` dentro de Docker: usar `http://qdrant:6333` y `http://flask:5000`                                                                             |
 | Error `SQLITE_CORRUPT` en n8n                                          | Base de n8n corrupta: borrar `n8n/data/database.sqlite`, reiniciar, reimportar el workflow y volver a crear las credenciales (se pierden todos los datos de n8n) |
-| Error en "Preguntas frecuentes" del backoffice, o no aparecen en el chat | Base anterior a esta función: ejecutar `create-faq-tables` (ver [Actualizar una instalación existente](#actualizar-una-instalación-existente)). Si las tablas existen, comprobar que haya preguntas activas |
+| Flask se detiene al arrancar con "La base existe, pero está incompleta" | La base es anterior a las migraciones y le falta algo: el mensaje dice qué. No se modificó nada (ver [Migraciones de la base](backend-flask/README.md#migraciones-de-la-base)) |
+| Flask se detiene al arrancar con "La base está en la revisión …, que este código no tiene" | La base se migró desde otra rama: vuelve a esa rama o integra su migración. No se modificó nada |
 | "Preguntar sobre esto" pierde el tema, o la respuesta propuesta falla siempre | El workflow publicado en n8n es anterior al del repositorio: reemplazarlo y publicarlo |
 | Resultados de búsqueda duplicados                                      | El documento se indexó más de una vez: eliminarlo desde el backoffice y volver a subirlo                                                                         |
 | Resultados poco relevantes                                             | Documentos indexados sin los prefijos actuales o con otro modelo de embeddings: volver a subirlos                                                                |

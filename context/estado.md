@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-30T19:30-03:00
+- **Actualizado:** 2026-12-31T16:54-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -13,19 +13,16 @@
 
 ## Estado actual
 
-- **Ramas:** `dev` incluye todo el MVP, el trabajo del agente (D-018 a D-024) y las preguntas frecuentes con sus sugerencias (`specs/faq.md`, D-016, D-026 y D-027), que llegan con el PR de `feature/faq`; esa rama se elimina al integrarla.
+- **Ramas:** `dev` incluye todo el MVP, el trabajo del agente (D-018 a D-024) y las preguntas frecuentes con sus sugerencias (`specs/faq.md`, D-016, D-026 y D-027), integradas el 2026-12-30.
 - **Frontend:** chat contra la API real, botón flotante, widget, pantalla completa, móvil e identidad visual (`specs/frontend-chat.md`). `lint`, `test` (115) y `build` pasan (2026-12-30).
-- **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar, más preguntas frecuentes y `faq_id` (`specs/backend-api-chat.md`). `pytest`: 234 pasan (2026-12-30).
+- **API de chat:** `/api/v1/chat`, enviar, recuperar, cancelar y cerrar, más preguntas frecuentes y `faq_id` (`specs/backend-api-chat.md`). `pytest`: 242 pasan (2026-12-31).
 - **Agente:** `chatbot_unlp_v9.3.json`, publicado en n8n (2026-12-28) y probado en GPU (RTX 2060). Con el contexto de la pregunta frecuente (D-026), publicado el 2026-12-29 y corregido el 2026-12-30. Los documentos están recargados y sin huérfanos. Resultados en `specs/agente-casos-prueba.md`.
 - **Taiga:** 20 historias (#2 a #11, #13 a #20, #22 y #23), ninguna cerrada. La relación con los RF y los mockups está en `referencias/trazabilidad.md`.
 
 ## Siguiente paso
 
-1. **Integrar las preguntas frecuentes en `dev`** (PR) y eliminar la rama. El workflow del repositorio es el publicado en n8n (2026-12-30). "Preguntar sobre esto" y la respuesta propuesta ya se probaron en el chat y en el backoffice.
-   - [x] Umbral de las sugerencias calibrado (2026-12-30).
-   - [x] Backoffice rehecho (D-027), chat y sugerencias probados en el navegador (2026-12-30).
-   - Quien actualice una instalación existente: ver `README.md`.
-2. Después, Alembic y el despliegue unificado (D-017).
+1. **Integrar Alembic en `dev`** (D-028): PR de `fix/migracion-alembic`, probada con Docker sobre la base real. Al integrarla, avisar al equipo que haga una copia de su base y reconstruya Flask (`README.md`, "Actualizar una instalación existente").
+2. Después, el despliegue unificado (D-017, paso 3). Ahí se prueba también el arranque de Flask con un PostgreSQL recién creado (`specs/backend-migraciones.md`).
 
 ## Sin probar
 

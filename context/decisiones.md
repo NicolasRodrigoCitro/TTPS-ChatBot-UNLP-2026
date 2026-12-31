@@ -275,7 +275,7 @@
 
 ## D-017: Orden de las integraciones futuras: Alembic y despliegue unificado
 
-- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación; `fix/llm-gpu-cuda` ya está en `dev`; `feature/faq` se integra por PR y se elimina)
+- **Fecha:** 2026-12-19T20:00-03:00 · **Estado:** vigente (planificación). Paso 1 hecho (2026-12-30); el paso 2 se modificó en D-028; sigue el paso 3
 - **Contexto:** Pedro trabaja en paralelo en `feature/faq` y `fix/llm-gpu-cuda`, que salen de `dev`. Hoy no hay migraciones: `reset-db` borra todo, y para usar el sistema hay que levantar Docker Compose con perfiles y aparte, en desarrollo, el frontend con `npm start`.
 - **Decisión:** en este orden.
   1. **Integrar `feature/faq` y `fix/llm-gpu-cuda` en `dev`**, por PR. Hasta entonces, ninguna de las dos adopta Alembic: `feature/faq` usa la tabla `faq_consulta` (D-016.6).
@@ -472,3 +472,19 @@
   - `BORRADOR` sigue permitido en la restricción de `estado` (cambiarla exige otra modificación) y se trata como inactiva.
   - El panel necesita JavaScript, como los modales de Bootstrap del backoffice.
 
+## D-028: Alembic con dos revisiones iniciales y marcado automático de las bases existentes
+
+- **Fecha:** 2026-12-31T16:19-03:00 · **Estado:** vigente
+- **Contexto:** al preparar el paso 2 de D-017 aparecieron dos problemas. Con una sola revisión inicial, una base sin las tablas de preguntas frecuentes quedaría marcada como completa. Y si la imagen migra al arrancar, Flask no arrancaría en las bases que nadie marcó a mano.
+- **Decisión** (aprobada por Pedro; modifica D-017, paso 2; detalle en `specs/backend-migraciones.md`):
+  1. **Dos revisiones iniciales:** `0001`, las tablas anteriores a las preguntas frecuentes, y `0002`, las de preguntas frecuentes.
+  2. **`migrate-db` reconoce y marca las bases sin versión** al arrancar. Si no corresponden a ninguna de las dos, se detiene sin modificarlas.
+  3. **Si una migración falla, Flask no arranca**, y no queda ningún cambio.
+  4. **`reset-db` sigue siendo el paso inicial de una instalación nueva**, hasta el despliegue unificado. `create-faq-tables` se elimina.
+  5. **Sin `downgrade` en las iniciales:** los errores se corrigen con una revisión nueva.
+- **Alternativas descartadas:**
+  - `alembic stamp head` a mano en cada base (D-017): Flask no arranca hasta que cada integrante lo hace, y marca como completa una base que no lo está.
+  - Sembrar el superadministrador en una migración: su contraseña quedaría en el historial (US #20).
+- **Consecuencias:**
+  - Todo cambio de un modelo lleva su revisión; un test lo comprueba, incluidos los `CHECK`.
+  - El reconocimiento mira qué tablas existen y la columna `faqs.fecha_eliminacion`, no cada columna. `alembic check` muestra otras diferencias, salvo en los `CHECK`.
