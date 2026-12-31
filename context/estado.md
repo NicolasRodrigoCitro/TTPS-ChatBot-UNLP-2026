@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-- **Actualizado:** 2026-12-31T16:25-03:00
+- **Actualizado:** 2026-12-31T16:54-03:00
 - **Entrega del MVP:** 2026-12-18 por la tarde, presentada en local (D-003).
 
 <!-- Punto de entrada para retomar el trabajo sin el historial del chat. Mantenlo corto: es una foto del presente, no un historial (para eso está git). Lo actualiza el agente al cerrar trabajo relevante. -->
@@ -21,8 +21,8 @@
 
 ## Siguiente paso
 
-1. **Alembic** (D-017, paso 2; D-028): implementado, sin integrar. Faltan la prueba con Docker sobre la base real (`specs/backend-migraciones.md`) y el PR de `fix/migracion-alembic` a `dev`. Al integrarlo, avisar al equipo que haga una copia de su base y reconstruya Flask (`README.md`, "Actualizar una instalación existente").
-2. Después, el despliegue unificado (D-017, paso 3).
+1. **Integrar Alembic en `dev`** (D-028): PR de `fix/migracion-alembic`, probada con Docker sobre la base real. Al integrarla, avisar al equipo que haga una copia de su base y reconstruya Flask (`README.md`, "Actualizar una instalación existente").
+2. Después, el despliegue unificado (D-017, paso 3). Ahí se prueba también el arranque de Flask con un PostgreSQL recién creado (`specs/backend-migraciones.md`).
 
 ## Sin probar
 

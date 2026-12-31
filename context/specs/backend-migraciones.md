@@ -1,7 +1,7 @@
 # Migraciones de la base con Alembic
 
-- **Estado:** en curso (falta la prueba con Docker)
-- **Creada:** 2026-12-30T20:50-03:00 · **Actualizada:** 2026-12-31T16:25-03:00
+- **Estado:** terminada (sin probar: el arranque con un PostgreSQL recién creado)
+- **Creada:** 2026-12-30T20:50-03:00 · **Actualizada:** 2026-12-31T16:54-03:00
 - **Relacionado:** D-017 (paso 2), D-028, D-016.6, D-027, D-007 · `specs/faq.md`
 
 ## Objetivo
@@ -46,7 +46,7 @@ Cada cambio de esquema es un archivo versionado que se aplica solo al arrancar F
 - [x] Una revisión que falla por la mitad no deja cambios ni avanza la versión.
 - [x] Después de `reset-db`, la base está en la última versión, con el superadministrador y los 4 estados.
 - [x] Un test falla si un modelo cambia sin su revisión, también si cambia un `CHECK` (que la comparación de Alembic no detecta).
-- [ ] Con Docker, `docker compose up --build` sobre la base actual arranca Flask, conserva los datos y `alembic current` muestra `0002`. (Lo ejecuta el usuario.)
+- [x] Con Docker, `docker compose up --build` sobre la base actual arranca Flask, conserva los datos y `alembic current` muestra `0002`. (Lo ejecuta el usuario.)
 - [ ] Con Docker y PostgreSQL recién creado, Flask espera a que acepte conexiones antes de migrar. (Lo ejecuta el usuario.)
 
 ## Diseño
@@ -71,7 +71,7 @@ Cada cambio de esquema es un archivo versionado que se aplica solo al arrancar F
 - [x] `dockerfile` y `docker-compose.yml`.
 - [x] Documentación: `README.md`, `backend-flask/README.md`, `AGENTS.md`, `context/estado.md`, `specs/faq.md` y D-017; decisión nueva D-028.
 - [x] Revisión con el subagente `reviewer`.
-- [ ] El usuario: copia de seguridad de su base y prueba con Docker.
+- [x] El usuario: copia de seguridad de su base y prueba con Docker.
 
 ## Fuera de alcance
 
@@ -88,4 +88,5 @@ Ninguna. Pedro aprobó el 2026-12-31 marcar automáticamente las bases existente
 - **`pytest`:** 242 pasan. `tests/test_migrations.py` tiene 11 y reemplaza los 3 de `create-faq-tables`. El test del esquema falla, como debe, al cambiar en un modelo un `CHECK` o el largo de una columna.
 - **Con los comandos reales, en un PostgreSQL temporal:** una base creada con `create_all` y con datos da el mismo `pg_dump` antes y después de `migrate-db`, y su esquema es igual al de una base nueva. Con una base incompleta, el comando de arranque de la imagen no inicia Flask.
 - **Revisión (`reviewer`):** sin riesgo de perder datos. Se corrigieron los tests, que habrían fallado con la primera migración nueva aunque fuera correcta (comprobado con una `0003` simulada), y el error poco claro con una base migrada desde otra rama. Queda sin tratar un caso improbable: si alguien borra las tablas a mano y deja el tipo `user_role`, `0001` falla sin cambiar nada; se resuelve borrando ese tipo.
-- **Sin verificar:** los dos criterios con Docker y la construcción de la imagen (el agente no tiene acceso). `docker compose config` acepta el archivo.
+- **Con Docker, sobre la base real** (2026-12-31, Pedro): la imagen se construye, los logs muestran la revisión `0002`, `alembic current` da `0002 (head)`, `alembic check` no encuentra diferencias y los datos siguen en el backoffice.
+- **Sin verificar:** el arranque con un PostgreSQL recién creado, que requiere una instalación vacía. Queda para el despliegue unificado (D-017, paso 3).
